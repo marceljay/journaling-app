@@ -1,0 +1,17 @@
+.DS_Store
+*.DS_Store
+
+# Build / deps / scratch
+node_modules/
+dist/
+dist-ssr/
+_scratch/
+*.local
+
+# Local tooling & private working state — not part of the published project
+.claude/
+.devcontainer/
+_planning/
+
+# Exported journal backups — personal data, never commit
+*.journal

@@ -1,0 +1,61 @@
+# Changelog
+
+All notable changes to this project are documented here.
+
+## [Unreleased]
+
+### Added
+- Offline-first journaling PWA (Vanilla TS + Vite, installable, works offline).
+- Structured daily entries: Markdown body, tags, time of day, mood/energy
+  sliders, and Sleep and Health blocks (0–10 score + tags + context note).
+- Scores accept decimals (drag the slider or type an exact value like 7.5).
+- Sleep block has a "Last night" checklist with a tri-state answer per question
+  (Yes / No / — for don't-know), so unanswered items can be excluded from
+  statistics. "Yes" items are searchable.
+- Location field per entry (free text + tags), shown on the entry card and
+  searchable.
+- Sleep block: "Lights off" and "Got up" times with a live in-bed duration
+  readout, plus quick-pick tag suggestions (restless, woke early, slept
+  through, insomnia).
+- Sleep block: free-text "Dreams" field (searchable).
+- Sleep checklist shows 3 questions by default with a "Show more" toggle for
+  the rest.
+- Saved tag vocabulary: tags you create are stored in the vault (so they're
+  included in export) and offered as autocomplete in every tag field.
+- Markdown entry field has a Write / Split / Preview view toggle (defaults to
+  Write).
+- Per-field tag suggestions: Location offers home / travelling.
+- Two more sleep questions — "Slept in own bed" and "Bed was comfortable";
+  existing entries gain new default questions when opened.
+- Statistics view: entry count and date range, average mood/energy/sleep/
+  health, average time in bed, last-night habit rates (yes-share, excluding
+  don't-know), and most-used tags.
+- Statistics trends: per-metric (mood/energy/sleep/health) sparkline charts
+  with a Week / Month / Quarter range toggle.
+- Logging cadence visualizations: entries-per-weekday bars (to spot the days
+  you log least) and a 16-week contribution-style heatmap of logged days.
+
+### Changed
+- List: "New entry" is now an inline button beside the search field (replacing
+  the floating action button).
+- Header actions (Statistics, Settings) use crisp inline SVG line icons instead
+  of unicode glyphs.
+
+### Changed (design)
+- Visual redesign — "dusk logbook" identity: deep-indigo night palette with a
+  single ember-amber accent, warm ivory text, self-hosted Fraunces (journal
+  voice) / Hanken Grotesk (UI) / IBM Plex Mono (readings) fonts, custom
+  ember-filled metric sliders, ledger-style entry cards, and an almanac header.
+  Fonts are bundled locally so the app stays fully offline.
+- Encryption at rest in IndexedDB via AES-256-GCM with a key derived by
+  PBKDF2-HMAC-SHA256 (600k iterations); full password required on cold start.
+- Optional session PIN for quick re-unlock — PIN-wrapped key kept only in
+  ephemeral sessionStorage, so a fresh launch always demands the password.
+- Idle/visibility soft-lock that re-locks when a session PIN is set.
+- Encrypted export to a single portable `.journal` file (Web Share on mobile,
+  download otherwise) and password-gated import/merge.
+- Optional File System Access folder auto-sync (feature-detected; falls back to
+  manual export on unsupported browsers).
+- In-memory full-text search across body, tags and notes.
+- Settings: toggle encryption on/off, change password, manage PIN, folder sync,
+  and wipe-all.

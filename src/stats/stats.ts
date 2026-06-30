@@ -1,0 +1,213 @@
+import type { Entry } from "../models/types";
+import { inBedMinutes } from "../lib/sleep";
+
+export interface MetricAvg {
+  label: string;
+  /** Mean on the 0–10 scale, or null when there are no entries. */
+  avg: number | null;
+}
+
+export interface ChecklistStat {
+  label: string;
+  yes: number;
+  no: number;
+  /** Share answered "yes", among answered (yes+no); null when none answered. */
+  pct: number | null;
+}
+
+export interface TagCount {
+  tag: string;
+  count: number;
+}
+
+export interface Stats {
+  count: number;
+  firstDate?: string;
+  lastDate?: string;
+  metrics: MetricAvg[];
+  avgInBedMins: number | null;
+  nightsLogged: number;
+  checklist: ChecklistStat[];
+  topTags: TagCount[];
+}
+
+function mean(values: number[]): number | null {
+  if (values.length === 0) return null;
+  return values.reduce((a, b) => a + b, 0) / values.length;
+}
+
+// --- Time-series trends ----------------------------------------------------
+
+export type Period = "week" | "month" | "quarter";
+
+export interface MetricSeries {
+  label: string;
+  /** One value per bucket, oldest → newest; null where no entries fell in it. */
+  values: (number | null)[];
+  avg: number | null;
+}
+
+const METRIC_DEFS: { label: string; get: (e: Entry) => number }[] = [
+  { label: "Mood", get: (e) => e.metrics.mood },
+  { label: "Energy", get: (e) => e.metrics.energy },
+  { label: "Sleep", get: (e) => e.metrics.sleep.score },
+  { label: "Health", get: (e) => e.metrics.health.score },
+];
+
+function midnight(d: Date): Date {
+  const c = new Date(d);
+  c.setHours(0, 0, 0, 0);
+  return c;
+}
+
+function dayDiff(dateStr: string, today: Date): number {
+  const that = midnight(new Date(`${dateStr}T00:00`));
+  return Math.round((today.getTime() - that.getTime()) / 86_400_000);
+}
+
+const PERIOD_BUCKETS: Record<Period, { count: number; span: number }> = {
+  week: { count: 7, span: 1 }, // 7 daily buckets
+  month: { count: 30, span: 1 }, // 30 daily buckets
+  quarter: { count: 13, span: 7 }, // 13 weekly buckets
+};
+
+/** Group entries into ordered (oldest→newest) buckets for the chosen period. */
+function periodBuckets(entries: Entry[], period: Period): Entry[][] {
+  const { count, span } = PERIOD_BUCKETS[period];
+  const today = midnight(new Date());
+  const buckets: Entry[][] = Array.from({ length: count }, () => []);
+  for (const e of entries) {
+    const diff = dayDiff(e.date, today);
+    if (diff < 0) continue;
+    const idx = Math.floor(diff / span);
+    if (idx < count) buckets[count - 1 - idx].push(e);
+  }
+  return buckets;
+}
+
+export function metricSeries(entries: Entry[], period: Period): MetricSeries[] {
+  const buckets = periodBuckets(entries, period);
+  return METRIC_DEFS.map(({ label, get }) => {
+    const values = buckets.map((b) => (b.length ? mean(b.map(get)) : null));
+    const present = values.filter((v): v is number => v !== null);
+    return { label, values, avg: mean(present) };
+  });
+}
+
+export function periodCaption(period: Period): string {
+  return { week: "Last 7 days", month: "Last 30 days", quarter: "Last 13 weeks" }[period];
+}
+
+// --- Logging cadence -------------------------------------------------------
+
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** Entry counts per weekday (Mon→Sun) so under-logged days stand out. */
+export function weekdayCounts(entries: Entry[]): { label: string; count: number }[] {
+  const counts = new Array(7).fill(0);
+  for (const e of entries) {
+    const wd = (new Date(`${e.date}T00:00`).getDay() + 6) % 7; // 0 = Monday
+    counts[wd]++;
+  }
+  return WEEKDAYS.map((label, i) => ({ label, count: counts[i] }));
+}
+
+export interface HeatCell {
+  date: string;
+  count: number;
+  future: boolean;
+}
+
+/** Contribution-style grid: `weeks` columns of 7 days (Mon→Sun), oldest first. */
+export function loggingHeatmap(entries: Entry[], weeks = 16): HeatCell[][] {
+  const byDay = new Map<string, number>();
+  for (const e of entries) byDay.set(e.date, (byDay.get(e.date) ?? 0) + 1);
+
+  const today = midnight(new Date());
+  const monThisWeek = new Date(today);
+  monThisWeek.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+  const start = new Date(monThisWeek);
+  start.setDate(monThisWeek.getDate() - (weeks - 1) * 7);
+
+  const fmt = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+  const cols: HeatCell[][] = [];
+  for (let w = 0; w < weeks; w++) {
+    const col: HeatCell[] = [];
+    for (let day = 0; day < 7; day++) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + w * 7 + day);
+      const key = fmt(d);
+      col.push({ date: key, count: byDay.get(key) ?? 0, future: d.getTime() > today.getTime() });
+    }
+    cols.push(col);
+  }
+  return cols;
+}
+
+export function computeStats(entries: Entry[]): Stats {
+  const dates = entries.map((e) => e.date).sort();
+
+  const metrics: MetricAvg[] = [
+    { label: "Mood", avg: mean(entries.map((e) => e.metrics.mood)) },
+    { label: "Energy", avg: mean(entries.map((e) => e.metrics.energy)) },
+    { label: "Sleep", avg: mean(entries.map((e) => e.metrics.sleep.score)) },
+    { label: "Health", avg: mean(entries.map((e) => e.metrics.health.score)) },
+  ];
+
+  const inBed: number[] = [];
+  for (const e of entries) {
+    const m = inBedMinutes(e.metrics.sleep.lightsOff, e.metrics.sleep.gotUp);
+    if (m !== null) inBed.push(m);
+  }
+
+  // Aggregate checklist answers by label, ignoring "unknown".
+  const order: string[] = [];
+  const tally = new Map<string, { yes: number; no: number }>();
+  for (const e of entries) {
+    for (const item of e.metrics.sleep.checklist ?? []) {
+      if (item.state === "unknown") continue;
+      let t = tally.get(item.label);
+      if (!t) {
+        t = { yes: 0, no: 0 };
+        tally.set(item.label, t);
+        order.push(item.label);
+      }
+      if (item.state === "yes") t.yes++;
+      else t.no++;
+    }
+  }
+  const checklist: ChecklistStat[] = order.map((label) => {
+    const { yes, no } = tally.get(label)!;
+    const answered = yes + no;
+    return { label, yes, no, pct: answered ? yes / answered : null };
+  });
+
+  // Tag frequency across all tag fields.
+  const tagTally = new Map<string, number>();
+  for (const e of entries) {
+    const all = [
+      ...e.tags,
+      ...e.location.tags,
+      ...e.metrics.sleep.tags,
+      ...e.metrics.health.tags,
+    ];
+    for (const t of new Set(all)) tagTally.set(t, (tagTally.get(t) ?? 0) + 1);
+  }
+  const topTags = [...tagTally.entries()]
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
+    .slice(0, 10);
+
+  return {
+    count: entries.length,
+    firstDate: dates[0],
+    lastDate: dates[dates.length - 1],
+    metrics,
+    avgInBedMins: mean(inBed),
+    nightsLogged: inBed.length,
+    checklist,
+    topTags,
+  };
+}

@@ -1,0 +1,268 @@
+import { clearEnvelope, loadEnvelope, saveEnvelope } from "./db/idb";
+import {
+  decryptVault,
+  decryptWithKey,
+  encryptVault,
+  newSalt,
+  PBKDF2_ITERATIONS,
+  deriveKey,
+} from "./crypto/envelope";
+import { base64ToBytes } from "./crypto/base64";
+import { clearSessionPin } from "./crypto/pin";
+import { emptyVault, type Entry, type Envelope, type Vault } from "./models/types";
+import { syncToFolder } from "./sync/fsaccess";
+
+type Listener = () => void;
+
+interface CryptoState {
+  key: CryptoKey;
+  salt: Uint8Array<ArrayBuffer>;
+  iterations: number;
+}
+
+let vault: Vault | null = null;
+let cryptoState: CryptoState | null = null;
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+const listeners = new Set<Listener>();
+
+export type InitStatus = "empty" | "locked" | "ready";
+
+/** Backfill vault-level fields added in later versions. */
+function ensureShape(v: Vault): Vault {
+  if (!Array.isArray(v.tags)) v.tags = [];
+  return v;
+}
+
+/** Inspect persisted state without unlocking. */
+export async function init(): Promise<InitStatus> {
+  const env = await loadEnvelope();
+  if (!env) return "empty";
+  if (!env.encrypted) {
+    vault = ensureShape(JSON.parse(env.payload) as Vault);
+    return "ready";
+  }
+  return "locked";
+}
+
+export async function peekEnvelope(): Promise<Envelope | undefined> {
+  return loadEnvelope();
+}
+
+/** First-run: create a vault. password=null => encryption disabled. */
+export async function createVault(password: string | null): Promise<void> {
+  const v = emptyVault();
+  v.settings.encryptionEnabled = password !== null;
+  vault = v;
+  if (password !== null) {
+    const salt = newSalt();
+    const key = await deriveKey(password, salt, PBKDF2_ITERATIONS);
+    cryptoState = { key, salt, iterations: PBKDF2_ITERATIONS };
+  } else {
+    cryptoState = null;
+  }
+  await persistNow();
+  emit();
+}
+
+export async function unlockWithPassword(password: string): Promise<void> {
+  const env = await loadEnvelope();
+  if (!env || !env.encrypted) throw new Error("No encrypted vault to unlock");
+  const { vault: v, key, salt, iterations } = await decryptVault(env, password);
+  vault = ensureShape(v);
+  cryptoState = { key, salt, iterations };
+  emit();
+}
+
+/** PIN path: caller already recovered the master key; re-load + decrypt vault. */
+export async function unlockWithKey(key: CryptoKey): Promise<void> {
+  const env = await loadEnvelope();
+  if (!env || !env.encrypted || !env.kdf) throw new Error("No encrypted vault to unlock");
+  vault = ensureShape(await decryptWithKey(env, key));
+  cryptoState = {
+    key,
+    salt: base64ToBytes(env.kdf.salt),
+    iterations: env.kdf.iterations,
+  };
+  emit();
+}
+
+/** Drop plaintext data + master key from memory (soft-lock). PIN wrap survives. */
+export function lock(): void {
+  vault = null;
+  cryptoState = null;
+  emit();
+}
+
+export function isUnlocked(): boolean {
+  return vault !== null;
+}
+
+export function getMasterKey(): CryptoKey | null {
+  return cryptoState?.key ?? null;
+}
+
+export function getVault(): Vault {
+  if (!vault) throw new Error("Vault is locked");
+  return vault;
+}
+
+export function isEncrypted(): boolean {
+  return vault?.settings.encryptionEnabled ?? false;
+}
+
+// --- Mutations -------------------------------------------------------------
+
+function entryTags(entry: Entry): string[] {
+  return [
+    ...entry.tags,
+    ...entry.location.tags,
+    ...entry.metrics.sleep.tags,
+    ...entry.metrics.health.tags,
+  ];
+}
+
+/** Add any new tags to the saved vocabulary (persisted + exported). */
+function rememberTags(v: Vault, tags: string[]): void {
+  const seen = new Set(v.tags);
+  for (const t of tags) {
+    const tag = t.trim();
+    if (tag && !seen.has(tag)) {
+      seen.add(tag);
+      v.tags.push(tag);
+    }
+  }
+  v.tags.sort((a, b) => a.localeCompare(b));
+}
+
+/** The user's saved tag vocabulary, for autocomplete. */
+export function knownTags(): string[] {
+  return vault ? [...vault.tags] : [];
+}
+
+export function upsertEntry(entry: Entry): void {
+  const v = getVault();
+  entry.updatedAt = new Date().toISOString();
+  const i = v.entries.findIndex((e) => e.id === entry.id);
+  if (i >= 0) v.entries[i] = entry;
+  else v.entries.push(entry);
+  rememberTags(v, entryTags(entry));
+  schedulePersist();
+  emit();
+}
+
+export function deleteEntry(id: string): void {
+  const v = getVault();
+  v.entries = v.entries.filter((e) => e.id !== id);
+  schedulePersist();
+  emit();
+}
+
+/** Toggle encryption. enable=true requires a password; enable=false strips crypto. */
+export async function setEncryption(enable: boolean, password?: string): Promise<void> {
+  const v = getVault();
+  if (enable) {
+    if (!password) throw new Error("Password required to enable encryption");
+    const salt = newSalt();
+    cryptoState = {
+      key: await deriveKey(password, salt, PBKDF2_ITERATIONS),
+      salt,
+      iterations: PBKDF2_ITERATIONS,
+    };
+    v.settings.encryptionEnabled = true;
+  } else {
+    cryptoState = null;
+    v.settings.encryptionEnabled = false;
+    clearSessionPin();
+  }
+  await persistNow();
+  emit();
+}
+
+/** Change password while staying encrypted. Caller verifies the old one via unlock. */
+export async function changePassword(newPassword: string): Promise<void> {
+  getVault();
+  const salt = newSalt();
+  cryptoState = {
+    key: await deriveKey(newPassword, salt, PBKDF2_ITERATIONS),
+    salt,
+    iterations: PBKDF2_ITERATIONS,
+  };
+  clearSessionPin();
+  await persistNow();
+  emit();
+}
+
+/** Merge imported entries into the current vault (imported wins on id clash). */
+export function importVault(incoming: Vault): { added: number; updated: number } {
+  const v = getVault();
+  const byId = new Map(v.entries.map((e) => [e.id, e]));
+  let added = 0;
+  let updated = 0;
+  for (const e of incoming.entries) {
+    if (byId.has(e.id)) updated++;
+    else added++;
+    byId.set(e.id, e);
+  }
+  v.entries = [...byId.values()];
+  // Fold the imported tag vocabulary (and any entry tags) into ours.
+  rememberTags(v, [...(incoming.tags ?? []), ...incoming.entries.flatMap(entryTags)]);
+  schedulePersist();
+  emit();
+  return { added, updated };
+}
+
+export async function wipeAll(): Promise<void> {
+  await clearEnvelope();
+  clearSessionPin();
+  vault = null;
+  cryptoState = null;
+  emit();
+}
+
+// --- Persistence -----------------------------------------------------------
+
+export async function buildEnvelope(): Promise<Envelope> {
+  const v = getVault();
+  if (v.settings.encryptionEnabled) {
+    if (!cryptoState) throw new Error("Encryption enabled but no key in memory");
+    return encryptVault(v, cryptoState.key, {
+      salt: cryptoState.salt,
+      iterations: cryptoState.iterations,
+    });
+  }
+  return encryptVault(v, null);
+}
+
+async function persistNow(): Promise<void> {
+  const env = await buildEnvelope();
+  await saveEnvelope(env);
+  void syncToFolder(env).catch((e) => console.warn("Folder sync failed:", e));
+}
+
+function schedulePersist(): void {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    void persistNow();
+  }, 400);
+}
+
+/** Flush any pending debounced save immediately (e.g. before unload). */
+export async function flush(): Promise<void> {
+  if (saveTimer) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  if (vault) await persistNow();
+}
+
+// --- Subscriptions ---------------------------------------------------------
+
+export function subscribe(fn: Listener): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+function emit(): void {
+  for (const fn of listeners) fn();
+}
