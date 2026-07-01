@@ -1,7 +1,7 @@
 import { el } from "../ui/dom";
 import { checklist, slider, tagInput } from "./components";
 import { renderMarkdown } from "../ui/markdown";
-import { deleteEntry, knownTags, upsertEntry } from "../state";
+import { deleteEntry, isAutosave, knownTags, upsertEntry } from "../state";
 import { inBedMinutes, formatDuration } from "../lib/sleep";
 import {
   LOCATION_TAG_SUGGESTIONS,
@@ -65,7 +65,7 @@ function sleepTimes(sleep: SleepBlock): Node[] {
   ];
 }
 
-export function editorView(existing: Entry | null, onClose: () => void): HTMLElement {
+export function editorView(existing: Entry | null, onLeave: () => void): HTMLElement {
   // Work on a copy so cancel discards changes. Loaded entries are already
   // normalized on vault load, but normalize the clone too for safety.
   const draft: Entry = existing
@@ -143,18 +143,18 @@ export function editorView(existing: Entry | null, onClose: () => void): HTMLEle
     oninput: (e: Event) => { draft.location.name = (e.target as HTMLInputElement).value; },
   });
 
-  const save = () => { upsertEntry(draft); onClose(); };
+  const autosave = isAutosave();
+  let closed = false;
+
   const remove = () => {
-    if (existing && confirm("Delete this entry?")) { deleteEntry(existing.id); onClose(); }
+    if (existing && confirm("Delete this entry?")) {
+      closed = true; // stop the autosave listener re-adding it on this click
+      deleteEntry(existing.id);
+      onLeave();
+    }
   };
 
-  return el("div", { class: "editor" }, [
-    el("header", { class: "bar" }, [
-      el("button", { class: "link", onclick: onClose }, ["← Back"]),
-      el("h2", {}, [existing ? "Edit entry" : "New entry"]),
-      el("button", { class: "primary", onclick: save }, ["Save"]),
-    ]),
-
+  const children: Node[] = [
     el("div", { class: "readings" }, [
       el("div", { class: "readings-title" }, ["Today’s readings"]),
       el("div", { class: "metrics-row" }, [
@@ -202,5 +202,27 @@ export function editorView(existing: Entry | null, onClose: () => void): HTMLEle
     existing
       ? el("button", { class: "danger", onclick: remove }, ["Delete entry"])
       : el("span", {}),
-  ]);
+  ];
+
+  // Manual save: a floating button that follows the scroll.
+  if (!autosave) {
+    const saveBtn = el("button", { class: "save-fab", onclick: () => {
+      upsertEntry(draft);
+      saveBtn.textContent = "Saved ✓";
+      saveBtn.classList.add("saved");
+      setTimeout(() => { saveBtn.textContent = "Save"; saveBtn.classList.remove("saved"); }, 1400);
+    } }, ["Save"]) as HTMLButtonElement;
+    children.push(saveBtn);
+  }
+
+  const root = el("div", { class: "editor" }, children);
+
+  // Autosave: persist the draft on any edit. state.ts debounces the actual
+  // encrypt+write, so calling upsertEntry on each event is cheap.
+  if (autosave) {
+    const persist = () => { if (!closed) upsertEntry(draft); };
+    for (const ev of ["input", "change", "click"]) root.addEventListener(ev, persist);
+  }
+
+  return root;
 }

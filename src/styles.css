@@ -53,10 +53,62 @@ body {
 #app {
   max-width: 720px;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 22px) 20px 110px;
+  padding: 0 20px 110px;
 }
 
 ::selection { background: var(--ember-dim); }
+
+/* ---- Persistent top bar --------------------------------------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 -20px 20px;
+  padding: calc(env(safe-area-inset-top) + 10px) 16px 12px;
+  background: rgba(20, 19, 28, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: var(--line);
+}
+.topbar-brand {
+  font-family: var(--serif);
+  font-size: 1.4rem;
+  font-weight: 500;
+  color: var(--ivory);
+}
+.topbar-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.topbar-title {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  color: var(--ivory);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.topbar-actions { display: flex; gap: 2px; flex-shrink: 0; }
+.icon-btn.active { color: var(--ember); background: var(--ember-dim); }
+
+.list-eyebrow { margin-bottom: 14px; }
+
+/* ---- Floating save (manual mode) ------------------------------ */
+.save-fab {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, calc(env(safe-area-inset-bottom) + 10px));
+  z-index: 30;
+  padding: 12px 24px;
+  border-radius: 999px;
+  font-weight: 600;
+  background: linear-gradient(180deg, var(--ember-2), var(--ember));
+  color: #2a1c0c;
+  box-shadow: 0 10px 30px -6px rgba(232, 161, 90, 0.5);
+}
+.save-fab:hover { filter: brightness(1.06); background: linear-gradient(180deg, var(--ember-2), var(--ember)); }
+.save-fab.saved { background: var(--surface-2, var(--dusk-2)); color: var(--ember); }
 
 /* ---- Typography ------------------------------------------------ */
 h1, h2, h3 { font-family: var(--serif); font-weight: 460; letter-spacing: -0.01em; }

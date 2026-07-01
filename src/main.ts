@@ -18,6 +18,8 @@ import { listView } from "./views/list";
 import { editorView } from "./views/editor";
 import { settingsView } from "./views/settings";
 import { statsView } from "./views/stats";
+import { topBar } from "./views/topbar";
+import { el } from "./ui/dom";
 import { getVault } from "./state";
 import {
   entryHash,
@@ -48,16 +50,20 @@ function goBack(): void {
   else go(listHash);
 }
 
+function chrome(bar: HTMLElement, content: HTMLElement): void {
+  show(el("div", { class: "app-shell" }, [bar, content]));
+}
+
 function renderApp(): void {
   const route = parseRoute(location.hash);
+  const nav = { onStats: () => go(statsHash), onSettings: () => go(settingsHash) };
+
   switch (route.name) {
     case "list":
-      show(listView({
-        onOpen: (e) => go(entryHash(e.id)),
-        onNew: () => go(newHash),
-        onSettings: () => go(settingsHash),
-        onStats: () => go(statsHash),
-      }));
+      chrome(
+        topBar({ title: "Journal", ...nav }),
+        listView({ onOpen: (e) => go(entryHash(e.id)), onNew: () => go(newHash) }),
+      );
       break;
     case "editor": {
       const entry = route.entryId
@@ -65,14 +71,23 @@ function renderApp(): void {
         : null;
       // A stale/deep link to a missing entry falls back to the list.
       if (route.entryId && !entry) { go(listHash); return; }
-      show(editorView(entry, goBack));
+      chrome(
+        topBar({ title: entry ? "Edit entry" : "New entry", onBack: goBack, ...nav }),
+        editorView(entry, goBack),
+      );
       break;
     }
     case "settings":
-      show(settingsView(goBack));
+      chrome(
+        topBar({ title: "Settings", onBack: goBack, active: "settings", ...nav }),
+        settingsView(),
+      );
       break;
     case "stats":
-      show(statsView(goBack));
+      chrome(
+        topBar({ title: "Statistics", onBack: goBack, active: "stats", ...nav }),
+        statsView(),
+      );
       break;
   }
 }

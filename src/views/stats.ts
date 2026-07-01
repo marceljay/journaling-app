@@ -216,7 +216,7 @@ function correlationsSection(entries: Entry[]): HTMLElement {
   return section("Habit correlations", ...children);
 }
 
-export function statsView(onClose: () => void): HTMLElement {
+export function statsView(): HTMLElement {
   const entries = getVault().entries;
   const stats = computeStats(entries);
   const sections: Node[] =
@@ -229,12 +229,5 @@ export function statsView(onClose: () => void): HTMLElement {
           loggingSection(entries),
         ];
 
-  return el("div", { class: "stats" }, [
-    el("header", { class: "bar" }, [
-      el("button", { class: "link", onclick: onClose }, ["← Back"]),
-      el("h2", {}, ["Statistics"]),
-      el("span", {}),
-    ]),
-    ...sections,
-  ]);
+  return el("div", { class: "stats" }, sections);
 }

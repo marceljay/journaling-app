@@ -15,6 +15,9 @@ export const gearIcon = (): SVGElement =>
 export const chartIcon = (): SVGElement =>
   icon(`<line x1="6" y1="20" x2="6" y2="13"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="9"/>`);
 
+export const backIcon = (): SVGElement =>
+  icon(`<polyline points="15 18 9 12 15 6"/>`);
+
 export const boltIcon = (): SVGElement =>
   icon(`<path d="M13 2 3 14h7l-1 8 11-13h-7l0-7z"/>`);
 

@@ -114,6 +114,8 @@ export interface Entry {
 
 export interface VaultSettings {
   encryptionEnabled: boolean;
+  /** Persist edits as you type. When false, the editor shows a Save button. */
+  autosave: boolean;
 }
 
 export interface Vault {
@@ -149,7 +151,7 @@ export interface Envelope {
 export function emptyVault(): Vault {
   return {
     schemaVersion: 1,
-    settings: { encryptionEnabled: true },
+    settings: { encryptionEnabled: true, autosave: true },
     entries: [],
     tags: [],
   };

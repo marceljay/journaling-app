@@ -3,7 +3,9 @@ import {
   changePassword,
   getMasterKey,
   importVault,
+  isAutosave,
   isEncrypted,
+  setAutosave,
   setEncryption,
   wipeAll,
 } from "../state";
@@ -28,7 +30,7 @@ function section(title: string, ...children: Node[]): HTMLElement {
   ]);
 }
 
-export function settingsView(onClose: () => void): HTMLElement {
+export function settingsView(): HTMLElement {
   const status = el("p", { class: "status" });
   const flash = (msg: string, isError = false) => {
     status.textContent = msg;
@@ -181,6 +183,25 @@ export function settingsView(onClose: () => void): HTMLElement {
     }
     const folderSection = section("Folder sync", ...folderChildren);
 
+    // --- Editing ---
+    const autosave = isAutosave();
+    const editingSection = section(
+      "Editing",
+      el("p", { class: "muted" }, [
+        autosave
+          ? "Entries save automatically as you type."
+          : "Entries are saved only when you tap the Save button.",
+      ]),
+      el("button", {
+        class: "secondary",
+        onclick: async () => {
+          await setAutosave(!autosave);
+          flash(autosave ? "Autosave off — use the Save button." : "Autosave on.");
+          rerender();
+        },
+      }, [autosave ? "Switch to manual save" : "Switch to autosave"]),
+    );
+
     // --- Danger zone ---
     const dangerSection = section(
       "Danger zone",
@@ -195,12 +216,8 @@ export function settingsView(onClose: () => void): HTMLElement {
     );
 
     return el("div", {}, [
-      el("header", { class: "bar" }, [
-        el("button", { class: "link", onclick: onClose }, ["← Back"]),
-        el("h2", {}, ["Settings"]),
-        el("span", {}),
-      ]),
       status,
+      editingSection,
       encSection,
       securitySection,
       backupSection,

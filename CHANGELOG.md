@@ -54,7 +54,15 @@ All notable changes to this project are documented here.
   the migration only added new questions, never removed old ones). Answers to
   surviving questions are preserved.
 
+### Added
+- Autosave: entries persist as you type (default). A Settings toggle switches to
+  manual save, which shows a floating Save button that follows the scroll.
+- Persistent top bar across all views with the title/back and always-visible
+  Statistics and Settings buttons.
+
 ### Changed
+- Editor: the main entry field is compact (~2 lines) and expands when focused.
+- Date/time field rejects out-of-range values (no more 5-digit years).
 - Navigation now uses hash-based routes (`#/`, `#/new`, `#/entry/:id`,
   `#/settings`, `#/stats`), so the browser and Android/gesture back and forward
   buttons work, and views are deep-linkable and survive reload. Previously

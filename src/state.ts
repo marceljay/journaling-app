@@ -30,6 +30,7 @@ export type InitStatus = "empty" | "locked" | "ready";
 /** Backfill vault-level fields and normalize every entry to the current schema. */
 function ensureShape(v: Vault): Vault {
   if (!Array.isArray(v.tags)) v.tags = [];
+  if (typeof v.settings.autosave !== "boolean") v.settings.autosave = true;
   if (Array.isArray(v.entries)) v.entries.forEach(normalizeEntry);
   return v;
 }
@@ -109,6 +110,16 @@ export function getVault(): Vault {
 
 export function isEncrypted(): boolean {
   return vault?.settings.encryptionEnabled ?? false;
+}
+
+export function isAutosave(): boolean {
+  return vault?.settings.autosave ?? true;
+}
+
+export async function setAutosave(on: boolean): Promise<void> {
+  getVault().settings.autosave = on;
+  await flush();
+  emit();
 }
 
 // --- Mutations -------------------------------------------------------------

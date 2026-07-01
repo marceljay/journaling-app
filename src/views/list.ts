@@ -2,8 +2,6 @@ import { el } from "../ui/dom";
 import {
   bedIcon,
   boltIcon,
-  chartIcon,
-  gearIcon,
   heartIcon,
   moodFaceIcon,
   moonIcon,
@@ -83,11 +81,9 @@ function entryCard(e: Entry, onOpen: (e: Entry) => void): HTMLElement {
 interface ListHandlers {
   onOpen: (e: Entry) => void;
   onNew: () => void;
-  onSettings: () => void;
-  onStats: () => void;
 }
 
-export function listView({ onOpen, onNew, onSettings, onStats }: ListHandlers): HTMLElement {
+export function listView({ onOpen, onNew }: ListHandlers): HTMLElement {
   const entries = [...getVault().entries].sort((a, b) =>
     b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
   );
@@ -118,26 +114,7 @@ export function listView({ onOpen, onNew, onSettings, onStats }: ListHandlers): 
   renderResults("");
 
   return el("div", { class: "list" }, [
-    el("header", { class: "bar" }, [
-      el("div", { class: "masthead" }, [
-        el("span", { class: "eyebrow" }, [todayAlmanac()]),
-        el("h1", {}, ["Journal"]),
-      ]),
-      el("div", { class: "header-actions" }, [
-        el("button", {
-          class: "link icon-btn",
-          onclick: onStats,
-          "aria-label": "Statistics",
-          title: "Statistics",
-        }, [chartIcon()]),
-        el("button", {
-          class: "link icon-btn",
-          onclick: onSettings,
-          "aria-label": "Settings",
-          title: "Settings",
-        }, [gearIcon()]),
-      ]),
-    ]),
+    el("div", { class: "list-eyebrow eyebrow" }, [todayAlmanac()]),
     el("div", { class: "toolbar" }, [
       el("button", { class: "primary new-btn", onclick: onNew }, ["+ New entry"]),
       search,
