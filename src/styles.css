@@ -233,17 +233,22 @@ textarea { resize: vertical; line-height: 1.6; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.entry-meta { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-top: 2px; }
+.entry-meta { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-top: 6px; }
 .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-family: var(--mono);
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   color: var(--muted);
   background: var(--night-2);
   border: 1px solid var(--haze-soft);
-  border-radius: 7px;
-  padding: 2px 7px;
+  border-radius: 8px;
+  padding: 4px 9px;
 }
-.badge b { color: var(--ember); font-weight: 500; }
+.badge svg { width: 16px; height: 16px; color: var(--ember); flex-shrink: 0; }
+.badge.mood svg { width: 19px; height: 19px; }
+.badge b { color: var(--ivory); font-weight: 600; }
 .tag {
   font-size: 0.74rem;
   color: var(--ember);

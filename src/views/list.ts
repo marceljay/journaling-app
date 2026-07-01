@@ -1,7 +1,16 @@
 import { el } from "../ui/dom";
-import { chartIcon, gearIcon } from "../ui/icons";
+import {
+  bedIcon,
+  boltIcon,
+  chartIcon,
+  gearIcon,
+  heartIcon,
+  moodFaceIcon,
+  moonIcon,
+} from "../ui/icons";
 import { getVault } from "../state";
 import { searchEntries } from "../search/search";
+import { formatDuration, inBedMinutes } from "../lib/sleep";
 import type { Entry } from "../models/types";
 
 function parseDay(date: string): Date {
@@ -29,8 +38,12 @@ function todayAlmanac(): string {
     .toUpperCase();
 }
 
-function reading(glyph: string, value: number): HTMLElement {
-  return el("span", { class: "badge" }, [`${glyph} `, el("b", {}, [String(value)])]);
+function fmtScore(n: number): string {
+  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+
+function reading(icon: SVGElement, value: string, extraClass = ""): HTMLElement {
+  return el("span", { class: `badge ${extraClass}`.trim() }, [icon, el("b", {}, [value])]);
 }
 
 function entryCard(e: Entry, onOpen: (e: Entry) => void): HTMLElement {
@@ -38,15 +51,22 @@ function entryCard(e: Entry, onOpen: (e: Entry) => void): HTMLElement {
   const preview = firstLine.replace(/^#+\s*/, "").slice(0, 120);
   const loc = e.location?.name?.trim();
   const dateline = loc ? `${cardDate(e)}  ·  ⌖ ${loc}` : cardDate(e);
+
+  const readings: HTMLElement[] = [
+    reading(moodFaceIcon(e.metrics.mood), fmtScore(e.metrics.mood), "mood"),
+    reading(boltIcon(), fmtScore(e.metrics.energy)),
+    reading(moonIcon(), fmtScore(e.metrics.sleep.score)),
+    reading(heartIcon(), fmtScore(e.metrics.health.score)),
+  ];
+  const inBed = inBedMinutes(e.metrics.sleep.lightsOff, e.metrics.sleep.gotUp);
+  if (inBed !== null) readings.push(reading(bedIcon(), formatDuration(inBed)));
+
   return el("button", { class: "entry-card", onclick: () => onOpen(e) }, [
     el("div", { class: "entry-body" }, [
       el("div", { class: "entry-date" }, [dateline]),
       el("div", { class: "entry-preview" }, [preview]),
       el("div", { class: "entry-meta" }, [
-        reading("☼", e.metrics.mood),
-        reading("⚡", e.metrics.energy),
-        reading("☾", e.metrics.sleep.score),
-        reading("♥", e.metrics.health.score),
+        ...readings,
         ...e.tags.slice(0, 4).map((t) => el("span", { class: "tag" }, [`#${t}`])),
       ]),
     ]),

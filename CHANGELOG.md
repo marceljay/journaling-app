@@ -52,6 +52,9 @@ All notable changes to this project are documented here.
   surviving questions are preserved.
 
 ### Changed
+- Entry cards: replaced the tiny unicode metric glyphs with larger inline SVG
+  icons; Mood shows a smiley whose expression tracks the score; added a
+  time-in-bed badge when both sleep times are logged.
 - Editor layout: Mood and Energy sliders moved to the top; date and time
   combined into one datetime field sharing a row with Location for a denser
   form.
