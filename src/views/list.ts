@@ -83,14 +83,84 @@ interface ListHandlers {
   onNew: () => void;
 }
 
+const ymOf = (e: Entry): string => e.date.slice(0, 7); // YYYY-MM
+
+function monthAbbr(ym: string): string {
+  return new Date(`${ym}-01T00:00`).toLocaleDateString(undefined, { month: "short" });
+}
+
+interface Marker {
+  ym: string;
+  year: string;
+  month: string;
+  firstOfYear: boolean;
+}
+
+/** One marker per month that has entries, newest first (matching list order). */
+function timelineMarkers(entries: Entry[]): Marker[] {
+  const markers: Marker[] = [];
+  let lastYm = "";
+  let lastYear = "";
+  for (const e of entries) {
+    const ym = ymOf(e);
+    if (ym !== lastYm) {
+      const year = ym.slice(0, 4);
+      markers.push({ ym, year, month: monthAbbr(ym), firstOfYear: year !== lastYear });
+      lastYm = ym;
+      lastYear = year;
+    }
+  }
+  return markers;
+}
+
+function scrollToYm(ym: string): void {
+  document.getElementById(`ym-${ym}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/** Vertical draggable rail of year/month ticks that jump the list to a date. */
+function timelineScrubber(markers: Marker[]): HTMLElement {
+  const rail = el("div", { class: "scrubber", role: "slider", "aria-label": "Jump to date" });
+  rail.append(
+    ...markers.map((mk) =>
+      el("button", {
+        class: mk.firstOfYear ? "scrub-tick year" : "scrub-tick",
+        title: `${mk.month} ${mk.year}`,
+        tabindex: -1,
+        onclick: () => scrollToYm(mk.ym),
+      }, [mk.firstOfYear ? mk.year : mk.month]),
+    ),
+  );
+
+  // Drag anywhere on the rail: map the pointer's vertical position to a marker.
+  let dragging = false;
+  const pickAt = (clientY: number) => {
+    const r = rail.getBoundingClientRect();
+    const t = (clientY - r.top) / r.height;
+    const i = Math.max(0, Math.min(markers.length - 1, Math.round(t * (markers.length - 1))));
+    scrollToYm(markers[i].ym);
+  };
+  rail.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    rail.setPointerCapture(e.pointerId);
+    pickAt(e.clientY);
+  });
+  rail.addEventListener("pointermove", (e) => { if (dragging) pickAt(e.clientY); });
+  rail.addEventListener("pointerup", () => { dragging = false; });
+  return rail;
+}
+
 export function listView({ onOpen, onNew }: ListHandlers): HTMLElement {
   const entries = [...getVault().entries].sort((a, b) =>
     b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
   );
 
+  const markers = timelineMarkers(entries);
+  const scrubber = timelineScrubber(markers);
+
   const results = el("div", { class: "entry-list" });
   const renderResults = (q: string) => {
     const filtered = searchEntries(entries, q);
+    const searching = q.trim() !== "";
     if (filtered.length === 0) {
       results.replaceChildren(
         el("p", { class: "empty" }, [
@@ -99,9 +169,21 @@ export function listView({ onOpen, onNew }: ListHandlers): HTMLElement {
             : "No entries match that search.",
         ]),
       );
-    } else {
-      results.replaceChildren(...filtered.map((e) => entryCard(e, onOpen)));
+      scrubber.style.display = "none";
+      return;
     }
+    const cards = filtered.map((e) => entryCard(e, onOpen));
+    // Anchor the first card of each month so the scrubber can scroll to it.
+    // Only meaningful over the full (unfiltered) list.
+    if (!searching) {
+      let lastYm = "";
+      filtered.forEach((e, i) => {
+        const ym = ymOf(e);
+        if (ym !== lastYm) { cards[i].id = `ym-${ym}`; lastYm = ym; }
+      });
+    }
+    results.replaceChildren(...cards);
+    scrubber.style.display = !searching && markers.length >= 2 ? "" : "none";
   };
 
   const search = el("input", {
@@ -120,5 +202,6 @@ export function listView({ onOpen, onNew }: ListHandlers): HTMLElement {
       search,
     ]),
     results,
+    scrubber,
   ]);
 }

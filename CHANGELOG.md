@@ -55,6 +55,8 @@ All notable changes to this project are documented here.
   surviving questions are preserved.
 
 ### Added
+- Timeline scrubber: a vertical rail of year/month ticks beside the entry list
+  that you tap or drag to jump to a date.
 - Autosave: entries persist as you type (default). A Settings toggle switches to
   manual save, which shows a floating Save button that follows the scroll.
 - Persistent top bar across all views with the title/back and always-visible
