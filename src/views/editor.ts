@@ -76,7 +76,7 @@ export function editorView(existing: Entry | null, onClose: () => void): HTMLEle
   const preview = el("div", { class: "md-preview" });
   const body = el("textarea", {
     class: "body",
-    rows: 8,
+    rows: 2,
     placeholder: "Write your entry in Markdown…",
     oninput: (e: Event) => {
       draft.body = (e.target as HTMLTextAreaElement).value;
@@ -117,13 +117,23 @@ export function editorView(existing: Entry | null, onClose: () => void): HTMLEle
   setMode("write");
 
   // Single date+time field; split back into the stored date/time on change.
+  // min/max + validity check reject nonsense like a 5-digit year.
+  let lastWhen = `${draft.date}T${draft.time || "00:00"}`;
   const whenInput = el("input", {
     type: "datetime-local",
-    value: `${draft.date}T${draft.time || "00:00"}`,
+    min: "1900-01-01T00:00",
+    max: "2100-12-31T23:59",
+    value: lastWhen,
     onchange: (e: Event) => {
-      const [d, t] = (e.target as HTMLInputElement).value.split("T");
-      if (d) draft.date = d;
-      if (t) draft.time = t;
+      const input = e.target as HTMLInputElement;
+      if (input.value && input.checkValidity()) {
+        const [d, t] = input.value.split("T");
+        draft.date = d;
+        draft.time = t;
+        lastWhen = input.value;
+      } else {
+        input.value = lastWhen; // revert out-of-range / empty
+      }
     },
   });
   const locationInput = el("input", {

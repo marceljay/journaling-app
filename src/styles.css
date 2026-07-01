@@ -299,7 +299,11 @@ textarea { resize: vertical; line-height: 1.6; }
 .md-editor[data-mode="write"] .pane-preview { display: none; }
 .md-editor[data-mode="preview"] .pane-write { display: none; }
 @media (max-width: 560px) { .md-editor[data-mode="split"] .md-panes { grid-template-columns: 1fr; } }
-.body { min-height: 180px; }
+/* Compact by default (1–2 lines); expands when tapped into. */
+.body { min-height: 2.6em; transition: min-height 0.18s ease; }
+.body:focus { min-height: 200px; }
+/* In split view keep it open so it lines up with the preview. */
+.md-editor[data-mode="split"] .body { min-height: 200px; }
 .md-preview {
   background: var(--night-2);
   border: 1px solid var(--haze-soft);
