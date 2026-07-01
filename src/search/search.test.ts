@@ -24,11 +24,13 @@ describe("searchEntries", () => {
     const byHabit = entryOn("2026-01-04", (e) => {
       e.metrics.sleep.checklist.find((c) => c.label === "Read a book")!.state = "yes";
     });
-    const all = [byTag, byPlace, byDream, byHabit];
+    const byGeneral = entryOn("2026-01-05", (e) => { e.metrics.general.note = "milestone day"; });
+    const all = [byTag, byPlace, byDream, byHabit, byGeneral];
 
     expect(searchEntries(all, "gratitude")).toEqual([byTag]);
     expect(searchEntries(all, "lisbon")).toEqual([byPlace]);
     expect(searchEntries(all, "rooftops")).toEqual([byDream]);
     expect(searchEntries(all, "read a book")).toEqual([byHabit]);
+    expect(searchEntries(all, "milestone")).toEqual([byGeneral]);
   });
 });

@@ -16,6 +16,8 @@ function haystack(e: Entry): string {
       .join(" "),
     e.metrics.health.note,
     e.metrics.health.tags.join(" "),
+    e.metrics.general?.note ?? "",
+    e.metrics.general?.tags?.join(" ") ?? "",
   ]
     .join(" ")
     .toLowerCase();
