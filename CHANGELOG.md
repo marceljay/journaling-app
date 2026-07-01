@@ -34,6 +34,10 @@ All notable changes to this project are documented here.
   with a Week / Month / Quarter range toggle.
 - Logging cadence visualizations: entries-per-weekday bars (to spot the days
   you log least) and a 16-week contribution-style heatmap of logged days.
+- Habit correlations: point-biserial correlation between each sleep question
+  (yes/no, don't-know excluded) and each metric slider, gated by a minimum
+  sample size and shown as suggestive-only. See ARCHITECTURE.md for the
+  reasoning (why questions, not tags, are the correlational substrate).
 
 ### Changed
 - List: "New entry" is now an inline button beside the search field (replacing

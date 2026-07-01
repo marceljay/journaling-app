@@ -1,0 +1,119 @@
+# Architecture
+
+A quick map of how the journaling app is built, and the reasoning behind the
+parts that aren't obvious from the code — especially how the data is modelled
+for **statistical analysis**.
+
+## Overview
+
+Offline-first PWA, all client-side. No server, no network dependency.
+
+- **Stack**: Vanilla TypeScript + Vite, `vite-plugin-pwa` for the offline
+  service worker. Fonts are self-hosted (`@fontsource`) so nothing is fetched
+  at runtime.
+- **Storage**: a single encrypted blob in IndexedDB (`src/db/idb.ts`).
+- **State**: one in-memory `Vault` (`src/state.ts`) decrypted on unlock; all
+  reads, search, and stats run over it in memory. Mutations re-encrypt and
+  persist (debounced).
+- **UI**: small hand-rolled views (`src/views/*`) built with a tiny
+  hyperscript helper (`src/ui/dom.ts`); a hash-free route switch in
+  `src/main.ts`.
+
+## Data model (`src/models/types.ts`)
+
+- **`Vault`** — `entries: Entry[]`, a saved `tags` vocabulary, and settings.
+- **`Entry`** — date/time, markdown `body`, free `tags`, a `location`
+  (name + tags), and `metrics`:
+  - `mood`, `energy`: 0–10 sliders (decimals allowed).
+  - `sleep` (`SleepBlock`): 0–10 score, tags, note, `lightsOff`/`gotUp` times,
+    free-text `dreams`, and a **tri-state checklist** of yes/no questions.
+  - `health`: 0–10 score, tags, note.
+- **`Envelope`** — the on-disk / exported wire format. The IndexedDB record and
+  the export file share this shape, so "export" is just writing the stored blob
+  to a file.
+
+## Encryption
+
+AES-256-GCM at rest; key derived from the password with PBKDF2-HMAC-SHA256
+(600k iterations). Full password required on cold start; an optional session
+PIN wraps the master key in `sessionStorage` only (never durable), so a real
+relaunch always demands the password. Encryption can be disabled (plaintext
+envelope). See `src/crypto/*`.
+
+## Analytics: tags vs. structured questions
+
+The app captures two kinds of categorical signal, and they are **not
+interchangeable for statistics**. This drove the data model.
+
+### The two signals
+
+- **Tags** (`entry.tags`, `location.tags`, metric `tags`) — an *open
+  vocabulary*, free text, recording only **presence**. A tag is on an entry or
+  it isn't.
+- **Questions** (`sleep.checklist`) — a *controlled vocabulary* of fixed
+  prompts, each answered **tri-state**: `yes` / `no` / `unknown`
+  (`TriState` in `types.ts`).
+
+### Why questions are the substrate for correlation
+
+Correlation needs paired, well-defined observations `(X, Y)` across entries.
+Questions provide that; tags do not:
+
+1. **Explicit negatives.** Correlation needs the *no*s as much as the *yes*es.
+   A tag only records presence — an *untagged* entry is ambiguous: did the
+   thing not happen, or did you just not tag it? Tags give you the numerator
+   with no trustworthy denominator.
+2. **Missing-ness is clean.** Because `unknown` is distinct from `no`, we can
+   drop unknowns as *genuinely missing* and compute over answered entries only.
+   Tag-absence is **missing-not-at-random** — you tag things when they feel
+   salient — which systematically biases any association.
+3. **Controlled vocabulary.** One question is one consistent variable measured
+   every entry. Tags fragment across synonyms/typos/casing (`tired` vs
+   `exhausted` vs `Tired`), splitting one concept into several weak variables.
+4. **Consistent coverage.** A question is prompted every entry; a tag is added
+   only when remembered — so questions have far less selection bias.
+
+### Where tags still earn their place
+
+Discovery. Tags capture things we didn't think to ask about. The intended
+pipeline is: notice a tag recurring → **promote it to a question** so it starts
+getting real yes/no/unknown measurement. Tags feed the question set; they are
+not the analysis substrate themselves.
+
+### Correlation method (`src/stats/correlations.ts`)
+
+- For each **question × metric** pair we correlate the binary answer
+  (`yes`=1, `no`=0) against the 0–10 metric over entries that answered the
+  question. Because `unknown` is excluded, this Pearson correlation of a binary
+  against a continuous variable is exactly the **point-biserial coefficient**.
+  Positive `r` = "yes" tends to go with a higher metric.
+- Pairs with no variance in either variable are skipped (returns `null`).
+- **Guardrails against false positives**, which matter here because there are
+  ~10 questions × 4 metrics = many comparisons on small N:
+  - a **minimum-N gate** (default 15 answered pairs) before a pair is reported;
+  - a **minimum |r|** floor (default 0.2) to cut noise;
+  - results are surfaced as *suggestive*, explicitly not proof, in the UI copy.
+- Continuous↔continuous (metric↔metric, Pearson) and question↔question
+  (phi / tetrachoric) are natural future additions using the same machinery.
+
+## Where the sleep questions live
+
+The question set is hardcoded as `DEFAULT_SLEEP_CHECKLIST` in
+`src/models/types.ts`.
+
+**Important modelling note:** the checklist is **snapshotted per entry** — each
+`Entry` stores its own `sleep.checklist` at creation. `DEFAULT_SLEEP_CHECKLIST`
+is only the seed. Consequences:
+
+- Adding a new default question propagates to existing entries when they're
+  opened, via the reconciliation step in `migrate()` (`src/views/editor.ts`),
+  which appends any missing default labels as `unknown` without touching
+  existing answers.
+- **Renaming or deleting** a default question does *not* rewrite already-saved
+  entries — old entries keep the old label. This is fine for append-only
+  evolution but means the label string is effectively the stable key used by
+  the stats aggregation.
+
+If questions become user-editable, the cleaner model is to store the question
+set once at the vault level and keep only answers (keyed by a stable question
+id) per entry — decoupling the analysable variable from its display label.

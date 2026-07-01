@@ -10,6 +10,7 @@ import {
   type Period,
   type Stats,
 } from "../stats/stats";
+import { computeCorrelations, type Correlation } from "../stats/correlations";
 import { formatDuration } from "../lib/sleep";
 import type { Entry } from "../models/types";
 
@@ -181,13 +182,52 @@ function loggingSection(entries: Entry[]): HTMLElement {
   );
 }
 
+function corrRow(c: Correlation): HTMLElement {
+  const up = c.r >= 0;
+  const fill = el("span", { class: "stat-fill" });
+  fill.style.width = `${Math.round(Math.abs(c.r) * 100)}%`;
+  return el("div", { class: "corr-row" }, [
+    el("span", { class: "corr-desc" }, [el("b", {}, [c.question]), ` · ${c.metric}`]),
+    el("span", { class: `corr-track ${up ? "up" : "down"}` }, [fill]),
+    el("span", { class: `corr-val ${up ? "up" : "down"}` }, [
+      `${up ? "▲" : "▼"} ${c.r.toFixed(2)} · n${c.n}`,
+    ]),
+  ]);
+}
+
+function correlationsSection(entries: Entry[]): HTMLElement {
+  const { results, minN, insufficient } = computeCorrelations(entries);
+  const children: Node[] = [
+    el("p", { class: "muted" }, [
+      "How last-night habits relate to your readings. A positive value means the habit tends to go with a higher score. Suggestive only — small samples and many comparisons throw up false signals.",
+    ]),
+  ];
+  if (insufficient) {
+    children.push(
+      el("p", { class: "muted" }, [
+        `Not enough answered questions yet — a pair needs at least ${minN} yes/no answers (don’t-know is excluded).`,
+      ]),
+    );
+  } else if (results.length === 0) {
+    children.push(el("p", { class: "muted" }, ["No notable correlations so far."]));
+  } else {
+    children.push(el("div", {}, results.slice(0, 12).map(corrRow)));
+  }
+  return section("Habit correlations", ...children);
+}
+
 export function statsView(onClose: () => void): HTMLElement {
   const entries = getVault().entries;
   const stats = computeStats(entries);
   const sections: Node[] =
     stats.count === 0
       ? [render(stats)]
-      : [render(stats), trendsSection(entries), loggingSection(entries)];
+      : [
+          render(stats),
+          trendsSection(entries),
+          correlationsSection(entries),
+          loggingSection(entries),
+        ];
 
   return el("div", { class: "stats" }, [
     el("header", { class: "bar" }, [
