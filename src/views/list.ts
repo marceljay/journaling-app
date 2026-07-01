@@ -113,6 +113,18 @@ function scrollToYm(ym: string): void {
   document.getElementById(`ym-${ym}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+function monthYearLabel(ym: string): string {
+  return new Date(`${ym}-01T00:00`).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+}
+
+/** A divider header between month groups (also the scrubber's scroll anchor). */
+function groupHeader(ym: string, yearStart: boolean): HTMLElement {
+  return el("div", {
+    class: yearStart ? "entry-group year-start" : "entry-group",
+    id: `ym-${ym}`,
+  }, [el("span", {}, [monthYearLabel(ym)])]);
+}
+
 /** Vertical draggable rail: months grouped under year headers, divided by year. */
 function timelineScrubber(markers: Marker[]): HTMLElement {
   const rail = el("div", { class: "scrubber", role: "slider", "aria-label": "Jump to date" });
@@ -185,18 +197,28 @@ export function listView({ onOpen, onNew }: ListHandlers): HTMLElement {
       scrubber.style.display = "none";
       return;
     }
-    const cards = filtered.map((e) => entryCard(e, onOpen));
-    // Anchor the first card of each month so the scrubber can scroll to it.
-    // Only meaningful over the full (unfiltered) list.
-    if (!searching) {
-      let lastYm = "";
-      filtered.forEach((e, i) => {
-        const ym = ymOf(e);
-        if (ym !== lastYm) { cards[i].id = `ym-${ym}`; lastYm = ym; }
-      });
+    if (searching) {
+      results.replaceChildren(...filtered.map((e) => entryCard(e, onOpen)));
+      scrubber.style.display = "none";
+      return;
     }
-    results.replaceChildren(...cards);
-    scrubber.style.display = !searching && markers.length >= 2 ? "" : "none";
+    // Interleave month/year group headers between the cards. The header also
+    // carries the scrubber's scroll anchor for that month.
+    const nodes: Node[] = [];
+    let lastYm = "";
+    let lastYear = "";
+    for (const e of filtered) {
+      const ym = ymOf(e);
+      if (ym !== lastYm) {
+        const year = ym.slice(0, 4);
+        nodes.push(groupHeader(ym, year !== lastYear));
+        lastYm = ym;
+        lastYear = year;
+      }
+      nodes.push(entryCard(e, onOpen));
+    }
+    results.replaceChildren(...nodes);
+    scrubber.style.display = markers.length >= 2 ? "" : "none";
   };
 
   const search = el("input", {

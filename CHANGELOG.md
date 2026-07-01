@@ -55,6 +55,8 @@ All notable changes to this project are documented here.
   surviving questions are preserved.
 
 ### Added
+- Entry list is divided by month/year headers between the cards (year starts
+  highlighted); these double as the scrubber's scroll anchors.
 - Timeline scrubber: a vertical rail of year/month ticks beside the entry list
   that you tap or drag to jump to a date.
 - Autosave: entries persist as you type (default). A Settings toggle switches to
