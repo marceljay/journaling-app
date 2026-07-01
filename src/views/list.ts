@@ -42,8 +42,12 @@ function fmtScore(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(1);
 }
 
-function reading(icon: SVGElement, value: string, extraClass = ""): HTMLElement {
-  return el("span", { class: `badge ${extraClass}`.trim() }, [icon, el("b", {}, [value])]);
+function reading(icon: SVGElement, value: string, title: string, extraClass = ""): HTMLElement {
+  return el("span", {
+    class: `badge ${extraClass}`.trim(),
+    title,
+    "aria-label": title,
+  }, [icon, el("b", {}, [value])]);
 }
 
 function entryCard(e: Entry, onOpen: (e: Entry) => void): HTMLElement {
@@ -52,14 +56,17 @@ function entryCard(e: Entry, onOpen: (e: Entry) => void): HTMLElement {
   const loc = e.location?.name?.trim();
   const dateline = loc ? `${cardDate(e)}  ·  ⌖ ${loc}` : cardDate(e);
 
+  const m = e.metrics;
   const readings: HTMLElement[] = [
-    reading(moodFaceIcon(e.metrics.mood), fmtScore(e.metrics.mood), "mood"),
-    reading(boltIcon(), fmtScore(e.metrics.energy)),
-    reading(moonIcon(), fmtScore(e.metrics.sleep.score)),
-    reading(heartIcon(), fmtScore(e.metrics.health.score)),
+    reading(moodFaceIcon(m.mood), fmtScore(m.mood), `Mood: ${fmtScore(m.mood)}/10`, "mood"),
+    reading(boltIcon(), fmtScore(m.energy), `Energy: ${fmtScore(m.energy)}/10`),
+    reading(moonIcon(), fmtScore(m.sleep.score), `Sleep: ${fmtScore(m.sleep.score)}/10`),
+    reading(heartIcon(), fmtScore(m.health.score), `Health: ${fmtScore(m.health.score)}/10`),
   ];
-  const inBed = inBedMinutes(e.metrics.sleep.lightsOff, e.metrics.sleep.gotUp);
-  if (inBed !== null) readings.push(reading(bedIcon(), formatDuration(inBed)));
+  const inBed = inBedMinutes(m.sleep.lightsOff, m.sleep.gotUp);
+  if (inBed !== null) {
+    readings.push(reading(bedIcon(), formatDuration(inBed), `Time in bed: ${formatDuration(inBed)}`));
+  }
 
   return el("button", { class: "entry-card", onclick: () => onOpen(e) }, [
     el("div", { class: "entry-body" }, [

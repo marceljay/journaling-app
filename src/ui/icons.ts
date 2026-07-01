@@ -28,10 +28,10 @@ export const heartIcon = (): SVGElement =>
 
 export const bedIcon = (): SVGElement =>
   icon(
-    `<path d="M2 18v-6h14a4 4 0 0 1 4 4v2"/>` +
-      `<path d="M2 12V7"/>` +
-      `<path d="M5 12v-1.5A1.5 1.5 0 0 1 6.5 9h3A1.5 1.5 0 0 1 11 10.5V12"/>` +
-      `<line x1="2" y1="18" x2="22" y2="18"/>`,
+    `<path d="M2 4v16"/>` +
+      `<path d="M2 10h18a2 2 0 0 1 2 2v8"/>` +
+      `<path d="M2 18h20"/>` +
+      `<path d="M6 10V8h6v2"/>`,
   );
 
 /**
