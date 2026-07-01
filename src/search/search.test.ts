@@ -1,0 +1,34 @@
+import { describe, it, expect } from "vitest";
+import { searchEntries } from "./search";
+import { entryOn } from "../../test/factories";
+
+describe("searchEntries", () => {
+  it("returns everything for an empty query", () => {
+    const entries = [entryOn("2026-01-01"), entryOn("2026-01-02")];
+    expect(searchEntries(entries, "")).toHaveLength(2);
+  });
+
+  it("requires every whitespace token to match (AND)", () => {
+    const entries = [
+      entryOn("2026-01-01", (e) => { e.body = "hiking in the mountains"; }),
+      entryOn("2026-01-02", (e) => { e.body = "hiking by the sea"; }),
+    ];
+    expect(searchEntries(entries, "hiking mountains")).toHaveLength(1);
+    expect(searchEntries(entries, "hiking desert")).toHaveLength(0);
+  });
+
+  it("searches across body, tags, location, and sleep fields", () => {
+    const byTag = entryOn("2026-01-01", (e) => { e.tags = ["gratitude"]; });
+    const byPlace = entryOn("2026-01-02", (e) => { e.location = { name: "Lisbon", tags: [] }; });
+    const byDream = entryOn("2026-01-03", (e) => { e.metrics.sleep.dreams = "flying over rooftops"; });
+    const byHabit = entryOn("2026-01-04", (e) => {
+      e.metrics.sleep.checklist.find((c) => c.label === "Read a book")!.state = "yes";
+    });
+    const all = [byTag, byPlace, byDream, byHabit];
+
+    expect(searchEntries(all, "gratitude")).toEqual([byTag]);
+    expect(searchEntries(all, "lisbon")).toEqual([byPlace]);
+    expect(searchEntries(all, "rooftops")).toEqual([byDream]);
+    expect(searchEntries(all, "read a book")).toEqual([byHabit]);
+  });
+});

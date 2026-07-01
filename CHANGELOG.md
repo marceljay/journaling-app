@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- Test suite (Vitest) covering the pure-logic modules — crypto round-trip,
+  checklist reconciliation, stats/trends/heatmap, correlations, sleep-time and
+  search helpers — plus domain-specific custom matchers (e.g. `toBeEncrypted`,
+  `toHidePlaintext`, `toRejectPassword`, `toAnswerQuestion`,
+  `toHaveNoStaleSleepQuestions`, `toBePositiveCorrelation`) that make the tests
+  read like specifications. Run with `npm test`.
 - Offline-first journaling PWA (Vanilla TS + Vite, installable, works offline).
 - Structured daily entries: Markdown body, tags, time of day, mood/energy
   sliders, and Sleep and Health blocks (0–10 score + tags + context note).
