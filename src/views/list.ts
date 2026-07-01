@@ -93,21 +93,17 @@ interface Marker {
   ym: string;
   year: string;
   month: string;
-  firstOfYear: boolean;
 }
 
 /** One marker per month that has entries, newest first (matching list order). */
 function timelineMarkers(entries: Entry[]): Marker[] {
   const markers: Marker[] = [];
   let lastYm = "";
-  let lastYear = "";
   for (const e of entries) {
     const ym = ymOf(e);
     if (ym !== lastYm) {
-      const year = ym.slice(0, 4);
-      markers.push({ ym, year, month: monthAbbr(ym), firstOfYear: year !== lastYear });
+      markers.push({ ym, year: ym.slice(0, 4), month: monthAbbr(ym) });
       lastYm = ym;
-      lastYear = year;
     }
   }
   return markers;
@@ -117,27 +113,44 @@ function scrollToYm(ym: string): void {
   document.getElementById(`ym-${ym}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-/** Vertical draggable rail of year/month ticks that jump the list to a date. */
+/** Vertical draggable rail: months grouped under year headers, divided by year. */
 function timelineScrubber(markers: Marker[]): HTMLElement {
   const rail = el("div", { class: "scrubber", role: "slider", "aria-label": "Jump to date" });
+
+  // Group consecutive markers by year.
+  const groups: { year: string; months: Marker[] }[] = [];
+  for (const mk of markers) {
+    if (groups.length === 0 || groups[groups.length - 1].year !== mk.year) {
+      groups.push({ year: mk.year, months: [] });
+    }
+    groups[groups.length - 1].months.push(mk);
+  }
+
+  const tick = (cls: string, ym: string, label: string, title: string) =>
+    el("button", { class: cls, "data-ym": ym, title, tabindex: -1, onclick: () => scrollToYm(ym) }, [label]);
+
   rail.append(
-    ...markers.map((mk) =>
-      el("button", {
-        class: mk.firstOfYear ? "scrub-tick year" : "scrub-tick",
-        title: `${mk.month} ${mk.year}`,
-        tabindex: -1,
-        onclick: () => scrollToYm(mk.ym),
-      }, [mk.firstOfYear ? mk.year : mk.month]),
+    ...groups.map((g) =>
+      el("div", { class: "scrub-group" }, [
+        tick("scrub-tick year", g.months[0].ym, g.year, g.year),
+        ...g.months.map((mk) => tick("scrub-tick", mk.ym, mk.month, `${mk.month} ${mk.year}`)),
+      ]),
     ),
   );
 
-  // Drag anywhere on the rail: map the pointer's vertical position to a marker.
+  // Drag: snap to whichever tick is vertically nearest the pointer.
+  const ticks = () => Array.from(rail.querySelectorAll<HTMLElement>("[data-ym]"));
   let dragging = false;
   const pickAt = (clientY: number) => {
-    const r = rail.getBoundingClientRect();
-    const t = (clientY - r.top) / r.height;
-    const i = Math.max(0, Math.min(markers.length - 1, Math.round(t * (markers.length - 1))));
-    scrollToYm(markers[i].ym);
+    let best: HTMLElement | null = null;
+    let bestDist = Infinity;
+    for (const t of ticks()) {
+      const r = t.getBoundingClientRect();
+      const d = Math.abs(r.top + r.height / 2 - clientY);
+      if (d < bestDist) { bestDist = d; best = t; }
+    }
+    const ym = best?.dataset.ym;
+    if (ym) scrollToYm(ym);
   };
   rail.addEventListener("pointerdown", (e) => {
     dragging = true;

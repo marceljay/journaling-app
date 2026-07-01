@@ -271,13 +271,21 @@ textarea { resize: vertical; line-height: 1.6; }
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  align-items: flex-end;
-  gap: 1px;
+  align-items: stretch;
+  gap: 4px;
   padding: 4px 3px;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
+.scrub-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+/* Divider line between year groups. */
+.scrub-group + .scrub-group { border-top: 1px solid var(--haze); padding-top: 4px; }
 .scrub-tick {
   background: none;
   border: none;
@@ -289,7 +297,12 @@ textarea { resize: vertical; line-height: 1.6; }
   cursor: pointer;
 }
 .scrub-tick:hover { color: var(--ivory); }
-.scrub-tick.year { color: var(--ember); font-weight: 600; font-size: 0.66rem; }
+.scrub-tick.year {
+  color: var(--ember);
+  font-weight: 600;
+  font-size: 0.68rem;
+  margin-bottom: 1px;
+}
 
 .entry-card {
   width: 100%;
