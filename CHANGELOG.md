@@ -55,6 +55,10 @@ All notable changes to this project are documented here.
   surviving questions are preserved.
 
 ### Changed
+- Navigation now uses hash-based routes (`#/`, `#/new`, `#/entry/:id`,
+  `#/settings`, `#/stats`), so the browser and Android/gesture back and forward
+  buttons work, and views are deep-linkable and survive reload. Previously
+  navigation was in-memory only and Back exited the app.
 - Entry cards: replaced the tiny unicode metric glyphs with larger inline SVG
   icons; Mood shows a smiley whose expression tracks the score; added a
   time-in-bed badge when both sleep times are logged.

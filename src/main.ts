@@ -18,56 +18,83 @@ import { listView } from "./views/list";
 import { editorView } from "./views/editor";
 import { settingsView } from "./views/settings";
 import { statsView } from "./views/stats";
-import type { Entry } from "./models/types";
+import { getVault } from "./state";
+import {
+  entryHash,
+  listHash,
+  newHash,
+  parseRoute,
+  settingsHash,
+  statsHash,
+} from "./router";
 
 const root = document.getElementById("app")!;
 
-type Route =
-  | { name: "list" }
-  | { name: "editor"; entry: Entry | null }
-  | { name: "settings" }
-  | { name: "stats" };
-
-let route: Route = { name: "list" };
 let status: InitStatus = "empty";
 
 function show(node: HTMLElement): void {
   root.replaceChildren(node);
 }
 
+/** Navigate to a hash (adds a history entry so Back/Forward work). */
+function go(hash: string): void {
+  if (location.hash !== hash) location.hash = hash;
+  else render();
+}
+
+/** Pop the history stack; fall back to the list if there's nowhere to go. */
+function goBack(): void {
+  if (history.length > 1) history.back();
+  else go(listHash);
+}
+
 function renderApp(): void {
+  const route = parseRoute(location.hash);
   switch (route.name) {
     case "list":
       show(listView({
-        onOpen: (e) => { route = { name: "editor", entry: e }; renderApp(); },
-        onNew: () => { route = { name: "editor", entry: null }; renderApp(); },
-        onSettings: () => { route = { name: "settings" }; renderApp(); },
-        onStats: () => { route = { name: "stats" }; renderApp(); },
+        onOpen: (e) => go(entryHash(e.id)),
+        onNew: () => go(newHash),
+        onSettings: () => go(settingsHash),
+        onStats: () => go(statsHash),
       }));
       break;
-    case "editor":
-      show(editorView(route.entry, () => { route = { name: "list" }; renderApp(); }));
+    case "editor": {
+      const entry = route.entryId
+        ? getVault().entries.find((e) => e.id === route.entryId) ?? null
+        : null;
+      // A stale/deep link to a missing entry falls back to the list.
+      if (route.entryId && !entry) { go(listHash); return; }
+      show(editorView(entry, goBack));
       break;
+    }
     case "settings":
-      show(settingsView(() => { route = { name: "list" }; renderApp(); }));
+      show(settingsView(goBack));
       break;
     case "stats":
-      show(statsView(() => { route = { name: "list" }; renderApp(); }));
+      show(statsView(goBack));
       break;
   }
 }
 
 function render(): void {
   if (status === "empty") {
-    show(onboardingView(() => { status = "ready"; route = { name: "list" }; renderApp(); }));
+    show(onboardingView(() => {
+      status = "ready";
+      history.replaceState(null, "", listHash); // normalize any deep-link hash
+      renderApp();
+    }));
     return;
   }
   if (status === "locked" && !isUnlocked()) {
-    show(lockView(() => { renderApp(); }));
+    show(lockView(() => renderApp()));
     return;
   }
   renderApp();
 }
+
+// Browser Back/Forward (and the Android/gesture back button) change the hash.
+window.addEventListener("hashchange", render);
 
 // --- Soft-lock: drop the key after inactivity so the PIN/password is needed again.
 const IDLE_MS = 5 * 60 * 1000;
