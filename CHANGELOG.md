@@ -39,6 +39,12 @@ All notable changes to this project are documented here.
   sample size and shown as suggestive-only. See ARCHITECTURE.md for the
   reasoning (why questions, not tags, are the correlational substrate).
 
+### Fixed
+- Sleep checklists are now reconciled to the current question set on load:
+  questions removed from the defaults no longer linger on entries (previously
+  the migration only added new questions, never removed old ones). Answers to
+  surviving questions are preserved.
+
 ### Changed
 - List: "New entry" is now an inline button beside the search field (replacing
   the floating action button).

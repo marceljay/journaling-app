@@ -4,10 +4,9 @@ import { renderMarkdown } from "../ui/markdown";
 import { deleteEntry, knownTags, upsertEntry } from "../state";
 import { inBedMinutes, formatDuration } from "../lib/sleep";
 import {
-  DEFAULT_SLEEP_CHECKLIST,
-  defaultSleepChecklist,
   LOCATION_TAG_SUGGESTIONS,
   newEntry,
+  normalizeEntry,
   SLEEP_TAG_SUGGESTIONS,
   type Entry,
   type MetricBlock,
@@ -66,38 +65,11 @@ function sleepTimes(sleep: SleepBlock): Node[] {
   ];
 }
 
-/** Backfill fields added after an entry was first created. */
-function migrate(e: Entry): Entry {
-  if (!e.time) e.time = "00:00";
-  if (!e.location) e.location = { name: "", tags: [] };
-  const sleep = e.metrics.sleep as Partial<SleepBlock>;
-  if (sleep.lightsOff === undefined) sleep.lightsOff = "";
-  if (sleep.gotUp === undefined) sleep.gotUp = "";
-  if (sleep.dreams === undefined) sleep.dreams = "";
-  if (!sleep.checklist) {
-    sleep.checklist = defaultSleepChecklist();
-  } else {
-    // Earlier entries stored boolean `checked`; convert to tri-state.
-    for (const item of sleep.checklist as Array<{ checked?: boolean; state?: string }>) {
-      if (item.state === undefined) {
-        item.state = item.checked ? "yes" : "no";
-        delete item.checked;
-      }
-    }
-    // Add any default questions introduced after this entry was created,
-    // without disturbing existing answers.
-    const present = new Set(sleep.checklist.map((c) => c.label));
-    for (const label of DEFAULT_SLEEP_CHECKLIST) {
-      if (!present.has(label)) sleep.checklist.push({ label, state: "unknown" });
-    }
-  }
-  return e;
-}
-
 export function editorView(existing: Entry | null, onClose: () => void): HTMLElement {
-  // Work on a copy so cancel discards changes.
+  // Work on a copy so cancel discards changes. Loaded entries are already
+  // normalized on vault load, but normalize the clone too for safety.
   const draft: Entry = existing
-    ? migrate(structuredClone(existing))
+    ? normalizeEntry(structuredClone(existing))
     : newEntry(new Date().toISOString().slice(0, 10));
   const known = knownTags();
 

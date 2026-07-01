@@ -57,6 +57,28 @@ export function defaultSleepChecklist(): ChecklistItem[] {
   return DEFAULT_SLEEP_CHECKLIST.map((label) => ({ label, state: "unknown" }));
 }
 
+/** Legacy per-item shapes an entry's checklist may have been stored with. */
+type StoredChecklistItem = { label: string; state?: TriState; checked?: boolean };
+
+/**
+ * Project a stored checklist onto the CURRENT default question set: keep
+ * answers by label, drop questions no longer in the defaults, add missing ones
+ * as "unknown", in default order. This is what keeps entries in sync with
+ * DEFAULT_SLEEP_CHECKLIST rather than accumulating stale questions.
+ */
+export function reconcileSleepChecklist(existing: StoredChecklistItem[] | undefined): ChecklistItem[] {
+  const byLabel = new Map<string, TriState>();
+  for (const it of existing ?? []) {
+    const state: TriState =
+      it.state ?? (it.checked === true ? "yes" : it.checked === false ? "no" : "unknown");
+    byLabel.set(it.label, state);
+  }
+  return DEFAULT_SLEEP_CHECKLIST.map((label) => ({
+    label,
+    state: byLabel.get(label) ?? "unknown",
+  }));
+}
+
 export interface Entry {
   id: string;
   /** Journal day, YYYY-MM-DD. */
@@ -151,4 +173,21 @@ export function newEntry(date: string): Entry {
       health: { score: 5, tags: [], note: "" },
     },
   };
+}
+
+/**
+ * Bring an entry loaded from storage up to the current schema: backfill fields
+ * added in later versions and reconcile its sleep checklist to the current
+ * question set. Mutates and returns the entry. Idempotent, so it's safe to run
+ * on every load.
+ */
+export function normalizeEntry(e: Entry): Entry {
+  if (!e.time) e.time = "00:00";
+  if (!e.location) e.location = { name: "", tags: [] };
+  const sleep = e.metrics.sleep as SleepBlock & { checklist?: StoredChecklistItem[] };
+  if (sleep.lightsOff === undefined) sleep.lightsOff = "";
+  if (sleep.gotUp === undefined) sleep.gotUp = "";
+  if (sleep.dreams === undefined) sleep.dreams = "";
+  sleep.checklist = reconcileSleepChecklist(sleep.checklist);
+  return e;
 }

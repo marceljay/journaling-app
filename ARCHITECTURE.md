@@ -102,18 +102,25 @@ The question set is hardcoded as `DEFAULT_SLEEP_CHECKLIST` in
 `src/models/types.ts`.
 
 **Important modelling note:** the checklist is **snapshotted per entry** — each
-`Entry` stores its own `sleep.checklist` at creation. `DEFAULT_SLEEP_CHECKLIST`
-is only the seed. Consequences:
+`Entry` stores its own `sleep.checklist`. `DEFAULT_SLEEP_CHECKLIST` is the
+source of truth for *which* questions exist; each entry stores only the
+*answers*.
 
-- Adding a new default question propagates to existing entries when they're
-  opened, via the reconciliation step in `migrate()` (`src/views/editor.ts`),
-  which appends any missing default labels as `unknown` without touching
-  existing answers.
-- **Renaming or deleting** a default question does *not* rewrite already-saved
-  entries — old entries keep the old label. This is fine for append-only
-  evolution but means the label string is effectively the stable key used by
-  the stats aggregation.
+To keep entries in sync with that source of truth, every entry is
+**reconciled to the current default set on load**. `normalizeEntry()`
+(`src/models/types.ts`) calls `reconcileSleepChecklist()`, which rebuilds the
+checklist in default order: it keeps answers by label, **adds** missing default
+questions as `unknown`, and **drops** questions no longer in the defaults.
+`state.ts#ensureShape` runs this over every entry when the vault is decrypted,
+so the editor and the stats aggregation only ever see current questions.
+(Normalization is in-memory; it's persisted the next time the vault is saved.)
+
+The label string is the stable key. This means **renaming** a question is
+treated as delete-old + add-new: the old label's answers are dropped and the
+new one starts at `unknown`. Adding, removing, and reordering are handled
+cleanly; only rename loses history.
 
 If questions become user-editable, the cleaner model is to store the question
-set once at the vault level and keep only answers (keyed by a stable question
-id) per entry — decoupling the analysable variable from its display label.
+set once at the vault level and key each entry's answers by a **stable question
+id** rather than the label — decoupling the analysable variable from its
+display text so renames preserve history.

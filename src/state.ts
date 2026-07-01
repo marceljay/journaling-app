@@ -9,7 +9,7 @@ import {
 } from "./crypto/envelope";
 import { base64ToBytes } from "./crypto/base64";
 import { clearSessionPin } from "./crypto/pin";
-import { emptyVault, type Entry, type Envelope, type Vault } from "./models/types";
+import { emptyVault, normalizeEntry, type Entry, type Envelope, type Vault } from "./models/types";
 import { syncToFolder } from "./sync/fsaccess";
 
 type Listener = () => void;
@@ -27,9 +27,10 @@ const listeners = new Set<Listener>();
 
 export type InitStatus = "empty" | "locked" | "ready";
 
-/** Backfill vault-level fields added in later versions. */
+/** Backfill vault-level fields and normalize every entry to the current schema. */
 function ensureShape(v: Vault): Vault {
   if (!Array.isArray(v.tags)) v.tags = [];
+  if (Array.isArray(v.entries)) v.entries.forEach(normalizeEntry);
   return v;
 }
 
