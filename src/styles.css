@@ -262,7 +262,8 @@ textarea { resize: vertical; line-height: 1.6; }
 
 /* ---- Editor ---------------------------------------------------- */
 .datetime-row { display: flex; gap: 16px; }
-.datetime-row > div { flex: 1; }
+.datetime-row > div { flex: 1; min-width: 0; }
+@media (max-width: 420px) { .datetime-row { flex-direction: column; gap: 0; } }
 
 /* Markdown field with Write / Split / Preview toggle */
 .md-editor { margin-top: 6px; }

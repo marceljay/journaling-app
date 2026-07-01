@@ -116,15 +116,21 @@ export function editorView(existing: Entry | null, onClose: () => void): HTMLEle
   );
   setMode("write");
 
-  const dateInput = el("input", {
-    type: "date",
-    value: draft.date,
-    onchange: (e: Event) => { draft.date = (e.target as HTMLInputElement).value; },
+  // Single date+time field; split back into the stored date/time on change.
+  const whenInput = el("input", {
+    type: "datetime-local",
+    value: `${draft.date}T${draft.time || "00:00"}`,
+    onchange: (e: Event) => {
+      const [d, t] = (e.target as HTMLInputElement).value.split("T");
+      if (d) draft.date = d;
+      if (t) draft.time = t;
+    },
   });
-  const timeInput = el("input", {
-    type: "time",
-    value: draft.time,
-    onchange: (e: Event) => { draft.time = (e.target as HTMLInputElement).value; },
+  const locationInput = el("input", {
+    type: "text",
+    value: draft.location.name,
+    placeholder: "Where are you?",
+    oninput: (e: Event) => { draft.location.name = (e.target as HTMLInputElement).value; },
   });
 
   const save = () => { upsertEntry(draft); onClose(); };
@@ -139,26 +145,6 @@ export function editorView(existing: Entry | null, onClose: () => void): HTMLEle
       el("button", { class: "primary", onclick: save }, ["Save"]),
     ]),
 
-    el("div", { class: "datetime-row" }, [
-      el("div", {}, [el("label", { class: "field-label" }, ["Date"]), dateInput]),
-      el("div", {}, [el("label", { class: "field-label" }, ["Time"]), timeInput]),
-    ]),
-
-    el("label", { class: "field-label" }, ["Location"]),
-    el("input", {
-      type: "text",
-      value: draft.location.name,
-      placeholder: "Where are you?",
-      oninput: (e: Event) => { draft.location.name = (e.target as HTMLInputElement).value; },
-    }),
-    tagInput(draft.location.tags, "Add place tag…", LOCATION_TAG_SUGGESTIONS, known),
-
-    el("label", { class: "field-label" }, ["Entry"]),
-    mdEditor,
-
-    el("label", { class: "field-label" }, ["Tags"]),
-    tagInput(draft.tags, "Add tag…", [], known),
-
     el("div", { class: "readings" }, [
       el("div", { class: "readings-title" }, ["Today’s readings"]),
       el("div", { class: "metrics-row" }, [
@@ -166,6 +152,18 @@ export function editorView(existing: Entry | null, onClose: () => void): HTMLEle
         slider("Energy", draft.metrics.energy, (v) => { draft.metrics.energy = v; }),
       ]),
     ]),
+
+    el("div", { class: "datetime-row" }, [
+      el("div", {}, [el("label", { class: "field-label" }, ["When"]), whenInput]),
+      el("div", {}, [el("label", { class: "field-label" }, ["Location"]), locationInput]),
+    ]),
+    tagInput(draft.location.tags, "Add place tag…", LOCATION_TAG_SUGGESTIONS, known),
+
+    el("label", { class: "field-label" }, ["Entry"]),
+    mdEditor,
+
+    el("label", { class: "field-label" }, ["Tags"]),
+    tagInput(draft.tags, "Add tag…", [], known),
 
     metricBlock("Sleep", draft.metrics.sleep, {
       extra: [

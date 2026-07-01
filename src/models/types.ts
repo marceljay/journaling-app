@@ -40,6 +40,8 @@ export const DEFAULT_SLEEP_CHECKLIST: readonly string[] = [
   "Woke during the night",
   "Slept in own bed",
   "Bed was comfortable",
+  "Stress/Worries/Anxiety before bed time",
+  "Social event or time with friends",
 ];
 
 /** Quick-pick tags offered under the Sleep tag field. */
@@ -51,14 +53,21 @@ export const SLEEP_TAG_SUGGESTIONS: readonly string[] = [
 ];
 
 /** Quick-pick tags offered under the Location tag field. */
-export const LOCATION_TAG_SUGGESTIONS: readonly string[] = ["home", "travelling"];
+export const LOCATION_TAG_SUGGESTIONS: readonly string[] = [
+  "home",
+  "travelling",
+];
 
 export function defaultSleepChecklist(): ChecklistItem[] {
   return DEFAULT_SLEEP_CHECKLIST.map((label) => ({ label, state: "unknown" }));
 }
 
 /** Legacy per-item shapes an entry's checklist may have been stored with. */
-type StoredChecklistItem = { label: string; state?: TriState; checked?: boolean };
+type StoredChecklistItem = {
+  label: string;
+  state?: TriState;
+  checked?: boolean;
+};
 
 /**
  * Project a stored checklist onto the CURRENT default question set: keep
@@ -66,11 +75,14 @@ type StoredChecklistItem = { label: string; state?: TriState; checked?: boolean 
  * as "unknown", in default order. This is what keeps entries in sync with
  * DEFAULT_SLEEP_CHECKLIST rather than accumulating stale questions.
  */
-export function reconcileSleepChecklist(existing: StoredChecklistItem[] | undefined): ChecklistItem[] {
+export function reconcileSleepChecklist(
+  existing: StoredChecklistItem[] | undefined,
+): ChecklistItem[] {
   const byLabel = new Map<string, TriState>();
   for (const it of existing ?? []) {
     const state: TriState =
-      it.state ?? (it.checked === true ? "yes" : it.checked === false ? "no" : "unknown");
+      it.state ??
+      (it.checked === true ? "yes" : it.checked === false ? "no" : "unknown");
     byLabel.set(it.label, state);
   }
   return DEFAULT_SLEEP_CHECKLIST.map((label) => ({
@@ -184,7 +196,9 @@ export function newEntry(date: string): Entry {
 export function normalizeEntry(e: Entry): Entry {
   if (!e.time) e.time = "00:00";
   if (!e.location) e.location = { name: "", tags: [] };
-  const sleep = e.metrics.sleep as SleepBlock & { checklist?: StoredChecklistItem[] };
+  const sleep = e.metrics.sleep as SleepBlock & {
+    checklist?: StoredChecklistItem[];
+  };
   if (sleep.lightsOff === undefined) sleep.lightsOff = "";
   if (sleep.gotUp === undefined) sleep.gotUp = "";
   if (sleep.dreams === undefined) sleep.dreams = "";
