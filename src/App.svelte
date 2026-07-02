@@ -33,14 +33,23 @@
   const currentEntry = $derived.by(() => {
     stateVersion();
     const r = route;
-    if (r.name !== "editor") return null;
-    if (!r.entryId) return null;
+    if (r.name !== "editor" || !r.entryId) return null;
+    // The vault may not be loaded yet (still booting, or locked). getVault()
+    // throws while locked, and a null result here would bounce a valid deep
+    // link to the list (see the effect below) -- so wait until it's readable.
+    // Reading `status` keeps this reactive to boot completing.
+    if (status === null || !isUnlocked()) return null;
     return getVault().entries.find((e) => e.id === r.entryId) ?? null;
   });
 
-  // A stale/deep link to a missing entry falls back to the list.
+  // A stale/deep link to a *genuinely* missing entry falls back to the list --
+  // but only once the vault is actually loaded, otherwise we'd redirect every
+  // direct #/entry/:id link before the user has even unlocked. stateVersion()
+  // re-runs this after unlock (emit bumps it); `status` covers plain boot.
   $effect(() => {
+    stateVersion();
     const r = route;
+    if (status === null || !isUnlocked()) return;
     if (r.name === "editor" && r.entryId && !currentEntry) go(listHash);
   });
 
