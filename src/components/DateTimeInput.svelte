@@ -1,51 +1,134 @@
 <script lang="ts">
-  import { formatTypedDateTime, parseTypedDateTime, toTypedDigits } from "../lib/datetime";
+  import { DatePicker, TimeField } from "bits-ui";
+  import { type DateValue, Time, parseDate } from "@internationalized/date";
+  import CalendarIcon from "./icons/CalendarIcon.svelte";
+  import BackIcon from "./icons/BackIcon.svelte";
 
   /**
-   * Single date+time field, typed as 12 continuous digits (DDMMYYYYHHMM) with
-   * no need to tab between segments — separators are inserted as you go and
-   * the value commits as soon as the 12th digit lands. Managed imperatively
-   * (not via bind:value) since the masked-input caret handling is inherently
-   * DOM-driven, same as the original.
+   * Segmented date + time picker (day/month/year/hour/minute are each
+   * independently focusable/clickable/typeable, per Bits UI's DatePicker +
+   * TimeField), plus a calendar popover for picking the date visually --
+   * click the year or month via the selects in the popover header, or click
+   * straight into any segment and type/arrow-key it.
    */
   interface Props {
-    id?: string;
-    date: string;
-    time: string;
+    label: string;
+    date: string; // "YYYY-MM-DD"
+    time: string; // "HH:MM"
   }
-  let { id, date = $bindable(), time = $bindable() }: Props = $props();
+  let { label, date = $bindable(), time = $bindable() }: Props = $props();
 
-  let lastDigits = toTypedDigits(date, time);
+  function timeFromString(t: string): Time {
+    const [h, m] = (t || "00:00").split(":").map(Number);
+    return new Time(h || 0, m || 0);
+  }
+  const pad2 = (n: number) => String(n).padStart(2, "0");
 
-  function setInitialValue(node: HTMLInputElement) {
-    node.value = formatTypedDateTime(lastDigits);
+  let dateValue = $state<DateValue | undefined>(parseDate(date));
+  let timeValue = $state<Time | undefined>(timeFromString(time));
+
+  function onDateChange(v: DateValue | undefined): void {
+    dateValue = v;
+    if (v) date = v.toString();
+  }
+  function onTimeChange(v: Time | undefined): void {
+    timeValue = v;
+    if (v) time = `${pad2(v.hour)}:${pad2(v.minute)}`;
   }
 
-  function onInput(e: Event) {
-    const input = e.target as HTMLInputElement;
-    const digits = input.value.replace(/\D/g, "").slice(0, 12);
-    input.value = formatTypedDateTime(digits);
-    input.setSelectionRange(input.value.length, input.value.length);
-    const parsed = parseTypedDateTime(digits);
-    if (parsed) {
-      date = parsed.date;
-      time = parsed.time;
-      lastDigits = digits;
-    }
-  }
-  function onBlur(e: Event) {
-    const input = e.target as HTMLInputElement;
-    const digits = input.value.replace(/\D/g, "").slice(0, 12);
-    if (!parseTypedDateTime(digits)) input.value = formatTypedDateTime(lastDigits); // revert incomplete/invalid
-  }
+  const segmentCls =
+    "rounded-sm px-0.5 tabular-nums outline-none focus:bg-ember focus:text-[#2a1c0c] data-[invalid]:text-danger";
+  const navBtnCls = "flex h-7 w-7 items-center justify-center rounded text-muted hover:bg-dusk-2 hover:text-ivory";
+  const selectCls = "rounded-sm border border-haze-soft bg-night px-1.5 py-1 text-sm text-ivory";
 </script>
 
-<input
-  {id}
-  use:setInitialValue
-  type="text"
-  inputmode="numeric"
-  placeholder="DD.MM.YYYY HH:MM"
-  oninput={onInput}
-  onblur={onBlur}
-/>
+<DatePicker.Root value={dateValue} onValueChange={onDateChange} weekStartsOn={1}>
+  <DatePicker.Label class="field-label">{label}</DatePicker.Label>
+  <div
+    class="flex items-center gap-1 rounded-sm border border-haze bg-night-2 px-[13px] py-[11px] focus-within:border-ember-line focus-within:shadow-[0_0_0_3px_var(--color-ember-dim)]"
+  >
+    <DatePicker.Input>
+      {#snippet children({ segments })}
+        {#each segments as { part, value } (part)}
+          {#if part === "literal"}
+            <span class="text-muted">{value}</span>
+          {:else}
+            <DatePicker.Segment {part} class={segmentCls}>{value}</DatePicker.Segment>
+          {/if}
+        {/each}
+      {/snippet}
+    </DatePicker.Input>
+
+    <span class="mx-1.5 text-haze">·</span>
+
+    <TimeField.Root value={timeValue} onValueChange={onTimeChange} hourCycle={24} granularity="minute">
+      <TimeField.Input>
+        {#snippet children({ segments })}
+          {#each segments as { part, value } (part)}
+            {#if part === "literal"}
+              <span class="text-muted">{value}</span>
+            {:else}
+              <TimeField.Segment {part} class={segmentCls}>{value}</TimeField.Segment>
+            {/if}
+          {/each}
+        {/snippet}
+      </TimeField.Input>
+    </TimeField.Root>
+
+    <DatePicker.Trigger
+      class="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted hover:bg-dusk-2 hover:text-ivory"
+      aria-label="Open calendar"
+    >
+      <CalendarIcon class="h-4 w-4" />
+    </DatePicker.Trigger>
+  </div>
+
+  <DatePicker.Portal>
+    <DatePicker.Content class="z-50">
+      <DatePicker.Calendar
+        class="rounded-md border border-haze bg-dusk p-3 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.8)]"
+      >
+        {#snippet children({ months, weekdays })}
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <DatePicker.PrevButton class={navBtnCls} aria-label="Previous month">
+              <BackIcon class="h-4 w-4" />
+            </DatePicker.PrevButton>
+            <div class="flex gap-1.5">
+              <DatePicker.MonthSelect class={selectCls} />
+              <DatePicker.YearSelect class={selectCls} />
+            </div>
+            <DatePicker.NextButton class="{navBtnCls} rotate-180" aria-label="Next month">
+              <BackIcon class="h-4 w-4" />
+            </DatePicker.NextButton>
+          </div>
+          {#each months as month (month.value.toString())}
+            <DatePicker.Grid class="w-full border-collapse select-none">
+              <DatePicker.GridHead>
+                <DatePicker.GridRow class="flex">
+                  {#each weekdays as day (day)}
+                    <DatePicker.HeadCell class="w-9 text-center text-xs font-normal text-muted">
+                      {day.slice(0, 2)}
+                    </DatePicker.HeadCell>
+                  {/each}
+                </DatePicker.GridRow>
+              </DatePicker.GridHead>
+              <DatePicker.GridBody>
+                {#each month.weeks as weekDates, wi (wi)}
+                  <DatePicker.GridRow class="flex w-full">
+                    {#each weekDates as weekDate (weekDate.toString())}
+                      <DatePicker.Cell date={weekDate} month={month.value} class="p-0 text-center">
+                        <DatePicker.Day
+                          class="flex h-9 w-9 items-center justify-center rounded-sm text-sm text-ivory hover:bg-dusk-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-30 data-[outside-month]:text-faint data-[selected]:bg-ember data-[selected]:font-semibold data-[selected]:text-[#2a1c0c] data-[today]:underline data-[today]:decoration-ember data-[today]:decoration-2 data-[today]:underline-offset-2"
+                        />
+                      </DatePicker.Cell>
+                    {/each}
+                  </DatePicker.GridRow>
+                {/each}
+              </DatePicker.GridBody>
+            </DatePicker.Grid>
+          {/each}
+        {/snippet}
+      </DatePicker.Calendar>
+    </DatePicker.Content>
+  </DatePicker.Portal>
+</DatePicker.Root>

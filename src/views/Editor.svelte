@@ -90,8 +90,7 @@
 
     <div class="flex gap-4 max-[420px]:flex-col max-[420px]:gap-0">
       <div class="min-w-0 flex-1">
-        <label class="field-label" for="{uid}-when">When</label>
-        <DateTimeInput id="{uid}-when" bind:date={draft.date} bind:time={draft.time} />
+        <DateTimeInput label="When" bind:date={draft.date} bind:time={draft.time} />
       </div>
       <div class="min-w-0 flex-1">
         <label class="field-label" for="{uid}-location">Location</label>
