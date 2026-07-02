@@ -4,7 +4,6 @@ import { renderMarkdown } from "../ui/markdown";
 import { deleteEntry, isAutosave, knownTags, upsertEntry } from "../state";
 import { inBedMinutes, formatDuration } from "../lib/sleep";
 import {
-  LOCATION_TAG_SUGGESTIONS,
   newEntry,
   normalizeEntry,
   SLEEP_TAG_SUGGESTIONS,
@@ -167,7 +166,6 @@ export function editorView(existing: Entry | null, onLeave: () => void): HTMLEle
       el("div", {}, [el("label", { class: "field-label" }, ["When"]), whenInput]),
       el("div", {}, [el("label", { class: "field-label" }, ["Location"]), locationInput]),
     ]),
-    tagInput(draft.location.tags, "Add place tag…", LOCATION_TAG_SUGGESTIONS, known),
 
     el("label", { class: "field-label" }, ["Entry"]),
     mdEditor,

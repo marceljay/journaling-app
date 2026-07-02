@@ -191,7 +191,6 @@ export function computeStats(entries: Entry[]): Stats {
   for (const e of entries) {
     const all = [
       ...e.tags,
-      ...e.location.tags,
       ...e.metrics.sleep.tags,
       ...e.metrics.health.tags,
     ];

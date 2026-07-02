@@ -64,7 +64,7 @@ describe("normalizeEntry", () => {
     normalizeEntry(entry);
 
     expect(entry.time).toBe("00:00");
-    expect(entry.location).toEqual({ name: "", tags: [] });
+    expect(entry.location).toEqual({ name: "" });
     expect(entry.metrics.sleep.dreams).toBe("");
     expect(entry.metrics.sleep.lightsOff).toBe("");
   });

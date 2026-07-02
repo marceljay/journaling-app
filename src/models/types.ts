@@ -26,7 +26,6 @@ export interface SleepBlock extends MetricBlock {
 
 export interface LocationBlock {
   name: string;
-  tags: string[];
 }
 
 export const DEFAULT_SLEEP_CHECKLIST: readonly string[] = [
@@ -50,12 +49,6 @@ export const SLEEP_TAG_SUGGESTIONS: readonly string[] = [
   "woke early",
   "slept through",
   "insomnia",
-];
-
-/** Quick-pick tags offered under the Location tag field. */
-export const LOCATION_TAG_SUGGESTIONS: readonly string[] = [
-  "home",
-  "travelling",
 ];
 
 export function defaultSleepChecklist(): ChecklistItem[] {
@@ -172,7 +165,7 @@ export function newEntry(date: string): Entry {
     updatedAt: now,
     body: "",
     tags: [],
-    location: { name: "", tags: [] },
+    location: { name: "" },
     metrics: {
       mood: 5,
       energy: 5,
@@ -199,7 +192,9 @@ export function newEntry(date: string): Entry {
  */
 export function normalizeEntry(e: Entry): Entry {
   if (!e.time) e.time = "00:00";
-  if (!e.location) e.location = { name: "", tags: [] };
+  if (!e.location) e.location = { name: "" };
+  // location tags were dropped from the schema; strip any left in stored data.
+  delete (e.location as { tags?: string[] }).tags;
   const sleep = e.metrics.sleep as SleepBlock & {
     checklist?: StoredChecklistItem[];
   };

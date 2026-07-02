@@ -19,7 +19,7 @@ describe("searchEntries", () => {
 
   it("searches across body, tags, location, and sleep fields", () => {
     const byTag = entryOn("2026-01-01", (e) => { e.tags = ["gratitude"]; });
-    const byPlace = entryOn("2026-01-02", (e) => { e.location = { name: "Lisbon", tags: [] }; });
+    const byPlace = entryOn("2026-01-02", (e) => { e.location = { name: "Lisbon" }; });
     const byDream = entryOn("2026-01-03", (e) => { e.metrics.sleep.dreams = "flying over rooftops"; });
     const byHabit = entryOn("2026-01-04", (e) => {
       e.metrics.sleep.checklist.find((c) => c.label === "Read a book")!.state = "yes";

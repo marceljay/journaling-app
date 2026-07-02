@@ -18,7 +18,7 @@ All notable changes to this project are documented here.
 - Sleep block has a "Last night" checklist with a tri-state answer per question
   (Yes / No / — for don't-know), so unanswered items can be excluded from
   statistics. "Yes" items are searchable.
-- Location field per entry (free text + tags), shown on the entry card and
+- Location field per entry (free-text place name), shown on the entry card and
   searchable.
 - Sleep block: "Lights off" and "Got up" times with a live in-bed duration
   readout, plus quick-pick tag suggestions (restless, woke early, slept

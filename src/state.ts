@@ -127,7 +127,6 @@ export async function setAutosave(on: boolean): Promise<void> {
 function entryTags(entry: Entry): string[] {
   return [
     ...entry.tags,
-    ...entry.location.tags,
     ...entry.metrics.sleep.tags,
     ...entry.metrics.health.tags,
   ];

@@ -6,7 +6,6 @@ function haystack(e: Entry): string {
     e.body,
     e.tags.join(" "),
     e.location?.name ?? "",
-    e.location?.tags?.join(" ") ?? "",
     e.metrics.sleep.note,
     e.metrics.sleep.dreams ?? "",
     e.metrics.sleep.tags.join(" "),
