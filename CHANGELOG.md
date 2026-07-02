@@ -80,6 +80,9 @@ All notable changes to this project are documented here.
   form.
 - Editor: the top-of-form fields (Mood/Energy, When/Location, Entry, Tags) are
   now grouped in a "General" fieldset, matching the Sleep/Health sections.
+- "When" field replaced the native datetime-local picker with a continuous-
+  typing entry: type 12 digits (DDMMYYYYHHMM) with no tabbing between
+  segments and it auto-formats and commits as you go.
 - List: "New entry" is now an inline button beside the search field (replacing
   the floating action button).
 - Header actions (Statistics, Settings) use crisp inline SVG line icons instead

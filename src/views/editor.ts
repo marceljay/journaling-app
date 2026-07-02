@@ -3,6 +3,7 @@ import { checklist, slider, tagInput } from "./components";
 import { renderMarkdown } from "../ui/markdown";
 import { deleteEntry, isAutosave, knownTags, upsertEntry } from "../state";
 import { inBedMinutes, formatDuration } from "../lib/sleep";
+import { formatTypedDateTime, parseTypedDateTime, toTypedDigits } from "../lib/datetime";
 import {
   newEntry,
   normalizeEntry,
@@ -115,24 +116,31 @@ export function editorView(existing: Entry | null, onLeave: () => void): HTMLEle
   );
   setMode("write");
 
-  // Single date+time field; split back into the stored date/time on change.
-  // min/max + validity check reject nonsense like a 5-digit year.
-  let lastWhen = `${draft.date}T${draft.time || "00:00"}`;
+  // Single date+time field, typed as 12 continuous digits (DDMMYYYYHHMM) with
+  // no need to tab between segments — separators are inserted as you go and
+  // the value commits as soon as the 12th digit lands.
+  let lastDigits = toTypedDigits(draft.date, draft.time);
   const whenInput = el("input", {
-    type: "datetime-local",
-    min: "1900-01-01T00:00",
-    max: "2100-12-31T23:59",
-    value: lastWhen,
-    onchange: (e: Event) => {
+    type: "text",
+    inputmode: "numeric",
+    placeholder: "DD.MM.YYYY HH:MM",
+    value: formatTypedDateTime(lastDigits),
+    oninput: (e: Event) => {
       const input = e.target as HTMLInputElement;
-      if (input.value && input.checkValidity()) {
-        const [d, t] = input.value.split("T");
-        draft.date = d;
-        draft.time = t;
-        lastWhen = input.value;
-      } else {
-        input.value = lastWhen; // revert out-of-range / empty
+      const digits = input.value.replace(/\D/g, "").slice(0, 12);
+      input.value = formatTypedDateTime(digits);
+      input.setSelectionRange(input.value.length, input.value.length);
+      const parsed = parseTypedDateTime(digits);
+      if (parsed) {
+        draft.date = parsed.date;
+        draft.time = parsed.time;
+        lastDigits = digits;
       }
+    },
+    onblur: (e: Event) => {
+      const input = e.target as HTMLInputElement;
+      const digits = input.value.replace(/\D/g, "").slice(0, 12);
+      if (!parseTypedDateTime(digits)) input.value = formatTypedDateTime(lastDigits); // revert incomplete/invalid
     },
   });
   const locationInput = el("input", {
