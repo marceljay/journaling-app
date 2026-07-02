@@ -31,9 +31,17 @@
   }
 
   function onPointerDown(e: PointerEvent) {
-    dragging = true;
-    track.setPointerCapture(e.pointerId);
+    // Set the value first: pointer capture is a nice-to-have for dragging past
+    // the track edge, but setPointerCapture can throw (NotFoundError /
+    // InvalidStateError) in some browsers — if it did before this line, a plain
+    // click would silently do nothing.
     value = valueFromEvent(e);
+    dragging = true;
+    try {
+      track.setPointerCapture(e.pointerId);
+    } catch {
+      /* capture unavailable — drag still works while the pointer is over the track */
+    }
   }
   function onPointerMove(e: PointerEvent) {
     if (dragging) value = valueFromEvent(e);
