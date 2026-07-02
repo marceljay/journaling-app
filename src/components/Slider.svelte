@@ -1,7 +1,10 @@
 <script lang="ts">
   /**
-   * Labeled 0–10 slider with an editable numeric readout. Decimals allowed: drag
-   * for a coarse value or type an exact one (e.g. 7.5).
+   * Labeled 0–10 "cell" slider with an editable numeric readout. A row of
+   * discrete cells lights up with the ember accent as the value rises; click or
+   * drag anywhere across the track to set it, or type an exact value (e.g. 7.5)
+   * in the readout. Pointer-driven (not a native <input type=range>) so it
+   * behaves consistently on touch and isn't affected by the global input reset.
    */
   interface Props {
     label: string;
@@ -10,12 +13,70 @@
   }
   let { label, value = $bindable(), class: className = "mb-3.5 block" }: Props = $props();
 
-  const clamp = (n: number) => Math.min(10, Math.max(0, n));
-  const fill = $derived(`${(value / 10) * 100}%`);
+  const MIN = 0;
+  const MAX = 10;
+  const CELLS = 20; // one cell per 0.5
+  const STEP = (MAX - MIN) / CELLS;
 
-  function onRange(e: Event) {
-    value = Number((e.target as HTMLInputElement).value);
+  const clamp = (n: number) => Math.min(MAX, Math.max(MIN, n));
+  const round1 = (n: number) => Math.round(n * 10) / 10;
+
+  let track: HTMLDivElement;
+  let dragging = $state(false);
+
+  function valueFromEvent(e: PointerEvent) {
+    const rect = track.getBoundingClientRect();
+    const ratio = rect.width ? (e.clientX - rect.left) / rect.width : 0;
+    return round1(clamp(MIN + ratio * (MAX - MIN)));
   }
+
+  function onPointerDown(e: PointerEvent) {
+    dragging = true;
+    track.setPointerCapture(e.pointerId);
+    value = valueFromEvent(e);
+  }
+  function onPointerMove(e: PointerEvent) {
+    if (dragging) value = valueFromEvent(e);
+  }
+  function onPointerUp(e: PointerEvent) {
+    dragging = false;
+    try {
+      track.releasePointerCapture(e.pointerId);
+    } catch {
+      /* pointer already released */
+    }
+  }
+
+  function onKey(e: KeyboardEvent) {
+    let next = value;
+    switch (e.key) {
+      case "ArrowRight":
+      case "ArrowUp":
+        next = value + STEP;
+        break;
+      case "ArrowLeft":
+      case "ArrowDown":
+        next = value - STEP;
+        break;
+      case "PageUp":
+        next = value + 1;
+        break;
+      case "PageDown":
+        next = value - 1;
+        break;
+      case "Home":
+        next = MIN;
+        break;
+      case "End":
+        next = MAX;
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+    value = round1(clamp(next));
+  }
+
   function onNumInput(e: Event) {
     const raw = (e.target as HTMLInputElement).value;
     if (raw === "") return;
@@ -26,7 +87,7 @@
   }
 </script>
 
-<label class={className}>
+<div class={className}>
   <span
     class="mb-2 flex items-baseline justify-between text-[0.72rem] uppercase tracking-[0.1em] text-muted"
   >
@@ -42,61 +103,64 @@
       onblur={onNumBlur}
     />
   </span>
-  <input
-    type="range"
-    class="range h-[22px] w-full appearance-none border-none bg-transparent p-0"
-    min="0"
-    max="10"
-    step="0.1"
-    value={value}
-    style:--fill={fill}
-    oninput={onRange}
-  />
-</label>
+  <div
+    bind:this={track}
+    class="cells"
+    class:dragging
+    role="slider"
+    aria-label={label}
+    aria-valuemin={MIN}
+    aria-valuemax={MAX}
+    aria-valuenow={value}
+    tabindex="0"
+    onpointerdown={onPointerDown}
+    onpointermove={onPointerMove}
+    onpointerup={onPointerUp}
+    onpointercancel={onPointerUp}
+    onkeydown={onKey}
+  >
+    {#each { length: CELLS } as _, i}
+      {@const fill = Math.max(0, Math.min(1, (value - i * STEP) / STEP))}
+      <span class="cell" style:--cell-fill={fill}></span>
+    {/each}
+  </div>
+</div>
 
 <style>
-  /* Custom ember-filled range track (the "reading") — vendor pseudo-elements
-     have no Tailwind utility equivalent, so this stays as plain CSS. */
-  .range::-webkit-slider-runnable-track {
-    height: 6px;
-    border-radius: 999px;
-    background: linear-gradient(
-      to right,
-      var(--color-ember) 0 var(--fill, 50%),
-      var(--color-haze) var(--fill, 50%) 100%
-    );
+  /* Custom pointer-driven cell track. Cells are plain spans so the global
+     input reset in app.css never touches them. touch-action:none lets drags
+     work on touch without the page scrolling underneath. */
+  .cells {
+    display: flex;
+    gap: 3px;
+    height: 22px;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
   }
-  .range::-moz-range-track {
-    height: 6px;
-    border-radius: 999px;
+  .cells:focus-visible {
+    outline: 2px solid var(--color-ember);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  .cell {
+    position: relative;
+    flex: 1 1 0;
+    border-radius: 3px;
     background: var(--color-haze);
+    overflow: hidden;
   }
-  .range::-moz-range-progress {
-    height: 6px;
-    border-radius: 999px;
+  .cell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
     background: var(--color-ember);
+    opacity: var(--cell-fill, 0);
+    transition: opacity 0.09s ease;
   }
-  .range::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    margin-top: -7px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--color-ivory);
-    border: 3px solid var(--color-ember);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
-    cursor: grab;
-  }
-  .range::-moz-range-thumb {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--color-ivory);
-    border: 3px solid var(--color-ember);
-    cursor: grab;
-  }
-  .range:focus-visible::-webkit-slider-thumb {
-    box-shadow: 0 0 0 4px var(--color-ember-dim);
+  /* Kill the fill transition while dragging so it tracks the finger tightly. */
+  .dragging .cell::after {
+    transition: none;
   }
 </style>
