@@ -82,7 +82,10 @@ you'll set a password that encrypts the vault.
   (UI), IBM Plex Mono (readings).
 - **Vitest** for tests over the pure-logic modules (crypto, checklist
   reconciliation, stats/trends/heatmap, correlations, search) — these are
-  framework-agnostic and untouched by the UI layer.
+  framework-agnostic and untouched by the UI layer. Component/DOM tests (e.g.
+  `Slider`, `Editor` autosave) run in a per-file `jsdom` environment via
+  `@testing-library/svelte`, while logic tests stay on the default `node`
+  environment.
 
 ## Project layout
 
