@@ -49,7 +49,7 @@
   >
     <DatePicker.Input>
       {#snippet children({ segments })}
-        {#each segments as { part, value } (part)}
+        {#each segments as { part, value }, i (i)}
           {#if part === "literal"}
             <span class="text-muted">{value}</span>
           {:else}
@@ -64,7 +64,7 @@
     <TimeField.Root value={timeValue} onValueChange={onTimeChange} hourCycle={24} granularity="minute">
       <TimeField.Input>
         {#snippet children({ segments })}
-          {#each segments as { part, value } (part)}
+          {#each segments as { part, value }, i (i)}
             {#if part === "literal"}
               <span class="text-muted">{value}</span>
             {:else}
