@@ -5,6 +5,10 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- Tests for the session-PIN quick-unlock (`src/crypto/pin.test.ts`): master-key
+  wrap/unwrap round-trip, wrong-PIN attempt countdown, lockout + wrap wipe after
+  the max attempts, and the no-session fallback. Also covers `decryptWithKey`
+  directly (derived-key, wrong-key, and plaintext-envelope paths).
 - Test suite (Vitest) covering the pure-logic modules — crypto round-trip,
   checklist reconciliation, stats/trends/heatmap, correlations, sleep-time and
   search helpers — plus domain-specific custom matchers (e.g. `toBeEncrypted`,
