@@ -1,0 +1,239 @@
+<script lang="ts">
+  import {
+    changePassword,
+    getMasterKey,
+    importVault,
+    isAutosave,
+    isEncrypted,
+    setAutosave,
+    setEncryption,
+    wipeAll,
+  } from "../state";
+  import { decryptImport, exportVault, pickImportFile } from "../sync/file";
+  import { WrongPasswordError } from "../crypto/envelope";
+  import { bindFolder, isFolderBound, isFolderSyncSupported, unbindFolder } from "../sync/fsaccess";
+  import { clearSessionPin, hasSessionPin, setSessionPin } from "../crypto/pin";
+  import { stateVersion } from "../lib/store.svelte";
+  import PromptDialog from "../components/PromptDialog.svelte";
+  import ConfirmDialog from "../components/ConfirmDialog.svelte";
+
+  const encrypted = $derived.by(() => {
+    stateVersion();
+    return isEncrypted();
+  });
+  const autosave = $derived.by(() => {
+    stateVersion();
+    return isAutosave();
+  });
+  const pinSet = $derived.by(() => {
+    stateVersion();
+    return hasSessionPin();
+  });
+
+  let status = $state("");
+  let statusOk = $state(true);
+  function flash(msg: string, isError = false) {
+    status = msg;
+    statusOk = !isError;
+  }
+
+  let folderBound = $state(false);
+  $effect(() => {
+    if (isFolderSyncSupported()) void isFolderBound().then((b) => (folderBound = b));
+  });
+
+  // --- Dialog open state, one per prompt/confirm ---
+  let showDisableEncryption = $state(false);
+  let showEnableEncryption = $state(false);
+  let showChangePassword = $state(false);
+  let showSetPin = $state(false);
+  let showImportPassword = $state(false);
+  let showWipeAll = $state(false);
+  let pendingImportEnvelope: Awaited<ReturnType<typeof pickImportFile>> = null;
+
+  async function toggleEncryption() {
+    if (encrypted) showDisableEncryption = true;
+    else showEnableEncryption = true;
+  }
+  async function disableEncryption() {
+    await setEncryption(false);
+    flash("Encryption disabled.");
+  }
+  async function enableEncryption(pw: string) {
+    if (pw.length < 6) return flash("Password must be at least 6 characters.", true);
+    await setEncryption(true, pw);
+    flash("Encryption enabled.");
+  }
+  async function submitChangePassword(pw: string) {
+    if (pw.length < 6) return flash("Password must be at least 6 characters.", true);
+    await changePassword(pw);
+    flash("Password changed. Session PIN cleared.");
+  }
+  function removeSessionPin() {
+    clearSessionPin();
+    flash("Session PIN removed.");
+  }
+  async function submitSetPin(pin: string) {
+    const key = getMasterKey();
+    if (!key) return flash("Unlock first.", true);
+    if (!/^\d{4,}$/.test(pin)) return flash("PIN must be at least 4 digits.", true);
+    await setSessionPin(key, pin);
+    flash("Session PIN set. It lasts until you fully close the app.");
+  }
+  async function startImport() {
+    try {
+      const env = await pickImportFile();
+      if (!env) return;
+      if (env.encrypted) {
+        pendingImportEnvelope = env;
+        showImportPassword = true;
+        return;
+      }
+      await finishImport(env, "");
+    } catch {
+      flash("Import failed.", true);
+    }
+  }
+  async function finishImport(env: NonNullable<typeof pendingImportEnvelope>, pw: string) {
+    try {
+      const vault = await decryptImport(env, pw);
+      const { added, updated } = importVault(vault);
+      flash(`Imported ${added} new, ${updated} updated entr${added + updated === 1 ? "y" : "ies"}.`);
+    } catch (e) {
+      flash(e instanceof WrongPasswordError ? "Incorrect password for that file." : "Import failed.", true);
+    }
+  }
+  async function submitImportPassword(pw: string) {
+    if (pendingImportEnvelope) await finishImport(pendingImportEnvelope, pw);
+    pendingImportEnvelope = null;
+  }
+  async function toggleFolderSync() {
+    if (folderBound) {
+      await unbindFolder();
+      flash("Folder sync stopped.");
+    } else {
+      const ok = await bindFolder();
+      flash(ok ? "Folder sync on." : "Folder not selected.", !ok);
+    }
+    folderBound = await isFolderBound();
+  }
+  async function toggleAutosave() {
+    await setAutosave(!autosave);
+    flash(autosave ? "Autosave off — use the Save button." : "Autosave on.");
+  }
+  async function eraseAll() {
+    await wipeAll();
+    location.reload();
+  }
+</script>
+
+<div>
+  <p class="status" class:ok={statusOk} class:error={!statusOk}>{status}</p>
+
+  <section class="settings-section">
+    <h3>Editing</h3>
+    <p class="muted">
+      {autosave ? "Entries save automatically as you type." : "Entries are saved only when you tap the Save button."}
+    </p>
+    <button class="secondary" onclick={toggleAutosave}>
+      {autosave ? "Switch to manual save" : "Switch to autosave"}
+    </button>
+  </section>
+
+  <section class="settings-section">
+    <h3>Encryption</h3>
+    <p class="muted">
+      {encrypted ? "Your journal is encrypted at rest and on export." : "Your journal is stored unencrypted on this device."}
+    </p>
+    <button class="primary" onclick={toggleEncryption}>
+      {encrypted ? "Disable encryption" : "Enable encryption"}
+    </button>
+  </section>
+
+  {#if encrypted}
+    <section class="settings-section">
+      <h3>Password &amp; PIN</h3>
+      <button class="secondary" onclick={() => (showChangePassword = true)}>Change password</button>
+      {#if pinSet}
+        <button class="secondary" onclick={removeSessionPin}>Remove session PIN</button>
+      {:else}
+        <button class="secondary" onclick={() => (showSetPin = true)}>Set session PIN</button>
+      {/if}
+    </section>
+  {/if}
+
+  <section class="settings-section">
+    <h3>Backup &amp; transfer</h3>
+    <p class="muted">
+      Export a single file you can save to iCloud, Dropbox or Files. The file is encrypted if encryption is on.
+    </p>
+    <button class="primary" onclick={() => void exportVault()}>Export…</button>
+    <button class="secondary" onclick={startImport}>Import…</button>
+  </section>
+
+  <section class="settings-section">
+    <h3>Folder sync</h3>
+    {#if isFolderSyncSupported()}
+      <p class="muted">Auto-write your journal into a chosen folder (e.g. an iCloud/Dropbox synced folder) on every save.</p>
+      <button class="secondary" onclick={toggleFolderSync}>
+        {folderBound ? "Stop folder sync" : "Choose sync folder…"}
+      </button>
+    {:else}
+      <p class="muted">Folder auto-sync isn't supported in this browser. Use Export/Import instead.</p>
+    {/if}
+  </section>
+
+  <section class="settings-section">
+    <h3>Danger zone</h3>
+    <button class="danger" onclick={() => (showWipeAll = true)}>Erase all data</button>
+  </section>
+</div>
+
+<ConfirmDialog
+  bind:open={showDisableEncryption}
+  title="Disable encryption?"
+  description="Your journal will be stored unencrypted."
+  confirmLabel="Disable"
+  danger
+  onConfirm={disableEncryption}
+/>
+<PromptDialog
+  bind:open={showEnableEncryption}
+  title="Enable encryption"
+  label="Set a password to enable encryption"
+  type="password"
+  confirmLabel="Enable"
+  onSubmit={enableEncryption}
+/>
+<PromptDialog
+  bind:open={showChangePassword}
+  title="Change password"
+  label="New password"
+  type="password"
+  confirmLabel="Change"
+  onSubmit={submitChangePassword}
+/>
+<PromptDialog
+  bind:open={showSetPin}
+  title="Set session PIN"
+  label="Quick-unlock PIN (digits)"
+  type="password"
+  confirmLabel="Set PIN"
+  onSubmit={submitSetPin}
+/>
+<PromptDialog
+  bind:open={showImportPassword}
+  title="Password required"
+  label="Password for this backup file"
+  type="password"
+  confirmLabel="Import"
+  onSubmit={submitImportPassword}
+/>
+<ConfirmDialog
+  bind:open={showWipeAll}
+  title="Erase all data?"
+  description="This erases ALL journal data on this device. This cannot be undone."
+  confirmLabel="Erase everything"
+  danger
+  onConfirm={eraseAll}
+/>

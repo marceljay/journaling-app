@@ -8,6 +8,7 @@
     unlockWithPin,
     WrongPinError,
   } from "../crypto/pin";
+  import { autofocus } from "../lib/actions";
 
   interface Props {
     onUnlocked: () => void;
@@ -18,10 +19,6 @@
   let error = $state("");
   let passwordValue = $state("");
   let pinValue = $state("");
-
-  function autofocus(node: HTMLElement) {
-    node.focus();
-  }
 
   async function submitPassword(e: Event) {
     e.preventDefault();
