@@ -18,7 +18,7 @@
   import { bindFolder, isFolderBound, isFolderSyncSupported, unbindFolder } from "../sync/fsaccess";
   import { clearSessionPin, hasSessionPin, setSessionPin } from "../crypto/pin";
   import { stateVersion } from "../lib/store.svelte";
-  import { timezoneOptions } from "../lib/datetime";
+  import { timezoneOptions, zoneNowLabel } from "../lib/datetime";
   import PromptDialog from "../components/PromptDialog.svelte";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
 
@@ -39,6 +39,17 @@
     return getTimezone();
   });
   const tzOptions = timezoneOptions();
+
+  // Ticks once a minute so the "current time" next to the timezone picker stays live.
+  let clockTick = $state(0);
+  $effect(() => {
+    const id = setInterval(() => clockTick++, 60_000);
+    return () => clearInterval(id);
+  });
+  const zoneClock = $derived.by(() => {
+    clockTick;
+    return zoneNowLabel(timezone, use24Hour);
+  });
   const pinSet = $derived.by(() => {
     stateVersion();
     return hasSessionPin();
@@ -171,12 +182,15 @@
       {use24Hour ? "Switch to 12-hour time" : "Switch to 24-hour time"}
     </button>
     <label class="field-label" for="timezone-select">Timezone</label>
-    <select id="timezone-select" value={timezone} onchange={onTimezoneChange}>
-      <option value="auto">Automatic (this device's timezone)</option>
-      {#each tzOptions as tz (tz)}
-        <option value={tz}>{tz}</option>
-      {/each}
-    </select>
+    <div class="row mt-1.5">
+      <select id="timezone-select" class="mt-0 w-auto max-w-[220px]" value={timezone} onchange={onTimezoneChange}>
+        <option value="auto">Automatic (device)</option>
+        {#each tzOptions as tz (tz)}
+          <option value={tz}>{tz}</option>
+        {/each}
+      </select>
+      <span class="muted small">{zoneClock}</span>
+    </div>
   </section>
 
   <section class="settings-section">

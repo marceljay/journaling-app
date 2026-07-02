@@ -25,10 +25,58 @@ export function formatClockTime(time: string, use24Hour: boolean): string {
   return `${h12}:${pad2(m)} ${period}`;
 }
 
-/** IANA zone names for the settings picker, with "auto" first. */
+/** A short, curated list of widely-used zones for the settings picker (not the full ~400-entry IANA set). */
+const COMMON_TIMEZONES = [
+  "UTC",
+  "Pacific/Honolulu",
+  "America/Anchorage",
+  "America/Los_Angeles",
+  "America/Denver",
+  "America/Chicago",
+  "America/New_York",
+  "America/Sao_Paulo",
+  "Atlantic/Azores",
+  "Europe/London",
+  "Europe/Paris",
+  "Europe/Berlin",
+  "Europe/Athens",
+  "Europe/Moscow",
+  "Africa/Cairo",
+  "Africa/Johannesburg",
+  "Asia/Dubai",
+  "Asia/Karachi",
+  "Asia/Kolkata",
+  "Asia/Dhaka",
+  "Asia/Bangkok",
+  "Asia/Jakarta",
+  "Asia/Shanghai",
+  "Asia/Singapore",
+  "Asia/Tokyo",
+  "Asia/Seoul",
+  "Australia/Perth",
+  "Australia/Sydney",
+  "Pacific/Auckland",
+];
+
+/** IANA zone names for the settings picker. Always includes the device's own zone. */
 export function timezoneOptions(): string[] {
-  if (typeof Intl.supportedValuesOf === "function") {
-    return Intl.supportedValuesOf("timeZone");
-  }
-  return [getLocalTimeZone()];
+  const local = getLocalTimeZone();
+  return [...new Set([...COMMON_TIMEZONES, local])];
+}
+
+/** "14:32 · UTC+2" for the given (possibly "auto") timezone, per the 12h/24h setting. */
+export function zoneNowLabel(timezone: string, use24Hour: boolean): string {
+  const tz = resolveTimeZone(timezone);
+  const at = new Date();
+  const time = at.toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: !use24Hour,
+    timeZone: tz,
+  });
+  const offset =
+    new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "shortOffset" })
+      .formatToParts(at)
+      .find((p) => p.type === "timeZoneName")?.value.replace("GMT", "UTC") ?? "";
+  return `${time} · ${offset}`;
 }
