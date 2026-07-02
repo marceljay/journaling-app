@@ -15,8 +15,9 @@
     label: string;
     date: string; // "YYYY-MM-DD"
     time: string; // "HH:MM"
+    use24Hour?: boolean;
   }
-  let { label, date = $bindable(), time = $bindable() }: Props = $props();
+  let { label, date = $bindable(), time = $bindable(), use24Hour = true }: Props = $props();
 
   function timeFromString(t: string): Time {
     const [h, m] = (t || "00:00").split(":").map(Number);
@@ -61,7 +62,12 @@
 
     <span class="mx-1.5 text-haze">·</span>
 
-    <TimeField.Root value={timeValue} onValueChange={onTimeChange} hourCycle={24} granularity="minute">
+    <TimeField.Root
+      value={timeValue}
+      onValueChange={onTimeChange}
+      hourCycle={use24Hour ? 24 : 12}
+      granularity="minute"
+    >
       <TimeField.Input>
         {#snippet children({ segments })}
           {#each segments as { part, value }, i (i)}
@@ -105,7 +111,7 @@
             <DatePicker.Grid class="w-full border-collapse select-none">
               <DatePicker.GridHead>
                 <DatePicker.GridRow class="flex">
-                  {#each weekdays as day (day)}
+                  {#each weekdays as day, i (i)}
                     <DatePicker.HeadCell class="w-9 text-center text-xs font-normal text-muted">
                       {day.slice(0, 2)}
                     </DatePicker.HeadCell>
