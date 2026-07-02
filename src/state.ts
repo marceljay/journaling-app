@@ -27,6 +27,14 @@ const listeners = new Set<Listener>();
 
 export type InitStatus = "empty" | "locked" | "ready";
 
+/** Guards against ever silently overwriting a vault that's already on disk. */
+export class VaultExistsError extends Error {
+  constructor() {
+    super("A journal already exists on this device.");
+    this.name = "VaultExistsError";
+  }
+}
+
 /** Backfill vault-level fields and normalize every entry to the current schema. */
 function ensureShape(v: Vault): Vault {
   if (!Array.isArray(v.tags)) v.tags = [];
@@ -50,9 +58,37 @@ export async function peekEnvelope(): Promise<Envelope | undefined> {
   return loadEnvelope();
 }
 
+/** First-run screens must never clobber a vault that's already persisted. */
+async function assertNoExistingVault(): Promise<void> {
+  if (await loadEnvelope()) throw new VaultExistsError();
+}
+
 /** First-run: create a vault. password=null => encryption disabled. */
 export async function createVault(password: string | null): Promise<void> {
+  await assertNoExistingVault();
   const v = emptyVault();
+  v.settings.encryptionEnabled = password !== null;
+  vault = v;
+  if (password !== null) {
+    const salt = newSalt();
+    const key = await deriveKey(password, salt, PBKDF2_ITERATIONS);
+    cryptoState = { key, salt, iterations: PBKDF2_ITERATIONS };
+  } else {
+    cryptoState = null;
+  }
+  await persistNow();
+  emit();
+}
+
+/**
+ * First-run alternative to createVault(): seed the new vault from an already
+ * decrypted backup (see sync/file.ts's decryptImport) instead of starting
+ * blank. `password` sets this device's own encryption going forward -- it is
+ * independent of whatever password (if any) protected the imported file.
+ */
+export async function restoreVaultFromImport(incoming: Vault, password: string | null): Promise<void> {
+  await assertNoExistingVault();
+  const v = ensureShape(incoming);
   v.settings.encryptionEnabled = password !== null;
   vault = v;
   if (password !== null) {

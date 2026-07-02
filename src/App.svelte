@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { flush, getVault, init, isEncrypted, isUnlocked, lock, type InitStatus } from "./state";
+  import { flush, getVault, init, isEncrypted, isUnlocked, lock, wipeAll, type InitStatus } from "./state";
   import { hasSessionPin } from "./crypto/pin";
   import { entryHash, listHash, newHash, parseRoute, settingsHash, statsHash, type Route } from "./router";
   import { stateVersion } from "./lib/store.svelte";
 
   import TopBar from "./components/TopBar.svelte";
+  import ConfirmDialog from "./components/ConfirmDialog.svelte";
   import Onboarding from "./views/Onboarding.svelte";
   import Lock from "./views/Lock.svelte";
   import List from "./views/List.svelte";
@@ -12,7 +13,12 @@
   import Settings from "./views/Settings.svelte";
   import Stats from "./views/Stats.svelte";
 
-  let status = $state<InitStatus>("empty");
+  // `null` = still booting (checking IndexedDB) -- deliberately distinct from
+  // "empty" so the onboarding/new-password flow can never render before we
+  // actually know whether a vault already exists on this device.
+  let status = $state<InitStatus | null>(null);
+  let bootError = $state<string | null>(null);
+  let showWipeConfirm = $state(false);
   let route = $state<Route>(parseRoute(location.hash));
   const routeKey = $derived.by(() => {
     const r = route; // snapshot so TS can narrow the discriminated union below
@@ -101,15 +107,56 @@
     };
   });
 
-  $effect(() => {
-    (async () => {
+  async function boot(): Promise<void> {
+    bootError = null;
+    try {
       status = await init();
       resetIdle();
-    })();
+    } catch (e) {
+      // Never fall through to the onboarding/new-password flow on failure --
+      // that flow can create and persist a brand-new vault, which would
+      // silently overwrite whatever's actually on disk if `init()` just
+      // couldn't *read* it. Surface the failure and require an explicit,
+      // confirmed choice to erase before that path is reachable again.
+      console.error("Failed to load the journal", e);
+      bootError = e instanceof Error ? e.message : "Something went wrong loading your journal.";
+    }
+  }
+
+  async function eraseAndStartOver(): Promise<void> {
+    await wipeAll();
+    bootError = null;
+    status = "empty";
+  }
+
+  $effect(() => {
+    void boot();
   });
 </script>
 
-{#if status === "empty"}
+{#if bootError}
+  <div class="lock-card">
+    <h1>Couldn’t load your journal</h1>
+    <p class="muted mt-3.5">{bootError}</p>
+    <p class="muted small mt-3.5">
+      Your data on this device hasn’t been touched — this is safe to retry.
+    </p>
+    <button type="button" class="primary mt-3.5 w-full" onclick={boot}>Try again</button>
+    <button type="button" class="danger mt-3.5 w-full" onclick={() => (showWipeConfirm = true)}>
+      Erase local data &amp; start over
+    </button>
+  </div>
+  <ConfirmDialog
+    bind:open={showWipeConfirm}
+    title="Erase local data?"
+    description="This erases everything currently stored on this device. This cannot be undone -- only do this if you have a backup file to import, or don't need the existing data."
+    confirmLabel="Erase and start over"
+    danger
+    onConfirm={eraseAndStartOver}
+  />
+{:else if status === null}
+  <!-- booting: deliberately blank rather than flashing onboarding/lock -->
+{:else if status === "empty"}
   <Onboarding onDone={handleOnboardingDone} />
 {:else if showLock}
   <Lock onUnlocked={() => {}} />
