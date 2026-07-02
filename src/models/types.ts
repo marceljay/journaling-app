@@ -101,7 +101,6 @@ export interface Entry {
     energy: number;
     sleep: SleepBlock;
     health: MetricBlock;
-    general: MetricBlock;
   };
 }
 
@@ -179,7 +178,6 @@ export function newEntry(date: string): Entry {
         dreams: "",
       },
       health: { score: 5, tags: [], note: "" },
-      general: { score: 5, tags: [], note: "" },
     },
   };
 }
@@ -202,7 +200,5 @@ export function normalizeEntry(e: Entry): Entry {
   if (sleep.gotUp === undefined) sleep.gotUp = "";
   if (sleep.dreams === undefined) sleep.dreams = "";
   sleep.checklist = reconcileSleepChecklist(sleep.checklist);
-  const metrics = e.metrics as { general?: MetricBlock };
-  if (!metrics.general) metrics.general = { score: 5, tags: [], note: "" };
   return e;
 }

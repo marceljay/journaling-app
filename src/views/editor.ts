@@ -192,10 +192,6 @@ export function editorView(existing: Entry | null, onLeave: () => void): HTMLEle
       known,
     }),
     metricBlock("Health", draft.metrics.health, { known }),
-    metricBlock("General", draft.metrics.general, {
-      known,
-      tagPlaceholder: "e.g. productive, social",
-    }),
 
     existing
       ? el("button", { class: "danger", onclick: remove }, ["Delete entry"])

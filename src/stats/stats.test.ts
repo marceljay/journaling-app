@@ -19,11 +19,6 @@ describe("computeStats", () => {
     expect(stats.metrics.find((m) => m.label === "Mood")!.avg!).toBeAround(7);
   });
 
-  it("includes a General average", () => {
-    const stats = computeStats([entryOn(daysAgo(0), (e) => { e.metrics.general.score = 8; })]);
-    expect(stats.metrics.find((m) => m.label === "General")!.avg!).toBeAround(8);
-  });
-
   it("excludes don't-know answers from habit rates", () => {
     const yes = entryOn(daysAgo(0), (e) => {
       e.metrics.sleep.checklist.find((c) => c.label === "Read a book")!.state = "yes";

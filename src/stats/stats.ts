@@ -52,7 +52,6 @@ const METRIC_DEFS: { label: string; get: (e: Entry) => number }[] = [
   { label: "Energy", get: (e) => e.metrics.energy },
   { label: "Sleep", get: (e) => e.metrics.sleep.score },
   { label: "Health", get: (e) => e.metrics.health.score },
-  { label: "General", get: (e) => e.metrics.general.score },
 ];
 
 function midnight(d: Date): Date {
@@ -155,7 +154,6 @@ export function computeStats(entries: Entry[]): Stats {
     { label: "Energy", avg: mean(entries.map((e) => e.metrics.energy)) },
     { label: "Sleep", avg: mean(entries.map((e) => e.metrics.sleep.score)) },
     { label: "Health", avg: mean(entries.map((e) => e.metrics.health.score)) },
-    { label: "General", avg: mean(entries.map((e) => e.metrics.general.score)) },
   ];
 
   const inBed: number[] = [];

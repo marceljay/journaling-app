@@ -31,7 +31,6 @@ const METRICS: { label: string; get: (e: Entry) => number }[] = [
   { label: "Energy", get: (e) => e.metrics.energy },
   { label: "Sleep", get: (e) => e.metrics.sleep.score },
   { label: "Health", get: (e) => e.metrics.health.score },
-  { label: "General", get: (e) => e.metrics.general.score },
 ];
 
 /** Pearson correlation; null when either variable has no variance. */

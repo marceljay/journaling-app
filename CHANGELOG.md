@@ -28,9 +28,6 @@ All notable changes to this project are documented here.
   readout, plus quick-pick tag suggestions (restless, woke early, slept
   through, insomnia).
 - Sleep block: free-text "Dreams" field (searchable).
-- "General" metric section (score + tags + note), parallel to Sleep and
-  Health — searchable and included in the statistics averages, trends, and
-  correlations. Backfilled on existing entries.
 - Sleep checklist shows 3 questions by default with a "Show more" toggle for
   the rest.
 - Saved tag vocabulary: tags you create are stored in the vault (so they're

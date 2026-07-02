@@ -68,13 +68,4 @@ describe("normalizeEntry", () => {
     expect(entry.metrics.sleep.dreams).toBe("");
     expect(entry.metrics.sleep.lightsOff).toBe("");
   });
-
-  it("backfills a missing general metric block", () => {
-    const entry = entryOn("2026-01-01");
-    delete (entry.metrics as { general?: unknown }).general;
-
-    normalizeEntry(entry);
-
-    expect(entry.metrics.general).toEqual({ score: 5, tags: [], note: "" });
-  });
 });
