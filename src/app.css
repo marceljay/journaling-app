@@ -81,4 +81,145 @@
     margin: 0 0 10px;
     font-weight: 500;
   }
+
+  button {
+    @apply cursor-pointer rounded-sm border border-transparent bg-dusk-2 px-4 py-2.5 font-sans text-ivory;
+    transition:
+      background-color 0.16s,
+      border-color 0.16s,
+      transform 0.05s,
+      color 0.16s;
+
+    &:hover {
+      @apply bg-haze-soft;
+    }
+    &:active {
+      @apply translate-y-px;
+    }
+    &:focus-visible {
+      @apply outline outline-2 outline-ember outline-offset-2;
+    }
+  }
+  button.primary {
+    @apply border-transparent font-semibold text-[#2a1c0c];
+    background: linear-gradient(180deg, var(--color-ember-2), var(--color-ember));
+
+    &:hover {
+      filter: brightness(1.06);
+    }
+  }
+  button.secondary {
+    @apply border-haze bg-transparent;
+    &:hover {
+      @apply border-ember-line bg-dusk;
+    }
+  }
+  button.danger {
+    @apply bg-transparent text-danger;
+    border-color: rgba(224, 121, 111, 0.5);
+    &:hover {
+      background: rgba(224, 121, 111, 0.1);
+    }
+  }
+  button.link {
+    @apply rounded-md border-none bg-transparent px-1 py-1.5 text-muted;
+    &:hover {
+      @apply bg-transparent text-ivory;
+    }
+  }
+
+  input,
+  textarea,
+  select {
+    @apply m-0 mt-1.5 w-full rounded-sm border border-haze bg-night-2 px-[13px] py-[11px] font-sans text-ivory;
+    transition:
+      border-color 0.16s,
+      box-shadow 0.16s;
+
+    &::placeholder {
+      @apply text-faint;
+    }
+    &:focus {
+      @apply border-ember-line outline-none;
+      box-shadow: 0 0 0 3px var(--color-ember-dim);
+    }
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    @apply w-auto;
+    accent-color: var(--color-ember);
+  }
+  textarea {
+    @apply resize-y leading-relaxed;
+  }
+
+  .field-label {
+    @apply mt-[18px] block text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-muted;
+  }
+  .muted {
+    @apply text-muted;
+  }
+  .small {
+    @apply text-[0.85rem];
+  }
+  .error {
+    @apply min-h-[1.2em] text-[0.9rem] text-danger;
+  }
+  .row {
+    @apply flex items-center gap-2.5;
+
+    input[type="checkbox"] {
+      @apply m-0;
+    }
+  }
+
+  .lock-card {
+    @apply mx-auto mt-[14vh] max-w-[360px] rounded-md border border-haze px-7 pb-[26px] pt-[30px] shadow-[0_24px_60px_-28px_rgba(0,0,0,0.8)];
+    background: linear-gradient(180deg, var(--color-dusk), var(--color-night-2));
+
+    h1 {
+      @apply mb-1 text-[1.9rem];
+    }
+    .muted {
+      @apply mt-0 text-[0.92rem];
+    }
+    form > * {
+      @apply mt-3.5;
+    }
+    .primary,
+    button:not(.link) {
+      @apply w-full;
+    }
+    .link {
+      @apply mx-auto mt-3 block w-auto;
+    }
+  }
+
+  .chips {
+    @apply flex flex-wrap gap-[7px];
+  }
+  .chip {
+    @apply inline-flex items-center gap-[5px] rounded-full bg-ember-dim py-[3px] pl-[11px] pr-1.5 text-[0.85rem] text-ember-2;
+  }
+  .chip-x {
+    @apply rounded-full border-none bg-transparent px-[3px] py-0 text-base leading-none text-ember-2;
+    &:hover {
+      @apply text-ivory;
+      background: rgba(232, 161, 90, 0.25);
+    }
+  }
+  .chip-count {
+    @apply ml-0.5 rounded-md bg-night px-[5px] font-mono text-[0.72rem] text-ember;
+  }
+
+  .settings-section {
+    @apply mb-3.5 rounded-md border border-haze bg-dusk px-5 py-[18px];
+
+    .muted {
+      @apply my-1 mb-3.5 text-[0.9rem];
+    }
+    button {
+      @apply mr-2.5 my-1;
+    }
+  }
 }

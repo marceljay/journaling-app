@@ -40,14 +40,9 @@
     class="flex flex-wrap items-center gap-1.5 rounded-sm border border-haze-soft bg-night px-2 py-1.5 focus-within:border-ember-line focus-within:shadow-[0_0_0_3px_var(--color-ember-dim)]"
   >
     {#each tags as t, i (t)}
-      <span class="inline-flex items-center gap-1 rounded-full bg-dusk-2 py-1 pl-3 pr-1.5 text-sm text-ivory">
+      <span class="chip">
         {t}
-        <button
-          type="button"
-          class="flex h-4 w-4 items-center justify-center rounded-full text-muted hover:bg-ember/25 hover:text-ivory"
-          aria-label={`Remove ${t}`}
-          onclick={() => remove(i)}
-        >
+        <button type="button" class="chip-x" aria-label={`Remove ${t}`} onclick={() => remove(i)}>
           ×
         </button>
       </span>
