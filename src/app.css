@@ -1,1 +1,84 @@
 @import "tailwindcss";
+
+/* ============================================================
+   Dusk logbook — a private journal for the close of the day.
+   Fraunces (journal voice) · Hanken Grotesk (UI) · IBM Plex Mono (readings)
+   ============================================================ */
+
+@theme {
+  --color-night: #14131c;
+  --color-night-2: #1a1825;
+  --color-dusk: #221f31;
+  --color-dusk-2: #2a2739;
+  --color-haze: #393650; /* hairlines / borders */
+  --color-haze-soft: #2f2c41;
+
+  --color-ivory: #ece7db; /* primary text — warm paper */
+  --color-muted: #9b97a8; /* secondary */
+  --color-faint: #6f6b80; /* tertiary / placeholders */
+
+  --color-ember: #e8a15a; /* the single accent — today's warm glow */
+  --color-ember-2: #f2bd83;
+  --color-ember-dim: rgba(232, 161, 90, 0.14);
+  --color-ember-line: rgba(232, 161, 90, 0.4);
+  --color-cool: #7fb0c9; /* data only: negative correlation direction */
+  --color-danger: #e0796f;
+
+  --font-serif: "Fraunces Variable", Georgia, "Times New Roman", serif;
+  --font-sans: "Hanken Grotesk Variable", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", monospace;
+
+  --radius-md: 14px;
+  --radius-sm: 9px;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100vh;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--color-ivory);
+    background:
+      radial-gradient(120% 80% at 50% -10%, #211b2c 0%, transparent 60%),
+      linear-gradient(180deg, #16141f 0%, var(--color-night) 100%);
+    background-attachment: fixed;
+  }
+
+  #app {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 20px 110px;
+  }
+
+  ::selection {
+    background: var(--color-ember-dim);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-weight: 460;
+    letter-spacing: -0.01em;
+  }
+  h1 {
+    font-size: 2rem;
+    line-height: 1.1;
+    margin: 0;
+  }
+  h2 {
+    font-size: 1.4rem;
+    margin: 0;
+  }
+  h3 {
+    font-size: 1.05rem;
+    margin: 0 0 10px;
+    font-weight: 500;
+  }
+}
