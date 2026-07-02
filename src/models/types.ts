@@ -108,6 +108,10 @@ export interface VaultSettings {
   encryptionEnabled: boolean;
   /** Persist edits as you type. When false, the editor shows a Save button. */
   autosave: boolean;
+  /** 24-hour ("14:30") vs 12-hour ("2:30 PM") time display. */
+  use24Hour: boolean;
+  /** IANA timezone name (e.g. "Europe/Berlin"), or "auto" to follow the device's current timezone. */
+  timezone: string;
 }
 
 export interface Vault {
@@ -143,7 +147,7 @@ export interface Envelope {
 export function emptyVault(): Vault {
   return {
     schemaVersion: 1,
-    settings: { encryptionEnabled: true, autosave: true },
+    settings: { encryptionEnabled: true, autosave: true, use24Hour: true, timezone: "auto" },
     entries: [],
     tags: [],
   };
@@ -153,13 +157,12 @@ function localTime(d: Date): string {
   return d.toTimeString().slice(0, 5); // HH:MM
 }
 
-export function newEntry(date: string): Entry {
-  const d = new Date();
-  const now = d.toISOString();
+export function newEntry(date: string, time: string = localTime(new Date())): Entry {
+  const now = new Date().toISOString();
   return {
     id: crypto.randomUUID(),
     date,
-    time: localTime(d),
+    time,
     createdAt: now,
     updatedAt: now,
     body: "",

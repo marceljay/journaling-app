@@ -4,9 +4,10 @@
   import MoonIcon from "../components/icons/MoonIcon.svelte";
   import HeartIcon from "../components/icons/HeartIcon.svelte";
   import BedIcon from "../components/icons/BedIcon.svelte";
-  import { getVault } from "../state";
+  import { getTimezone, getVault, isUse24Hour } from "../state";
   import { searchEntries } from "../search/search";
   import { formatDuration, inBedMinutes } from "../lib/sleep";
+  import { formatClockTime, resolveTimeZone } from "../lib/datetime";
   import { stateVersion } from "../lib/store.svelte";
   import type { Entry } from "../models/types";
 
@@ -32,15 +33,25 @@
     return new Date(`${date}T00:00`);
   }
   function cardDate(e: Entry): string {
+    stateVersion();
     const day = parseDay(e.date).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
-    return e.time ? `${day} · ${e.time}` : day;
+    return e.time ? `${day} · ${formatClockTime(e.time, isUse24Hour())}` : day;
   }
   function fmtScore(n: number): string {
     return Number.isInteger(n) ? String(n) : n.toFixed(1);
   }
-  const todayAlmanac = new Date()
-    .toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
-    .toUpperCase();
+  const todayAlmanac = $derived.by(() => {
+    stateVersion();
+    return new Date()
+      .toLocaleDateString(undefined, {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: resolveTimeZone(getTimezone()),
+      })
+      .toUpperCase();
+  });
 
   function scrollToYm(ym: string): void {
     document.getElementById(`ym-${ym}`)?.scrollIntoView({ behavior: "smooth", block: "start" });

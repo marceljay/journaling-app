@@ -39,6 +39,8 @@ export class VaultExistsError extends Error {
 function ensureShape(v: Vault): Vault {
   if (!Array.isArray(v.tags)) v.tags = [];
   if (typeof v.settings.autosave !== "boolean") v.settings.autosave = true;
+  if (typeof v.settings.use24Hour !== "boolean") v.settings.use24Hour = true;
+  if (typeof v.settings.timezone !== "string") v.settings.timezone = "auto";
   if (Array.isArray(v.entries)) v.entries.forEach(normalizeEntry);
   return v;
 }
@@ -154,6 +156,26 @@ export function isAutosave(): boolean {
 
 export async function setAutosave(on: boolean): Promise<void> {
   getVault().settings.autosave = on;
+  await flush();
+  emit();
+}
+
+export function isUse24Hour(): boolean {
+  return vault?.settings.use24Hour ?? true;
+}
+
+export async function setUse24Hour(on: boolean): Promise<void> {
+  getVault().settings.use24Hour = on;
+  await flush();
+  emit();
+}
+
+export function getTimezone(): string {
+  return vault?.settings.timezone ?? "auto";
+}
+
+export async function setTimezone(tz: string): Promise<void> {
+  getVault().settings.timezone = tz;
   await flush();
   emit();
 }

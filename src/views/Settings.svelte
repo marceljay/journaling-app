@@ -2,11 +2,15 @@
   import {
     changePassword,
     getMasterKey,
+    getTimezone,
     importVault,
     isAutosave,
     isEncrypted,
+    isUse24Hour,
     setAutosave,
     setEncryption,
+    setTimezone,
+    setUse24Hour,
     wipeAll,
   } from "../state";
   import { decryptImport, exportVault, pickImportFile } from "../sync/file";
@@ -14,6 +18,7 @@
   import { bindFolder, isFolderBound, isFolderSyncSupported, unbindFolder } from "../sync/fsaccess";
   import { clearSessionPin, hasSessionPin, setSessionPin } from "../crypto/pin";
   import { stateVersion } from "../lib/store.svelte";
+  import { timezoneOptions } from "../lib/datetime";
   import PromptDialog from "../components/PromptDialog.svelte";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
 
@@ -25,6 +30,15 @@
     stateVersion();
     return isAutosave();
   });
+  const use24Hour = $derived.by(() => {
+    stateVersion();
+    return isUse24Hour();
+  });
+  const timezone = $derived.by(() => {
+    stateVersion();
+    return getTimezone();
+  });
+  const tzOptions = timezoneOptions();
   const pinSet = $derived.by(() => {
     stateVersion();
     return hasSessionPin();
@@ -121,6 +135,14 @@
     await setAutosave(!autosave);
     flash(autosave ? "Autosave off — use the Save button." : "Autosave on.");
   }
+  async function toggleUse24Hour() {
+    await setUse24Hour(!use24Hour);
+    flash(use24Hour ? "Switched to 12-hour time." : "Switched to 24-hour time.");
+  }
+  async function onTimezoneChange(e: Event) {
+    await setTimezone((e.currentTarget as HTMLSelectElement).value);
+    flash("Timezone updated.");
+  }
   async function eraseAll() {
     await wipeAll();
     location.reload();
@@ -138,6 +160,23 @@
     <button class="secondary" onclick={toggleAutosave}>
       {autosave ? "Switch to manual save" : "Switch to autosave"}
     </button>
+  </section>
+
+  <section class="settings-section">
+    <h3>Date &amp; time</h3>
+    <p class="muted">
+      {use24Hour ? "Times are shown in 24-hour format (14:30)." : "Times are shown in 12-hour format (2:30 PM)."}
+    </p>
+    <button class="secondary" onclick={toggleUse24Hour}>
+      {use24Hour ? "Switch to 12-hour time" : "Switch to 24-hour time"}
+    </button>
+    <label class="field-label" for="timezone-select">Timezone</label>
+    <select id="timezone-select" value={timezone} onchange={onTimezoneChange}>
+      <option value="auto">Automatic (this device's timezone)</option>
+      {#each tzOptions as tz (tz)}
+        <option value={tz}>{tz}</option>
+      {/each}
+    </select>
   </section>
 
   <section class="settings-section">
