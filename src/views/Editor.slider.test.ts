@@ -2,15 +2,23 @@
 import { describe, it, expect, beforeAll, vi } from "vitest";
 import { tick } from "svelte";
 import { render } from "@testing-library/svelte";
+import type { Entry } from "../models/types";
 
-// Mock only the persistence/settings module so the real Editor (real
-// normalizeEntry, bits-ui Tabs, autosave effect, everything) renders.
+// Autosave is ON (the real default) and upsertEntry faithfully stamps
+// updatedAt on the entry it's handed — the exact behavior that made the
+// autosave $effect read-and-write the same state and loop
+// (effect_update_depth_exceeded) until the draft was snapshotted before save.
+const { upsertEntry } = vi.hoisted(() => ({
+  upsertEntry: vi.fn((entry: Entry) => {
+    entry.updatedAt = new Date().toISOString();
+  }),
+}));
 vi.mock("../state", () => ({
-  isAutosave: () => false,
+  isAutosave: () => true,
   isUse24Hour: () => false,
   getTimezone: () => "UTC",
   knownTags: () => [],
-  upsertEntry: vi.fn(),
+  upsertEntry,
   deleteEntry: vi.fn(),
 }));
 
@@ -21,8 +29,8 @@ beforeAll(() => {
   Element.prototype.releasePointerCapture = vi.fn();
 });
 
-describe("Editor: the real Mood slider", () => {
-  it("responds to keyboard and click", async () => {
+describe("Editor: the real Mood slider with autosave on", () => {
+  it("updates on click/keyboard and autosaves without an effect loop", async () => {
     const { container } = render(Editor, { props: { existing: null, onLeave: () => {} } });
     const track = container.querySelector('[role="slider"]') as HTMLElement;
     expect(track).toBeTruthy();
@@ -37,5 +45,15 @@ describe("Editor: the real Mood slider", () => {
     track.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
     await tick();
     expect(track.getAttribute("aria-valuenow")).toBe("8");
+
+    // The smoking gun: pre-fix, upsertEntry's updatedAt write re-triggered the
+    // effect endlessly. It must be called a small, bounded number of times
+    // (one save per real edit), never runaway.
+    expect(upsertEntry.mock.calls.length).toBeLessThanOrEqual(3);
+
+    // And it must never receive the live reactive draft — a snapshot is a plain
+    // object with no Svelte proxy machinery.
+    const savedArg = upsertEntry.mock.calls.at(-1)?.[0];
+    expect(savedArg?.metrics.mood).toBe(8);
   });
 });

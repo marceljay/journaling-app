@@ -60,14 +60,17 @@
       mounted = true;
       return;
     }
-    if (autosave && !closed) upsertEntry(draft);
+    // Persist a plain snapshot, never the reactive draft: upsertEntry stamps
+    // entry.updatedAt, and writing that back into the tracked draft would
+    // re-trigger this effect forever (effect_update_depth_exceeded).
+    if (autosave && !closed) upsertEntry($state.snapshot(draft));
   });
 
   // Manual save: a floating button that follows the scroll.
   let saved = $state(false);
   let savedTimeout: ReturnType<typeof setTimeout> | undefined;
   function onSave() {
-    upsertEntry(draft);
+    upsertEntry($state.snapshot(draft));
     saved = true;
     clearTimeout(savedTimeout);
     savedTimeout = setTimeout(() => {
