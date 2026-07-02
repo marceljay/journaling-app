@@ -8,24 +8,31 @@ for **statistical analysis**.
 
 Offline-first PWA, all client-side. No server, no network dependency.
 
-- **Stack**: Vanilla TypeScript + Vite, `vite-plugin-pwa` for the offline
-  service worker. Fonts are self-hosted (`@fontsource`) so nothing is fetched
-  at runtime.
+- **Stack**: Svelte 5 + TypeScript + Vite, Tailwind CSS 4 for styling, Bits UI
+  for headless accessible components (dialogs, tabs), `vite-plugin-pwa` for
+  the offline service worker. Fonts are self-hosted (`@fontsource`) so nothing
+  is fetched at runtime.
 - **Storage**: a single encrypted blob in IndexedDB (`src/db/idb.ts`).
-- **State**: one in-memory `Vault` (`src/state.ts`) decrypted on unlock; all
+- **State**: one in-memory `Vault` (`src/state.ts`) decrypted on unlock, with
+  a plain `subscribe()`/`emit()` pub/sub that predates the Svelte rewrite; all
   reads, search, and stats run over it in memory. Mutations re-encrypt and
-  persist (debounced).
-- **UI**: small hand-rolled views (`src/views/*`) built with a tiny
-  hyperscript helper (`src/ui/dom.ts`).
-- **Routing**: hash-based (`src/router.ts` → `parseRoute`), driven from
-  `src/main.ts` via `hashchange`. Hash routing needs no server rewrites, so it
-  works from the cached `index.html` offline. Routes: `#/` (list), `#/new`,
-  `#/entry/:id`, `#/settings`, `#/stats`. Navigation pushes history entries and
-  "back" pops them, so the browser/Android back button and forward work. The
-  editor is addressed by entry id (not a captured object), so a deep link or
-  reload rehydrates it from the vault; a stale id falls back to the list.
-  Lock/onboarding is gated ahead of the route, so a deep link into a locked
-  vault shows the unlock screen first, then resolves the requested hash.
+  persist (debounced). `src/lib/store.svelte.ts` is a thin adapter that bumps
+  a reactive `$state` counter on every `emit()`, so Svelte components can
+  derive off `stateVersion()` to re-read `state.ts`'s getters after an action
+  — the business logic itself has no Svelte dependency.
+- **UI**: one Svelte component per route (`src/views/*.svelte`) composed from
+  reusable components (`src/components/*.svelte`).
+- **Routing**: hash-based (`src/router.ts` → `parseRoute`, framework-agnostic
+  and unchanged from the original), driven from `App.svelte` via a `$state`
+  route value updated on `hashchange`. Hash routing needs no server rewrites,
+  so it works from the cached `index.html` offline. Routes: `#/` (list),
+  `#/new`, `#/entry/:id`, `#/settings`, `#/stats`. Navigation pushes history
+  entries and "back" pops them, so the browser/Android back button and
+  forward work. The editor is addressed by entry id (not a captured object),
+  so a deep link or reload rehydrates it from the vault; a stale id falls
+  back to the list. Lock/onboarding is gated ahead of the route, so a deep
+  link into a locked vault shows the unlock screen first, then resolves the
+  requested hash.
 
 ## Data model (`src/models/types.ts`)
 

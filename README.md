@@ -19,7 +19,7 @@ data lives encrypted in your browser and, optionally, in a single portable
 - **Structured daily entries** — Markdown body (Write / Split / Preview
   toggle), tags, date/time, location, and mood/energy sliders (0–10, decimals
   allowed).
-- **Sleep, Health & General blocks** — 0–10 score + tags + note each. Sleep
+- **Sleep & Health blocks** — 0–10 score + tags + note each. Sleep
   adds "lights off" / "got up" times with a live in-bed duration, a free-text
   dreams field, and a tri-state (Yes / No / — unknown) "last night" checklist.
 - **Statistics** — entry counts, date range, average metrics and time in bed,
@@ -58,39 +58,54 @@ you'll set a password that encrypts the vault.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Start the Vite dev server |
-| `npm run build` | Type-check (`tsc`) and build for production |
+| `npm run build` | Type-check (`svelte-check`) and build for production |
 | `npm run preview` | Preview the production build locally |
-| `npm run lint` | Type-check only (`tsc --noEmit`) |
+| `npm run lint` | Type-check only (`svelte-check`) |
 | `npm test` | Run the Vitest suite once |
 | `npm run test:watch` | Run Vitest in watch mode |
 
 ## Tech stack
 
-- **Vanilla TypeScript + Vite** with a tiny hyperscript DOM helper — no UI
-  framework.
+- **Svelte 5 + TypeScript + Vite**, using runes (`$state`/`$derived`/`$effect`)
+  for reactivity — no virtual DOM, compiles away at build time.
+- **Tailwind CSS 4** (CSS-first `@theme` config) for styling, driven by the
+  "dusk logbook" design tokens (palette, fonts, radii) defined once in
+  `src/app.css`.
+- **Bits UI** for headless, accessible components — `Dialog`/`AlertDialog`
+  (replacing native `prompt()`/`confirm()` in Settings and the Editor's delete
+  confirmation) and `Tabs` (the markdown Write/Split/Preview toggle and the
+  Stats period switcher).
 - **`vite-plugin-pwa`** for the offline service worker.
 - **`idb-keyval`** for IndexedDB storage; **Web Crypto** for encryption.
 - **`marked`** + **`dompurify`** for safe Markdown rendering.
 - Self-hosted fonts via `@fontsource`: Fraunces (journal voice), Hanken Grotesk
   (UI), IBM Plex Mono (readings).
 - **Vitest** for tests over the pure-logic modules (crypto, checklist
-  reconciliation, stats/trends/heatmap, correlations, search).
+  reconciliation, stats/trends/heatmap, correlations, search) — these are
+  framework-agnostic and untouched by the UI layer.
 
 ## Project layout
 
 ```
 src/
-  crypto/   encryption + key derivation
-  db/       IndexedDB persistence (idb.ts)
-  models/   data model & entry normalization (types.ts)
-  stats/    statistics, trends, correlations
-  search/   full-text search
-  sync/     folder auto-sync
-  views/    hand-rolled views (list, editor, stats, settings, lock, …)
-  ui/       hyperscript DOM helper + icons
-  state.ts  in-memory Vault, decrypted on unlock
-  router.ts hash-based routing
-  main.ts   app entry & route dispatch
+  crypto/      encryption + key derivation
+  db/          IndexedDB persistence (idb.ts)
+  models/      data model & entry normalization (types.ts)
+  stats/       statistics, trends, correlations
+  search/      full-text search
+  sync/        folder auto-sync
+  lib/         framework-agnostic helpers (sleep.ts, datetime.ts) plus the
+               Svelte-specific state store adapter (store.svelte.ts) and
+               shared actions (actions.ts)
+  components/  reusable Svelte components (TopBar, Slider, TagInput,
+               Checklist, Sparkline, MetricBlock, Dialog wrappers, icons/)
+  views/       one Svelte component per route (List, Editor, Stats,
+               Settings, Lock, Onboarding)
+  ui/          markdown.ts (sanitized Markdown rendering)
+  state.ts     in-memory Vault, decrypted on unlock
+  router.ts    hash-route parsing (pure; driven from App.svelte)
+  App.svelte   root component — boot sequence, routing, idle soft-lock
+  main.ts      app entry point (mounts App.svelte)
 ```
 
 For the deeper design — data model, encryption, and why structured questions

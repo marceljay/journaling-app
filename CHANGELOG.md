@@ -4,6 +4,28 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed (architecture)
+- Rewrote the entire UI layer in Svelte 5 (runes) + Tailwind CSS 4, using Bits
+  UI for headless accessible components. Every view (List, Editor, Stats,
+  Settings, Lock, Onboarding) is now a `.svelte` component; the hand-rolled
+  hyperscript DOM helper (`ui/dom.ts`) and the 794-line hand-written
+  `styles.css` are gone, replaced by Tailwind utilities driven from design
+  tokens defined once in `app.css`.
+- Settings' password/PIN prompts and destructive confirmations, and the
+  Editor's delete confirmation, now use Bits UI `Dialog`/`AlertDialog`
+  instead of native `prompt()`/`confirm()` — a real accessibility upgrade,
+  not just a like-for-like port. The markdown Write/Split/Preview toggle and
+  the Stats period switcher use Bits UI `Tabs`.
+- The business-logic layer (`state.ts`, `models/`, `crypto/`, `stats/`,
+  `search/`, `sync/`, `router.ts`, `lib/sleep.ts`, `lib/datetime.ts`) is
+  framework-agnostic and was **not** rewritten — only wrapped with a small
+  reactive adapter (`lib/store.svelte.ts`) so Svelte components can observe
+  `state.ts`'s existing pub/sub. All 54 existing Vitest tests pass unchanged.
+- Editor's autosave changed from a single delegated DOM event listener
+  (`input`/`change`/`click` on the editor root) to one `$effect` that
+  deep-watches the draft object, so it's now driven by actual data changes
+  rather than event bubbling.
+
 ### Added
 - Tests for the session-PIN quick-unlock (`src/crypto/pin.test.ts`): master-key
   wrap/unwrap round-trip, wrong-PIN attempt countdown, lockout + wrap wipe after
