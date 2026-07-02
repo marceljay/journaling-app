@@ -235,7 +235,7 @@
   {#if showScrubber}
     <!-- svelte-ignore a11y_role_has_required_aria_props -- discrete tick buttons, not a single-value slider; no scalar position to report -->
     <div
-      class="fixed right-[max(1px,env(safe-area-inset-right))] top-[92px] bottom-6 z-[15] flex touch-none select-none flex-col items-stretch justify-between gap-1 px-[3px] py-1"
+      class="fixed left-[calc((100vw_+_min(100vw,var(--app-max-width)))_/_2_-_var(--app-pad-x)_+_6px)] top-[92px] bottom-6 z-[15] flex touch-none select-none flex-col items-stretch justify-between gap-1 px-[3px] py-1"
       role="slider"
       aria-label="Jump to date"
       use:scrubberDrag

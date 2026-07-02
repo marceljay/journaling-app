@@ -30,6 +30,11 @@
 
   --radius-md: 14px;
   --radius-sm: 9px;
+
+  /* Shared with the timeline scrubber's fixed positioning (List.svelte) so
+     it can dock to the card column's edge instead of the raw viewport. */
+  --app-max-width: 720px;
+  --app-pad-x: 20px;
 }
 
 @layer base {
@@ -51,9 +56,9 @@
   }
 
   #app {
-    max-width: 720px;
+    max-width: var(--app-max-width);
     margin: 0 auto;
-    padding: 0 20px 110px;
+    padding: 0 var(--app-pad-x) 110px;
   }
 
   ::selection {
