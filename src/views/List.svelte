@@ -1,0 +1,271 @@
+<script lang="ts">
+  import MoodFaceIcon from "../components/icons/MoodFaceIcon.svelte";
+  import BoltIcon from "../components/icons/BoltIcon.svelte";
+  import MoonIcon from "../components/icons/MoonIcon.svelte";
+  import HeartIcon from "../components/icons/HeartIcon.svelte";
+  import BedIcon from "../components/icons/BedIcon.svelte";
+  import { getVault } from "../state";
+  import { searchEntries } from "../search/search";
+  import { formatDuration, inBedMinutes } from "../lib/sleep";
+  import { stateVersion } from "../lib/store.svelte";
+  import type { Entry } from "../models/types";
+
+  interface Props {
+    onOpen: (e: Entry) => void;
+    onNew: () => void;
+  }
+  let { onOpen, onNew }: Props = $props();
+
+  interface Marker {
+    ym: string;
+    year: string;
+    month: string;
+  }
+  type Row = { kind: "header"; ym: string; yearStart: boolean } | { kind: "entry"; entry: Entry };
+
+  const ymOf = (e: Entry): string => e.date.slice(0, 7);
+  const monthAbbr = (ym: string) => new Date(`${ym}-01T00:00`).toLocaleDateString(undefined, { month: "short" });
+  const monthYearLabel = (ym: string) =>
+    new Date(`${ym}-01T00:00`).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+
+  function parseDay(date: string): Date {
+    return new Date(`${date}T00:00`);
+  }
+  function cardDate(e: Entry): string {
+    const day = parseDay(e.date).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+    return e.time ? `${day} · ${e.time}` : day;
+  }
+  function fmtScore(n: number): string {
+    return Number.isInteger(n) ? String(n) : n.toFixed(1);
+  }
+  const todayAlmanac = new Date()
+    .toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    .toUpperCase();
+
+  function scrollToYm(ym: string): void {
+    document.getElementById(`ym-${ym}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  /** Drag: snap to whichever tick is vertically nearest the pointer. */
+  function scrubberDrag(node: HTMLElement) {
+    let dragging = false;
+    const pickAt = (clientY: number) => {
+      let best: HTMLElement | null = null;
+      let bestDist = Infinity;
+      for (const t of node.querySelectorAll<HTMLElement>("[data-ym]")) {
+        const r = t.getBoundingClientRect();
+        const d = Math.abs(r.top + r.height / 2 - clientY);
+        if (d < bestDist) {
+          bestDist = d;
+          best = t;
+        }
+      }
+      const ym = best?.dataset.ym;
+      if (ym) scrollToYm(ym);
+    };
+    const onDown = (e: PointerEvent) => {
+      dragging = true;
+      node.setPointerCapture(e.pointerId);
+      pickAt(e.clientY);
+    };
+    const onMove = (e: PointerEvent) => {
+      if (dragging) pickAt(e.clientY);
+    };
+    const onUp = () => {
+      dragging = false;
+    };
+    node.addEventListener("pointerdown", onDown);
+    node.addEventListener("pointermove", onMove);
+    node.addEventListener("pointerup", onUp);
+    return {
+      destroy() {
+        node.removeEventListener("pointerdown", onDown);
+        node.removeEventListener("pointermove", onMove);
+        node.removeEventListener("pointerup", onUp);
+      },
+    };
+  }
+
+  const sortedEntries = $derived.by(() => {
+    stateVersion();
+    return [...getVault().entries].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+  });
+
+  const markers = $derived.by((): Marker[] => {
+    const out: Marker[] = [];
+    let lastYm = "";
+    for (const e of sortedEntries) {
+      const ym = ymOf(e);
+      if (ym !== lastYm) {
+        out.push({ ym, year: ym.slice(0, 4), month: monthAbbr(ym) });
+        lastYm = ym;
+      }
+    }
+    return out;
+  });
+
+  const scrubGroups = $derived.by(() => {
+    const groups: { year: string; months: Marker[] }[] = [];
+    for (const mk of markers) {
+      if (groups.length === 0 || groups[groups.length - 1].year !== mk.year) groups.push({ year: mk.year, months: [] });
+      groups[groups.length - 1].months.push(mk);
+    }
+    return groups;
+  });
+
+  let query = $state("");
+  const searching = $derived(query.trim() !== "");
+  const filtered = $derived(searchEntries(sortedEntries, query));
+
+  const rows = $derived.by((): Row[] => {
+    if (searching) return filtered.map((entry) => ({ kind: "entry", entry }) as const);
+    const out: Row[] = [];
+    let lastYm = "";
+    let lastYear = "";
+    for (const e of filtered) {
+      const ym = ymOf(e);
+      if (ym !== lastYm) {
+        const year = ym.slice(0, 4);
+        out.push({ kind: "header", ym, yearStart: year !== lastYear });
+        lastYm = ym;
+        lastYear = year;
+      }
+      out.push({ kind: "entry", entry: e });
+    }
+    return out;
+  });
+
+  const showScrubber = $derived(!searching && markers.length >= 2 && filtered.length > 0);
+  const iconCls = "h-4 w-4 shrink-0 text-ember";
+  const badgeCls =
+    "inline-flex items-center gap-1.5 rounded-lg border border-haze-soft bg-night-2 px-[9px] py-1 font-mono text-[0.82rem] text-muted";
+</script>
+
+{#snippet entryCard(e: Entry)}
+  {@const firstLine = e.body.split("\n").find((l) => l.trim()) ?? "—"}
+  {@const preview = firstLine.replace(/^#+\s*/, "").slice(0, 120)}
+  {@const loc = e.location?.name?.trim()}
+  {@const dateline = loc ? `${cardDate(e)}  ·  ⌖ ${loc}` : cardDate(e)}
+  {@const inBed = inBedMinutes(e.metrics.sleep.lightsOff, e.metrics.sleep.gotUp)}
+  <button
+    class="grid w-full grid-cols-[4px_1fr] overflow-hidden rounded-md border border-haze bg-dusk text-left [scroll-margin-top:84px] transition-[border-color,transform,background-color] duration-150 before:bg-ember-line before:content-[''] hover:-translate-y-px hover:border-ember-line hover:bg-dusk-2"
+    onclick={() => onOpen(e)}
+  >
+    <div class="flex min-w-0 flex-col gap-2 px-[17px] py-[15px]">
+      <div class="font-mono text-[0.78rem] tracking-[0.04em] text-muted">{dateline}</div>
+      <div class="overflow-hidden text-ellipsis whitespace-nowrap font-serif text-[1.12rem] text-ivory">{preview}</div>
+      <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+        <span class={badgeCls} title={`Mood: ${fmtScore(e.metrics.mood)}/10`} aria-label={`Mood: ${fmtScore(e.metrics.mood)}/10`}>
+          <MoodFaceIcon score={e.metrics.mood} class="h-[19px] w-[19px] shrink-0 text-ember" />
+          <b class="font-semibold text-ivory">{fmtScore(e.metrics.mood)}</b>
+        </span>
+        <span class={badgeCls} title={`Energy: ${fmtScore(e.metrics.energy)}/10`} aria-label={`Energy: ${fmtScore(e.metrics.energy)}/10`}>
+          <BoltIcon class={iconCls} />
+          <b class="font-semibold text-ivory">{fmtScore(e.metrics.energy)}</b>
+        </span>
+        <span
+          class={badgeCls}
+          title={`Sleep: ${fmtScore(e.metrics.sleep.score)}/10`}
+          aria-label={`Sleep: ${fmtScore(e.metrics.sleep.score)}/10`}
+        >
+          <MoonIcon class={iconCls} />
+          <b class="font-semibold text-ivory">{fmtScore(e.metrics.sleep.score)}</b>
+        </span>
+        <span
+          class={badgeCls}
+          title={`Health: ${fmtScore(e.metrics.health.score)}/10`}
+          aria-label={`Health: ${fmtScore(e.metrics.health.score)}/10`}
+        >
+          <HeartIcon class={iconCls} />
+          <b class="font-semibold text-ivory">{fmtScore(e.metrics.health.score)}</b>
+        </span>
+        {#if inBed !== null}
+          <span class={badgeCls} title={`Time in bed: ${formatDuration(inBed)}`} aria-label={`Time in bed: ${formatDuration(inBed)}`}>
+            <BedIcon class={iconCls} />
+            <b class="font-semibold text-ivory">{formatDuration(inBed)}</b>
+          </span>
+        {/if}
+        {#each e.tags.slice(0, 4) as t (t)}
+          <span class="rounded-full bg-ember-dim px-[9px] py-0.5 text-[0.74rem] text-ember">#{t}</span>
+        {/each}
+      </div>
+    </div>
+  </button>
+{/snippet}
+
+<div>
+  <div class="mb-3.5 font-mono text-[0.72rem] uppercase tracking-[0.18em] text-ember">{todayAlmanac}</div>
+
+  <div class="mb-5 flex items-stretch gap-2.5 max-[420px]:flex-col">
+    <button type="button" class="primary shrink-0 whitespace-nowrap max-[420px]:w-full" onclick={onNew}>+ New entry</button>
+    <input
+      type="search"
+      class="m-0 min-w-0 flex-1 rounded-full bg-night-2 px-[18px] py-3"
+      placeholder="Search entries, tags, notes…"
+      bind:value={query}
+    />
+  </div>
+
+  <div class="flex flex-col gap-3">
+    {#if rows.length === 0}
+      <p class="p-12 text-center font-serif text-[1.1rem] text-muted">
+        {sortedEntries.length === 0 ? "Nothing written yet. Tap + to begin tonight’s entry." : "No entries match that search."}
+      </p>
+    {:else}
+      {#each rows as row, i (row.kind === "entry" ? row.entry.id : row.ym)}
+        {#if row.kind === "header"}
+          <div
+            id={`ym-${row.ym}`}
+            class="flex items-center gap-2.5 font-mono uppercase tracking-[0.14em] [scroll-margin-top:84px] after:h-px after:flex-1 after:content-[''] {i ===
+            0
+              ? 'mt-0'
+              : 'mt-1.5'} {row.yearStart
+              ? 'text-[0.8rem] text-ember after:bg-ember-line'
+              : 'text-[0.72rem] text-muted after:bg-haze-soft'}"
+          >
+            <span>{monthYearLabel(row.ym)}</span>
+          </div>
+        {:else}
+          {@render entryCard(row.entry)}
+        {/if}
+      {/each}
+    {/if}
+  </div>
+
+  {#if showScrubber}
+    <!-- svelte-ignore a11y_role_has_required_aria_props -- discrete tick buttons, not a single-value slider; no scalar position to report -->
+    <div
+      class="fixed bottom-6 top-[92px] z-[15] flex touch-none select-none flex-col items-stretch justify-between gap-1 py-1 pl-[3px] pr-[max(1px,env(safe-area-inset-right))]"
+      role="slider"
+      aria-label="Jump to date"
+      use:scrubberDrag
+    >
+      {#each scrubGroups as g (g.year)}
+        <div class="flex flex-col items-end gap-px border-t border-haze pt-1 first:border-t-0 first:pt-0">
+          <button
+            type="button"
+            class="mb-px cursor-pointer border-none bg-transparent px-[3px] font-mono text-[0.68rem] font-semibold leading-[1.15] text-ember hover:text-ivory"
+            data-ym={g.months[0].ym}
+            title={g.year}
+            tabindex="-1"
+            onclick={() => scrollToYm(g.months[0].ym)}
+          >
+            {g.year}
+          </button>
+          {#each g.months as mk (mk.ym)}
+            <button
+              type="button"
+              class="cursor-pointer border-none bg-transparent px-[3px] font-mono text-[0.6rem] leading-[1.15] text-faint hover:text-ivory"
+              data-ym={mk.ym}
+              title={`${mk.month} ${mk.year}`}
+              tabindex="-1"
+              onclick={() => scrollToYm(mk.ym)}
+            >
+              {mk.month}
+            </button>
+          {/each}
+        </div>
+      {/each}
+    </div>
+  {/if}
+</div>
