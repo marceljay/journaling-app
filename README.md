@@ -1,0 +1,104 @@
+# Journal
+
+An offline-first, end-to-end-encrypted journaling PWA for structured daily
+entries — a private "dusk logbook" that turns your notes into gentle statistics
+about how you sleep, feel, and live.
+
+Everything runs client-side. There is no server and no network dependency: your
+data lives encrypted in your browser and, optionally, in a single portable
+`.journal` file you control.
+
+## Features
+
+- **Offline-first PWA** — installable, works with no connection; fonts are
+  self-hosted so nothing is fetched at runtime.
+- **Encrypted at rest** — AES-256-GCM in IndexedDB, key derived from your
+  password via PBKDF2-HMAC-SHA256 (600k iterations). Full password required on
+  cold start; an optional session PIN allows quick re-unlock without ever
+  storing the key durably. Idle/visibility soft-lock re-locks the vault.
+- **Structured daily entries** — Markdown body (Write / Split / Preview
+  toggle), tags, date/time, location, and mood/energy sliders (0–10, decimals
+  allowed).
+- **Sleep, Health & General blocks** — 0–10 score + tags + note each. Sleep
+  adds "lights off" / "got up" times with a live in-bed duration, a free-text
+  dreams field, and a tri-state (Yes / No / — unknown) "last night" checklist.
+- **Statistics** — entry counts, date range, average metrics and time in bed,
+  habit rates, most-used tags, per-metric trend sparklines (Week / Month /
+  Quarter), logging-cadence bars, and a 16-week contribution heatmap.
+- **Habit correlations** — point-biserial correlation between each sleep
+  question and each metric, with minimum-sample and effect-size guardrails,
+  surfaced as *suggestive only*. See [ARCHITECTURE.md](./ARCHITECTURE.md) for
+  the reasoning behind questions-vs-tags.
+- **Timeline navigation** — entry list grouped by month/year with a vertical
+  scrubber rail you tap or drag to jump to a date.
+- **Autosave** (default) or a manual-save toggle with a floating Save button.
+- **Import / export** — encrypted, password-gated export to one portable
+  `.journal` file (Web Share on mobile, download otherwise) and merge on
+  import. Optional File System Access folder auto-sync where supported.
+- **Full-text search** across body, tags, and notes.
+
+## Getting started
+
+Requires Node.js and npm.
+
+```bash
+npm install       # install dependencies
+npm run dev       # start the Vite dev server
+```
+
+The dev server prints a local URL — open it in your browser. On first launch
+you'll set a password that encrypts the vault.
+
+> Running in a dev container? The server must bind `0.0.0.0` and the editor
+> forwards to a host port that may differ from the container port — open the
+> URL the CLI prints rather than assuming one.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the Vite dev server |
+| `npm run build` | Type-check (`tsc`) and build for production |
+| `npm run preview` | Preview the production build locally |
+| `npm run lint` | Type-check only (`tsc --noEmit`) |
+| `npm test` | Run the Vitest suite once |
+| `npm run test:watch` | Run Vitest in watch mode |
+
+## Tech stack
+
+- **Vanilla TypeScript + Vite** with a tiny hyperscript DOM helper — no UI
+  framework.
+- **`vite-plugin-pwa`** for the offline service worker.
+- **`idb-keyval`** for IndexedDB storage; **Web Crypto** for encryption.
+- **`marked`** + **`dompurify`** for safe Markdown rendering.
+- Self-hosted fonts via `@fontsource`: Fraunces (journal voice), Hanken Grotesk
+  (UI), IBM Plex Mono (readings).
+- **Vitest** for tests over the pure-logic modules (crypto, checklist
+  reconciliation, stats/trends/heatmap, correlations, search).
+
+## Project layout
+
+```
+src/
+  crypto/   encryption + key derivation
+  db/       IndexedDB persistence (idb.ts)
+  models/   data model & entry normalization (types.ts)
+  stats/    statistics, trends, correlations
+  search/   full-text search
+  sync/     folder auto-sync
+  views/    hand-rolled views (list, editor, stats, settings, lock, …)
+  ui/       hyperscript DOM helper + icons
+  state.ts  in-memory Vault, decrypted on unlock
+  router.ts hash-based routing
+  main.ts   app entry & route dispatch
+```
+
+For the deeper design — data model, encryption, and why structured questions
+(not tags) are the substrate for correlation — see
+[ARCHITECTURE.md](./ARCHITECTURE.md). Release notes are in
+[CHANGELOG.md](./CHANGELOG.md).
+
+## License
+
+No license has been specified; the package is private. All rights reserved
+unless a license is added.
