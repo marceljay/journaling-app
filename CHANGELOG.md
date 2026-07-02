@@ -4,6 +4,28 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- Deep links to an entry (`#/entry/:id`) opened directly now load that entry
+  instead of bouncing to the list — the redirect no longer fires while the
+  vault is still booting or locked.
+- App-wide freeze on the first edit to any entry: two independent Svelte 5
+  `$effect` loops (the store-to-Svelte bridge's version counter, and the
+  Editor's autosave effect re-triggering on its own `updatedAt` stamp) threw
+  `effect_update_depth_exceeded` and froze all interactivity. Both loops are
+  now broken — the bridge untracks its own read, and autosave persists a
+  snapshot of the draft instead of the live reactive object.
+- Rebuilt the Mood/Energy/Sleep/Health metric sliders as a custom
+  pointer-driven "cell slider" (discrete ember cells filled by the accent
+  color) — the previous native `<input type="range">` was broken by the
+  global input reset and dragged poorly on touch. Same `{label, value}` API,
+  0–10 range, keyboard-accessible, editable numeric readout.
+
+### Added
+- Component/DOM test infrastructure: Vitest wired with the Svelte plugin and
+  `@testing-library/svelte`, so `Slider` pointer/keyboard interactions and the
+  Editor's autosave reactivity are now covered end-to-end in a `jsdom`
+  environment, alongside the existing node-environment logic tests.
+
 ### Changed (architecture)
 - Rewrote the entire UI layer in Svelte 5 (runes) + Tailwind CSS 4, using Bits
   UI for headless accessible components. Every view (List, Editor, Stats,
