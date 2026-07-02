@@ -1,62 +1,149 @@
 <script lang="ts">
+  import { flush, getVault, init, isEncrypted, isUnlocked, lock, type InitStatus } from "./state";
+  import { hasSessionPin } from "./crypto/pin";
+  import { entryHash, listHash, newHash, parseRoute, settingsHash, statsHash, type Route } from "./router";
+  import { stateVersion } from "./lib/store.svelte";
+
+  import TopBar from "./components/TopBar.svelte";
   import Onboarding from "./views/Onboarding.svelte";
   import Lock from "./views/Lock.svelte";
-  import Stats from "./views/Stats.svelte";
-  import Settings from "./views/Settings.svelte";
   import List from "./views/List.svelte";
   import Editor from "./views/Editor.svelte";
-  import { createVault, upsertEntry, getVault } from "./state";
-  import { newEntry } from "./models/types";
-  import type { Entry } from "./models/types";
+  import Settings from "./views/Settings.svelte";
+  import Stats from "./views/Stats.svelte";
 
-  let stage = $state<"onboarding" | "lock" | "stats" | "settings" | "list" | "editor-new" | "editor-existing">(
-    "onboarding",
-  );
-  let editingEntry = $state<Entry | null>(null);
+  let status = $state<InitStatus>("empty");
+  let route = $state<Route>(parseRoute(location.hash));
+  const routeKey = $derived.by(() => {
+    const r = route; // snapshot so TS can narrow the discriminated union below
+    return r.name === "editor" ? `editor:${r.entryId ?? "new"}` : r.name;
+  });
 
-  async function seedAndShow(next: "stats" | "settings" | "list" | "editor-existing") {
-    await createVault(null);
-    const dates = ["2026-05-02", "2026-05-20", "2026-06-14", "2026-07-01", "2026-07-02"];
-    for (const [i, d] of dates.entries()) {
-      const e = newEntry(d);
-      e.metrics.mood = 5 + i;
-      e.tags = i % 2 === 0 ? ["gratitude"] : ["travel", "focus"];
-      e.location.name = i === 2 ? "Lisbon" : "";
-      upsertEntry(e);
+  const showLock = $derived.by(() => {
+    stateVersion();
+    return status === "locked" && !isUnlocked();
+  });
+
+  const currentEntry = $derived.by(() => {
+    stateVersion();
+    const r = route;
+    if (r.name !== "editor") return null;
+    if (!r.entryId) return null;
+    return getVault().entries.find((e) => e.id === r.entryId) ?? null;
+  });
+
+  // A stale/deep link to a missing entry falls back to the list.
+  $effect(() => {
+    const r = route;
+    if (r.name === "editor" && r.entryId && !currentEntry) go(listHash);
+  });
+
+  /** Navigate to a hash (adds a history entry so Back/Forward work). */
+  function go(hash: string): void {
+    if (location.hash !== hash) location.hash = hash;
+    else route = parseRoute(hash);
+  }
+  /** Pop the history stack; fall back to the list if there's nowhere to go. */
+  function goBack(): void {
+    if (history.length > 1) history.back();
+    else go(listHash);
+  }
+
+  function handleOnboardingDone(): void {
+    status = "ready";
+    history.replaceState(null, "", listHash); // normalize any deep-link hash
+    route = parseRoute(listHash);
+  }
+
+  // Browser Back/Forward (and the Android/gesture back button) change the hash.
+  $effect(() => {
+    const onHashChange = () => {
+      route = parseRoute(location.hash);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  });
+
+  // --- Soft-lock: drop the key after inactivity so the PIN/password is needed again.
+  const IDLE_MS = 5 * 60 * 1000;
+  let idleTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function softLock(): void {
+    if (!isEncrypted() || !isUnlocked()) return;
+    void flush();
+    lock();
+    status = "locked";
+  }
+  function resetIdle(): void {
+    if (idleTimer) clearTimeout(idleTimer);
+    // Only worth re-locking when there's a faster way back in than the full password.
+    if (isEncrypted() && hasSessionPin()) {
+      idleTimer = setTimeout(softLock, IDLE_MS);
     }
-    if (next === "editor-existing") editingEntry = getVault().entries[0];
-    stage = next;
   }
-  async function newEditor() {
-    if (getVault().entries.length === 0) await createVault(null);
-    editingEntry = null;
-    stage = "editor-new";
-  }
+
+  $effect(() => {
+    const onActivity = () => {
+      if (document.visibilityState === "visible") resetIdle();
+    };
+    for (const ev of ["pointerdown", "keydown", "visibilitychange"]) {
+      window.addEventListener(ev, onActivity);
+    }
+    const onPageHide = () => {
+      void flush();
+    };
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      for (const ev of ["pointerdown", "keydown", "visibilitychange"]) {
+        window.removeEventListener(ev, onActivity);
+      }
+      window.removeEventListener("pagehide", onPageHide);
+    };
+  });
+
+  $effect(() => {
+    (async () => {
+      status = await init();
+      resetIdle();
+    })();
+  });
 </script>
 
-<div id="app">
-  <h1>M7 view smoke test</h1>
-  <div class="row my-4 flex-wrap">
-    <button onclick={() => (stage = "onboarding")}>Onboarding</button>
-    <button onclick={() => (stage = "lock")}>Lock</button>
-    <button onclick={() => seedAndShow("stats")}>Stats</button>
-    <button onclick={() => seedAndShow("settings")}>Settings</button>
-    <button onclick={() => seedAndShow("list")}>List</button>
-    <button onclick={newEditor}>New entry</button>
-    <button onclick={() => seedAndShow("editor-existing")}>Edit existing</button>
-  </div>
-
-  {#if stage === "onboarding"}
-    <Onboarding onDone={() => (stage = "stats")} />
-  {:else if stage === "lock"}
-    <Lock onUnlocked={() => (stage = "stats")} />
-  {:else if stage === "settings"}
-    <Settings />
-  {:else if stage === "list"}
-    <List onOpen={(e) => { editingEntry = e; stage = "editor-existing"; }} onNew={newEditor} />
-  {:else if stage === "editor-new" || stage === "editor-existing"}
-    <Editor existing={editingEntry} onLeave={() => (stage = "list")} />
-  {:else}
-    <Stats />
-  {/if}
-</div>
+{#if status === "empty"}
+  <Onboarding onDone={handleOnboardingDone} />
+{:else if showLock}
+  <Lock onUnlocked={() => {}} />
+{:else}
+  {#key routeKey}
+    {#if route.name === "list"}
+      <TopBar title="Journal" onStats={() => go(statsHash)} onSettings={() => go(settingsHash)} />
+      <List onOpen={(e) => go(entryHash(e.id))} onNew={() => go(newHash)} />
+    {:else if route.name === "editor"}
+      <TopBar
+        title={currentEntry ? "Edit entry" : "New entry"}
+        onBack={goBack}
+        onStats={() => go(statsHash)}
+        onSettings={() => go(settingsHash)}
+      />
+      <Editor existing={currentEntry} onLeave={goBack} />
+    {:else if route.name === "settings"}
+      <TopBar
+        title="Settings"
+        onBack={goBack}
+        active="settings"
+        onStats={() => go(statsHash)}
+        onSettings={() => go(settingsHash)}
+      />
+      <Settings />
+    {:else if route.name === "stats"}
+      <TopBar
+        title="Statistics"
+        onBack={goBack}
+        active="stats"
+        onStats={() => go(statsHash)}
+        onSettings={() => go(settingsHash)}
+      />
+      <Stats />
+    {/if}
+  {/key}
+{/if}
