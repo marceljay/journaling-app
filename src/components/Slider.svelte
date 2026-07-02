@@ -6,8 +6,9 @@
   interface Props {
     label: string;
     value: number;
+    class?: string;
   }
-  let { label, value = $bindable() }: Props = $props();
+  let { label, value = $bindable(), class: className = "mb-3.5 block" }: Props = $props();
 
   const clamp = (n: number) => Math.min(10, Math.max(0, n));
   const fill = $derived(`${(value / 10) * 100}%`);
@@ -25,7 +26,7 @@
   }
 </script>
 
-<label class="mb-3.5 block">
+<label class={className}>
   <span
     class="mb-2 flex items-baseline justify-between text-[0.72rem] uppercase tracking-[0.1em] text-muted"
   >

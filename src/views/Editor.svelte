@@ -1,0 +1,185 @@
+<script lang="ts">
+  import { untrack } from "svelte";
+  import { Tabs } from "bits-ui";
+  import Slider from "../components/Slider.svelte";
+  import TagInput from "../components/TagInput.svelte";
+  import Checklist from "../components/Checklist.svelte";
+  import MetricBlock from "../components/MetricBlock.svelte";
+  import DateTimeInput from "../components/DateTimeInput.svelte";
+  import ConfirmDialog from "../components/ConfirmDialog.svelte";
+  import { renderMarkdown } from "../ui/markdown";
+  import { deleteEntry, isAutosave, knownTags, upsertEntry } from "../state";
+  import { inBedMinutes, formatDuration } from "../lib/sleep";
+  import { newEntry, normalizeEntry, SLEEP_TAG_SUGGESTIONS, type Entry } from "../models/types";
+
+  interface Props {
+    existing: Entry | null;
+    onLeave: () => void;
+  }
+  let { existing, onLeave }: Props = $props();
+
+  const uid = $props.id();
+
+  // Work on a copy so cancel discards changes. Loaded entries are already
+  // normalized on vault load, but normalize the clone too for safety. Uses
+  // untrack() since this is an intentional one-time snapshot -- it must NOT
+  // reactively reset the draft if `existing` were ever to change identity.
+  const draft: Entry = $state(
+    untrack(() =>
+      existing ? normalizeEntry(structuredClone(existing)) : newEntry(new Date().toISOString().slice(0, 10)),
+    ),
+  );
+  const known = knownTags();
+  const autosave = isAutosave();
+
+  let mode = $state<"write" | "split" | "preview">("write");
+  const sleepDuration = $derived(inBedMinutes(draft.metrics.sleep.lightsOff, draft.metrics.sleep.gotUp));
+
+  let closed = false;
+  let showDeleteConfirm = $state(false);
+
+  function doDelete() {
+    if (!existing) return;
+    closed = true; // stop the autosave effect re-adding it on this action
+    deleteEntry(existing.id);
+    onLeave();
+  }
+
+  // Autosave: persist the draft on any edit. state.ts debounces the actual
+  // encrypt+write, so calling upsertEntry on each change is cheap. Skip the
+  // first run (component mount) so opening a fresh entry doesn't immediately
+  // save it before the user has touched anything.
+  let mounted = false;
+  $effect(() => {
+    JSON.stringify(draft); // deep-read every field so this reruns on any nested mutation
+    if (!mounted) {
+      mounted = true;
+      return;
+    }
+    if (autosave && !closed) upsertEntry(draft);
+  });
+
+  // Manual save: a floating button that follows the scroll.
+  let saved = $state(false);
+  let savedTimeout: ReturnType<typeof setTimeout> | undefined;
+  function onSave() {
+    upsertEntry(draft);
+    saved = true;
+    clearTimeout(savedTimeout);
+    savedTimeout = setTimeout(() => {
+      saved = false;
+    }, 1400);
+  }
+
+  const tabsList = "inline-flex overflow-hidden rounded-lg border border-haze";
+  const tabsTrigger =
+    "border-l border-haze bg-night-2 px-4 py-1.5 text-[0.8rem] text-muted first:border-l-0 hover:bg-dusk-2 hover:text-ivory data-[state=active]:bg-ember-dim data-[state=active]:font-semibold data-[state=active]:text-ember-2";
+</script>
+
+<div>
+  <fieldset class="my-4 rounded-md border border-haze bg-dusk px-[18px] pb-[18px] pt-1.5">
+    <legend class="-ml-1 px-2 font-serif text-[1.15rem] font-medium text-ivory">General</legend>
+
+    <div class="my-6 rounded-md border border-haze bg-gradient-to-b from-dusk to-night-2 px-[18px] pb-1.5 pt-[18px]">
+      <div class="mb-3.5 font-mono text-[0.7rem] uppercase tracking-[0.18em] text-faint">Today’s readings</div>
+      <div class="grid grid-cols-2 gap-x-6 gap-y-3.5 max-[460px]:grid-cols-1">
+        <Slider label="Mood" bind:value={draft.metrics.mood} />
+        <Slider label="Energy" bind:value={draft.metrics.energy} />
+      </div>
+    </div>
+
+    <div class="flex gap-4 max-[420px]:flex-col max-[420px]:gap-0">
+      <div class="min-w-0 flex-1">
+        <label class="field-label" for="{uid}-when">When</label>
+        <DateTimeInput id="{uid}-when" bind:date={draft.date} bind:time={draft.time} />
+      </div>
+      <div class="min-w-0 flex-1">
+        <label class="field-label" for="{uid}-location">Location</label>
+        <input id="{uid}-location" type="text" placeholder="Where are you?" bind:value={draft.location.name} />
+      </div>
+    </div>
+
+    <div class="field-label">Entry</div>
+    <div class="mt-1.5">
+      <Tabs.Root bind:value={mode}>
+        <Tabs.List class="mb-2.5 {tabsList}" aria-label="Editor view">
+          <Tabs.Trigger value="write" class={tabsTrigger}>Write</Tabs.Trigger>
+          <Tabs.Trigger value="split" class={tabsTrigger}>Split</Tabs.Trigger>
+          <Tabs.Trigger value="preview" class={tabsTrigger}>Preview</Tabs.Trigger>
+        </Tabs.List>
+      </Tabs.Root>
+      <div class="grid items-start gap-4 {mode === 'split' ? 'grid-cols-2 max-[560px]:grid-cols-1' : 'grid-cols-1'}">
+        {#if mode !== "preview"}
+          <textarea
+            class="w-full transition-[min-height] duration-200 ease-out {mode === 'split'
+              ? 'min-h-[200px]'
+              : 'min-h-[2.6em] focus:min-h-[200px]'}"
+            rows="2"
+            placeholder="Write your entry in Markdown…"
+            bind:value={draft.body}
+          ></textarea>
+        {/if}
+        {#if mode !== "write"}
+          <div
+            class="mt-1.5 min-h-[120px] overflow-hidden rounded-sm border border-haze-soft bg-night-2 px-3.5 py-3 font-serif text-[1.02rem] [overflow-wrap:anywhere] [&_:first-child]:mt-0 [&_:last-child]:mb-0 [&_a]:text-ember [&_blockquote]:my-[0.6em] [&_blockquote]:border-l-2 [&_blockquote]:border-ember-line [&_blockquote]:pl-3.5 [&_blockquote]:text-muted [&_code]:rounded-[5px] [&_code]:bg-dusk-2 [&_code]:px-[5px] [&_code]:font-mono [&_code]:text-[0.85em]"
+          >
+            {@html renderMarkdown(draft.body)}
+          </div>
+        {/if}
+      </div>
+    </div>
+
+    <label class="field-label" for="{uid}-tags">Tags</label>
+    <TagInput id="{uid}-tags" tags={draft.tags} placeholder="Add tag…" {known} />
+  </fieldset>
+
+  <MetricBlock title="Sleep" block={draft.metrics.sleep} tagSuggestions={SLEEP_TAG_SUGGESTIONS} {known}>
+    <div class="flex gap-4 max-[420px]:flex-col max-[420px]:gap-0">
+      <div class="min-w-0 flex-1">
+        <label class="field-label" for="{uid}-lightsoff">Lights off</label>
+        <input id="{uid}-lightsoff" type="time" bind:value={draft.metrics.sleep.lightsOff} />
+      </div>
+      <div class="min-w-0 flex-1">
+        <label class="field-label" for="{uid}-gotup">Got up</label>
+        <input id="{uid}-gotup" type="time" bind:value={draft.metrics.sleep.gotUp} />
+      </div>
+    </div>
+    <span class="mt-2 block min-h-[1.1em] font-mono text-[0.82rem] text-ember">
+      {sleepDuration === null ? "" : `≈ ${formatDuration(sleepDuration)} in bed`}
+    </span>
+    <div class="field-label">Last night</div>
+    <Checklist items={draft.metrics.sleep.checklist} collapseAfter={3} />
+    <label class="field-label" for="{uid}-dreams">Dreams</label>
+    <textarea id="{uid}-dreams" rows="2" placeholder="Anything you remember dreaming…" bind:value={draft.metrics.sleep.dreams}
+    ></textarea>
+  </MetricBlock>
+
+  <MetricBlock title="Health" block={draft.metrics.health} tagPlaceholder="e.g. headache, workout" {known} />
+
+  {#if existing}
+    <button type="button" class="danger" onclick={() => (showDeleteConfirm = true)}>Delete entry</button>
+  {/if}
+
+  {#if !autosave}
+    <button
+      type="button"
+      class="fixed z-30 rounded-full px-6 py-3 font-semibold shadow-[0_10px_30px_-6px_rgba(232,161,90,0.5)] hover:brightness-[1.06] {saved
+        ? 'bg-dusk-2 text-ember'
+        : 'text-[#2a1c0c]'}"
+      style="right: max(20px, env(safe-area-inset-right)); bottom: max(20px, calc(env(safe-area-inset-bottom) + 10px)); {saved
+        ? ''
+        : 'background: linear-gradient(180deg, var(--color-ember-2), var(--color-ember));'}"
+      onclick={onSave}
+    >
+      {saved ? "Saved ✓" : "Save"}
+    </button>
+  {/if}
+</div>
+
+<ConfirmDialog
+  bind:open={showDeleteConfirm}
+  title="Delete this entry?"
+  confirmLabel="Delete"
+  danger
+  onConfirm={doDelete}
+/>

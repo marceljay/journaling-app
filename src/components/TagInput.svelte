@@ -4,12 +4,13 @@
    * as quick-pick chips below the field that toggle membership on tap.
    */
   interface Props {
+    id?: string;
     tags: string[];
     placeholder?: string;
     suggestions?: readonly string[];
     known?: readonly string[];
   }
-  let { tags, placeholder = "Add tag…", suggestions = [], known = [] }: Props = $props();
+  let { id, tags, placeholder = "Add tag…", suggestions = [], known = [] }: Props = $props();
 
   let inputValue = $state("");
   const datalistId = `tags-dl-${Math.random().toString(36).slice(2)}`;
@@ -48,6 +49,7 @@
       </span>
     {/each}
     <input
+      {id}
       type="text"
       class="min-w-[110px] flex-1 border-none bg-transparent p-0.5 focus:shadow-none"
       {placeholder}
