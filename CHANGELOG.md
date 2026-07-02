@@ -78,6 +78,8 @@ All notable changes to this project are documented here.
 - Editor layout: Mood and Energy sliders moved to the top; date and time
   combined into one datetime field sharing a row with Location for a denser
   form.
+- Editor: the top-of-form fields (Mood/Energy, When/Location, Entry, Tags) are
+  now grouped in a "General" fieldset, matching the Sleep/Health sections.
 - List: "New entry" is now an inline button beside the search field (replacing
   the floating action button).
 - Header actions (Statistics, Settings) use crisp inline SVG line icons instead

@@ -154,24 +154,28 @@ export function editorView(existing: Entry | null, onLeave: () => void): HTMLEle
   };
 
   const children: Node[] = [
-    el("div", { class: "readings" }, [
-      el("div", { class: "readings-title" }, ["Today’s readings"]),
-      el("div", { class: "metrics-row" }, [
-        slider("Mood", draft.metrics.mood, (v) => { draft.metrics.mood = v; }),
-        slider("Energy", draft.metrics.energy, (v) => { draft.metrics.energy = v; }),
+    el("fieldset", { class: "metric-block" }, [
+      el("legend", {}, ["General"]),
+
+      el("div", { class: "readings" }, [
+        el("div", { class: "readings-title" }, ["Today’s readings"]),
+        el("div", { class: "metrics-row" }, [
+          slider("Mood", draft.metrics.mood, (v) => { draft.metrics.mood = v; }),
+          slider("Energy", draft.metrics.energy, (v) => { draft.metrics.energy = v; }),
+        ]),
       ]),
+
+      el("div", { class: "datetime-row" }, [
+        el("div", {}, [el("label", { class: "field-label" }, ["When"]), whenInput]),
+        el("div", {}, [el("label", { class: "field-label" }, ["Location"]), locationInput]),
+      ]),
+
+      el("label", { class: "field-label" }, ["Entry"]),
+      mdEditor,
+
+      el("label", { class: "field-label" }, ["Tags"]),
+      tagInput(draft.tags, "Add tag…", [], known),
     ]),
-
-    el("div", { class: "datetime-row" }, [
-      el("div", {}, [el("label", { class: "field-label" }, ["When"]), whenInput]),
-      el("div", {}, [el("label", { class: "field-label" }, ["Location"]), locationInput]),
-    ]),
-
-    el("label", { class: "field-label" }, ["Entry"]),
-    mdEditor,
-
-    el("label", { class: "field-label" }, ["Tags"]),
-    tagInput(draft.tags, "Add tag…", [], known),
 
     metricBlock("Sleep", draft.metrics.sleep, {
       extra: [
