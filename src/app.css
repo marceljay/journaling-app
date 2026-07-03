@@ -234,4 +234,25 @@
       @apply text-ember;
     }
   }
+
+  /* Segmented control — a borderless inset track with a pill for the active
+     item. Replaces the old bordered, divider-separated button groups (editor
+     view tabs, stats period tabs, the tri-state "Last night" checklist). The
+     active/pressed look is set per use in markup via `data-[state=active]`
+     (Bits UI tabs) or `aria-pressed` (toggle buttons), since a view switch and
+     a Yes/No answer want different emphasis. */
+  .seg {
+    @apply inline-flex gap-1 rounded-lg bg-night-2 p-1;
+  }
+  .seg-item {
+    @apply rounded-md border-none bg-transparent px-3.5 py-1 text-[0.8rem] font-normal text-muted;
+
+    &:hover {
+      @apply bg-dusk-2 text-ivory;
+    }
+    /* cancel the global button press-nudge; segments shouldn't bob individually */
+    &:active {
+      @apply translate-y-0;
+    }
+  }
 }

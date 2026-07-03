@@ -11,6 +11,12 @@ All notable changes to this project are documented here.
   a show/hide (eye) toggle to reveal what you typed.
 
 ### Changed
+- Segmented button groups — the editor's Write/Split/Preview tabs, the Stats
+  period tabs, and the tri-state "Last night" checklist (Yes/No/—) — dropped
+  their boxy outer border and per-button dividers for a cleaner borderless
+  segmented control: a subtle inset track with a pill on the active/selected
+  item. Centralized as shared `.seg` / `.seg-item` styles (the two tab groups
+  were duplicated class strings before).
 - Sleep's "Lights off" and "Got up" times now use the same segmented Bits UI
   time field as the entry's "When" picker, instead of the browser's native
   `<input type="time">` — so every time entry looks and behaves the same. An

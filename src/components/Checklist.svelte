@@ -27,11 +27,11 @@
 {#snippet row(item: ChecklistItem)}
   <div class="flex items-center justify-between gap-3 border-b border-haze-soft py-2 last:border-none">
     <span class="text-[0.95rem] text-ivory">{item.label}</span>
-    <div class="flex overflow-hidden rounded-sm border border-haze-soft" role="group" aria-label={item.label}>
+    <div class="seg" role="group" aria-label={item.label}>
       {#each options as opt (opt.value)}
         <button
           type="button"
-          class="border-l border-haze-soft px-3 py-1.5 text-sm text-muted first:border-l-0 hover:bg-dusk-2 hover:text-ivory aria-pressed:bg-ember aria-pressed:text-[#2a1c0c] aria-pressed:hover:bg-ember-2"
+          class="seg-item aria-pressed:bg-ember aria-pressed:font-medium aria-pressed:text-[#2a1c0c] aria-pressed:hover:bg-ember-2 aria-pressed:hover:text-[#2a1c0c]"
           title={opt.title}
           aria-pressed={item.state === opt.value}
           onclick={() => (item.state = opt.value)}

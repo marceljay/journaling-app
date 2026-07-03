@@ -140,14 +140,11 @@
       <div class="mb-1.5 flex items-center justify-between gap-3">
         <h3 class="!m-0">Trends</h3>
         <Tabs.Root bind:value={period}>
-          <Tabs.List
-            class="inline-flex overflow-hidden rounded-lg border border-haze"
-            aria-label="Period"
-          >
+          <Tabs.List class="seg" aria-label="Period">
             {#each PERIODS as p (p.value)}
               <Tabs.Trigger
                 value={p.value}
-                class="border-l border-haze bg-night-2 px-4 py-1.5 text-[0.8rem] text-muted first:border-l-0 hover:bg-dusk-2 hover:text-ivory data-[state=active]:bg-ember-dim data-[state=active]:font-semibold data-[state=active]:text-ember-2"
+                class="seg-item data-[state=active]:bg-ember-dim data-[state=active]:font-semibold data-[state=active]:text-ember-2"
               >
                 {p.label}
               </Tabs.Trigger>

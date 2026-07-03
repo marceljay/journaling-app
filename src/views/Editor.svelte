@@ -80,9 +80,8 @@
     }, 1400);
   }
 
-  const tabsList = "inline-flex overflow-hidden rounded-lg border border-haze";
   const tabsTrigger =
-    "border-l border-haze bg-night-2 px-4 py-1.5 text-[0.8rem] text-muted first:border-l-0 hover:bg-dusk-2 hover:text-ivory data-[state=active]:bg-ember-dim data-[state=active]:font-semibold data-[state=active]:text-ember-2";
+    "seg-item data-[state=active]:bg-ember-dim data-[state=active]:font-semibold data-[state=active]:text-ember-2";
 </script>
 
 <div>
@@ -110,7 +109,7 @@
     <div class="field-label">Entry</div>
     <div class="mt-1.5">
       <Tabs.Root bind:value={mode}>
-        <Tabs.List class="mb-2.5 {tabsList}" aria-label="Editor view">
+        <Tabs.List class="seg mb-2.5" aria-label="Editor view">
           <Tabs.Trigger value="write" class={tabsTrigger}>Write</Tabs.Trigger>
           <Tabs.Trigger value="split" class={tabsTrigger}>Split</Tabs.Trigger>
           <Tabs.Trigger value="preview" class={tabsTrigger}>Preview</Tabs.Trigger>
