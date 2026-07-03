@@ -74,9 +74,8 @@ const PERIOD_BUCKETS: Record<Period, { count: number; span: number }> = {
   quarter: { count: 13, span: 7 }, // 13 weekly buckets
 };
 
-/** Group entries into ordered (oldest→newest) buckets for the chosen period. */
-function periodBuckets(entries: Entry[], period: Period): Entry[][] {
-  const { count, span } = PERIOD_BUCKETS[period];
+/** Group entries into ordered (oldest→newest) buckets of `span` days each. */
+function bucketize(entries: Entry[], count: number, span: number): Entry[][] {
   const today = midnight(new Date());
   const buckets: Entry[][] = Array.from({ length: count }, () => []);
   for (const e of entries) {
@@ -89,12 +88,21 @@ function periodBuckets(entries: Entry[], period: Period): Entry[][] {
 }
 
 export function metricSeries(entries: Entry[], period: Period): MetricSeries[] {
-  const buckets = periodBuckets(entries, period);
+  const { count, span } = PERIOD_BUCKETS[period];
+  const buckets = bucketize(entries, count, span);
   return METRIC_DEFS.map(({ label, get }) => {
     const values = buckets.map((b) => (b.length ? mean(b.map(get)) : null));
     const present = values.filter((v): v is number => v !== null);
     return { label, values, avg: mean(present) };
   });
+}
+
+/** Daily mood means over the trailing `days` days (oldest → newest), for the
+ *  home-page trend strip; null on days with nothing logged. */
+export function dailyMoodSeries(entries: Entry[], days: number): MetricSeries {
+  const values = bucketize(entries, days, 1).map((b) => (b.length ? mean(b.map((e) => e.metrics.mood)) : null));
+  const present = values.filter((v): v is number => v !== null);
+  return { label: "Mood", values, avg: mean(present) };
 }
 
 export function periodCaption(period: Period): string {

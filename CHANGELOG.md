@@ -5,13 +5,16 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- Mood trend on the home page: a sparkline of the last 14 days' mood sits above
+  the entry cards (daily means, gaps where nothing was logged, average shown),
+  with per-day tooltips. Hidden while searching or when the fortnight is empty.
 - Custom checklist questions per category. The yes/no questions were previously a
   single hardcoded Sleep list; now every category (Mood, Energy, Sleep, Health)
   has its own question set you edit under Settings → "Checklist questions"
   (add/rename/reorder/delete, plus "Restore defaults" for Sleep). Questions
   appear under their category in the editor, and their answers feed the Stats
   "Checklist answers" summary and habit correlations across all categories.
-  Each question has a **stable id** (shown in Settings) that answers are keyed
+  Each question has a **stable id** that answers are keyed
   to, so **renaming** a question keeps all of its past answers — you can rephrase
   freely without losing data or creating duplicates. **Adding** a question shows
   it as unanswered on past entries (answer it retroactively); **deleting** one

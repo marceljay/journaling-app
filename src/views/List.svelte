@@ -4,8 +4,10 @@
   import MoonIcon from "../components/icons/MoonIcon.svelte";
   import HeartIcon from "../components/icons/HeartIcon.svelte";
   import BedIcon from "../components/icons/BedIcon.svelte";
+  import Sparkline from "../components/Sparkline.svelte";
   import { getDateLocale, getTimezone, getVault, isUse24Hour } from "../state";
   import { searchEntries } from "../search/search";
+  import { dailyMoodSeries } from "../stats/stats";
   import { formatDuration, inBedMinutes } from "../lib/sleep";
   import { formatClockTime, resolveTimeZone } from "../lib/datetime";
   import { stateVersion } from "../lib/store.svelte";
@@ -146,6 +148,24 @@
     return out;
   });
 
+  // Mood trend strip above the cards — daily means for the trailing fortnight,
+  // hidden while searching or when nothing was logged in the window.
+  const MOOD_DAYS = 14;
+  const moodTrend = $derived(dailyMoodSeries(sortedEntries, MOOD_DAYS));
+  const showMoodTrend = $derived(!searching && moodTrend.values.some((v) => v !== null));
+  const moodDayTitles = $derived.by(() => {
+    stateVersion();
+    const locale = getDateLocale();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return moodTrend.values.map((v, i) => {
+      const d = new Date(today);
+      d.setDate(d.getDate() - (MOOD_DAYS - 1 - i));
+      const day = d.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
+      return v === null ? `${day} — not logged` : `${day} · mood ${fmtScore(v)}`;
+    });
+  });
+
   const showScrubber = $derived(!searching && markers.length >= 2 && filtered.length > 0);
   const iconCls = "h-4 w-4 shrink-0 text-ember";
   const badgeCls =
@@ -216,6 +236,30 @@
       bind:value={query}
     />
   </div>
+
+  {#if showMoodTrend}
+    <div class="mb-5 rounded-sm border border-haze-soft bg-night-2 px-3.5 pb-2 pt-3 text-ember">
+      <div class="mb-1.5 flex items-baseline justify-between">
+        <span class="text-[0.72rem] uppercase tracking-[0.1em] text-muted">Mood · last 14 days</span>
+        <span class="font-mono text-[0.78rem] text-ember">{moodTrend.avg === null ? "" : `avg ${moodTrend.avg.toFixed(1)}`}</span>
+      </div>
+      <div class="relative" role="img" aria-label="Mood over the last 14 days, on a 0 to 10 scale">
+        <Sparkline values={moodTrend.values} />
+        <!-- Hover layer: one hit cell centered on each day's point, native title
+             tooltips like the stats heatmap. Clipped so edge cells don't paint
+             outside the sparkline box. -->
+        <div class="absolute inset-0 overflow-hidden" aria-hidden="true">
+          {#each moodDayTitles as title, i (i)}
+            <div
+              class="absolute bottom-0 top-0 rounded-sm hover:bg-ember/10"
+              style="left: {((i - 0.5) * 100) / (MOOD_DAYS - 1)}%; width: {100 / (MOOD_DAYS - 1)}%"
+              {title}
+            ></div>
+          {/each}
+        </div>
+      </div>
+    </div>
+  {/if}
 
   <div class="flex flex-col gap-3">
     {#if rows.length === 0}
