@@ -271,6 +271,7 @@
   title="Enable encryption"
   label="Set a password to enable encryption"
   type="password"
+  confirm
   confirmLabel="Enable"
   onSubmit={enableEncryption}
 />
@@ -279,6 +280,7 @@
   title="Change password"
   label="New password"
   type="password"
+  confirm
   confirmLabel="Change"
   onSubmit={submitChangePassword}
 />

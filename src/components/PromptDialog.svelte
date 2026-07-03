@@ -1,6 +1,8 @@
 <script lang="ts">
   import { Dialog } from "bits-ui";
   import { autofocus } from "../lib/actions";
+  import EyeIcon from "./icons/EyeIcon.svelte";
+  import EyeOffIcon from "./icons/EyeOffIcon.svelte";
 
   /** A single-field text/password prompt, replacing window.prompt(). */
   interface Props {
@@ -9,6 +11,9 @@
     description?: string;
     label: string;
     type?: "text" | "password";
+    /** Require the value to be typed twice (second "confirm" field). */
+    confirm?: boolean;
+    confirmFieldLabel?: string;
     confirmLabel?: string;
     onSubmit: (value: string) => void;
   }
@@ -18,18 +23,34 @@
     description,
     label,
     type = "text",
+    confirm = false,
+    confirmFieldLabel = "Confirm password",
     confirmLabel = "Save",
     onSubmit,
   }: Props = $props();
 
   let value = $state("");
+  let confirmValue = $state("");
+  let revealed = $state(false);
+  let error = $state("");
+
+  const inputType = $derived(type === "password" && revealed ? "text" : type);
 
   $effect(() => {
-    if (open) value = "";
+    if (open) {
+      value = "";
+      confirmValue = "";
+      revealed = false;
+      error = "";
+    }
   });
 
   function submit(e: Event) {
     e.preventDefault();
+    if (confirm && value !== confirmValue) {
+      error = "The values do not match.";
+      return;
+    }
     open = false;
     onSubmit(value);
   }
@@ -47,7 +68,43 @@
           <Dialog.Description class="mt-1 text-[0.9rem] text-muted">{description}</Dialog.Description>
         {/if}
         <label class="field-label" for="prompt-dialog-input">{label}</label>
-        <input id="prompt-dialog-input" {type} use:autofocus bind:value />
+        <div class="relative">
+          <input
+            id="prompt-dialog-input"
+            type={inputType}
+            use:autofocus
+            bind:value
+            oninput={() => (error = "")}
+            class={type === "password" ? "pr-10" : ""}
+          />
+          {#if type === "password"}
+            <button
+              type="button"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-ivory"
+              aria-label={revealed ? "Hide password" : "Show password"}
+              aria-pressed={revealed}
+              onclick={() => (revealed = !revealed)}
+            >
+              {#if revealed}
+                <EyeOffIcon />
+              {:else}
+                <EyeIcon />
+              {/if}
+            </button>
+          {/if}
+        </div>
+        {#if confirm}
+          <label class="field-label" for="prompt-dialog-confirm">{confirmFieldLabel}</label>
+          <input
+            id="prompt-dialog-confirm"
+            type={inputType}
+            bind:value={confirmValue}
+            oninput={() => (error = "")}
+          />
+        {/if}
+        {#if error}
+          <p class="mt-2 text-[0.85rem] text-danger">{error}</p>
+        {/if}
         <div class="mt-4 flex justify-end gap-2">
           <Dialog.Close type="button" class="secondary">Cancel</Dialog.Close>
           <button type="submit" class="primary">{confirmLabel}</button>

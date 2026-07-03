@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+- Password-setting prompts (Change password, Enable encryption) now require the
+  password to be typed twice and won't submit unless both entries match, so a
+  mistyped password can't silently lock you out. All password fields also gained
+  a show/hide (eye) toggle to reveal what you typed.
+
 ### Fixed
 - Deep links to an entry (`#/entry/:id`) opened directly now load that entry
   instead of bouncing to the list — the redirect no longer fires while the
