@@ -21,6 +21,9 @@ All notable changes to this project are documented here.
   0–10 range, keyboard-accessible, editable numeric readout.
 
 ### Added
+- Date format setting (Settings › Date & time): dates default to the European
+  order (DD/MM/YYYY) and can be switched to US (MM/DD/YYYY). Drives the date
+  picker's segment order and all numeric date displays across List and Stats.
 - Component/DOM test infrastructure: Vitest wired with the Svelte plugin and
   `@testing-library/svelte`, so `Slider` pointer/keyboard interactions and the
   Editor's autosave reactivity are now covered end-to-end in a `jsdom`
