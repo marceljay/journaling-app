@@ -40,7 +40,13 @@
 
   const segmentCls =
     "rounded-sm px-0.5 tabular-nums outline-none focus:bg-ember focus:text-[#2a1c0c] data-[invalid]:text-danger";
-  const navBtnCls = "flex h-7 w-7 items-center justify-center rounded text-muted hover:bg-dusk-2 hover:text-ivory";
+  // Ghost icon button. The `p-0` + `bg-transparent` reset the global filled-button base
+  // (`px-4 py-2.5 bg-dusk-2` in app.css) — a class selector outranks the base `button`
+  // element rule, so no `!important` needed. Without the reset the base padding collapses
+  // the content box and clips the icon to nothing. Shared by the trigger and both nav
+  // arrows so all three read as one consistent control.
+  const iconBtnCls =
+    "flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border-none bg-transparent p-0 text-muted transition-colors hover:bg-dusk-2 hover:text-ivory";
   const selectCls = "rounded-sm border border-haze-soft bg-night px-1.5 py-1 text-sm text-ivory";
 </script>
 
@@ -83,11 +89,8 @@
       </TimeField.Input>
     </TimeField.Root>
 
-    <DatePicker.Trigger
-      class="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted hover:bg-dusk-2 hover:text-ivory"
-      aria-label="Open calendar"
-    >
-      <CalendarIcon class="h-4 w-4" />
+    <DatePicker.Trigger class="{iconBtnCls} ml-auto" aria-label="Open calendar">
+      <CalendarIcon class="h-[18px] w-[18px]" />
     </DatePicker.Trigger>
   </div>
 
@@ -98,15 +101,15 @@
       >
         {#snippet children({ months, weekdays })}
           <div class="mb-2 flex items-center justify-between gap-2">
-            <DatePicker.PrevButton class={navBtnCls} aria-label="Previous month">
-              <BackIcon class="h-4 w-4" />
+            <DatePicker.PrevButton class={iconBtnCls} aria-label="Previous month">
+              <BackIcon class="h-[18px] w-[18px]" />
             </DatePicker.PrevButton>
             <div class="flex gap-1.5">
               <DatePicker.MonthSelect class={selectCls} />
               <DatePicker.YearSelect class={selectCls} />
             </div>
-            <DatePicker.NextButton class="{navBtnCls} rotate-180" aria-label="Next month">
-              <BackIcon class="h-4 w-4" />
+            <DatePicker.NextButton class={iconBtnCls} aria-label="Next month">
+              <BackIcon class="h-[18px] w-[18px] rotate-180" />
             </DatePicker.NextButton>
           </div>
           {#each months as month (month.value.toString())}

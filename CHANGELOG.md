@@ -11,6 +11,12 @@ All notable changes to this project are documented here.
   a show/hide (eye) toggle to reveal what you typed.
 
 ### Fixed
+- Date/time picker: the calendar trigger and the prev/next month buttons showed
+  no icon and looked like chunky filled blocks. They're `<button>`s that
+  inherited the global filled-button base (`px-4 py-2.5 bg-dusk-2`), whose
+  padding collapsed the icon out of view. All three are now a single consistent
+  ghost-icon-button style with the padding/background reset and explicitly-sized
+  glyphs.
 - Deep links to an entry (`#/entry/:id`) opened directly now load that entry
   instead of bouncing to the list — the redirect no longer fires while the
   vault is still booting or locked.
