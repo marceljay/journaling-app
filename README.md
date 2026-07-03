@@ -20,12 +20,17 @@ data lives encrypted in your browser and, optionally, in a single portable
   toggle), tags, date/time, location, and mood/energy sliders (0–10, decimals
   allowed).
 - **Sleep & Health blocks** — 0–10 score + tags + note each. Sleep
-  adds "lights off" / "got up" times with a live in-bed duration, a free-text
-  dreams field, and a tri-state (Yes / No / — unknown) "last night" checklist.
+  adds "lights off" / "got up" times with a live in-bed duration and a free-text
+  dreams field.
+- **Custom checklist questions** — your own tri-state (Yes / No / — unknown)
+  yes/no questions per category (Mood, Energy, Sleep, Health), managed under
+  Settings → "Checklist questions" (add / rename / reorder / delete, plus
+  "Restore defaults" for Sleep, which is seeded with a starter set). Answers are
+  stored per entry and reconciled to your current questions on load.
 - **Statistics** — entry counts, date range, average metrics and time in bed,
-  habit rates, most-used tags, per-metric trend sparklines (Week / Month /
-  Quarter), logging-cadence bars, and a 16-week contribution heatmap.
-- **Habit correlations** — point-biserial correlation between each sleep
+  checklist answer rates, most-used tags, per-metric trend sparklines (Week /
+  Month / Quarter), logging-cadence bars, and a 16-week contribution heatmap.
+- **Habit correlations** — point-biserial correlation between each checklist
   question and each metric, with minimum-sample and effect-size guardrails,
   surfaced as *suggestive only*. See [ARCHITECTURE.md](./ARCHITECTURE.md) for
   the reasoning behind questions-vs-tags.

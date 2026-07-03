@@ -65,9 +65,9 @@ interchangeable for statistics**. This drove the data model.
 - **Tags** (`entry.tags`, `location.tags`, metric `tags`) — an *open
   vocabulary*, free text, recording only **presence**. A tag is on an entry or
   it isn't.
-- **Questions** (`sleep.checklist`) — a *controlled vocabulary* of fixed
-  prompts, each answered **tri-state**: `yes` / `no` / `unknown`
-  (`TriState` in `types.ts`).
+- **Questions** (`entry.checklists`) — a *controlled vocabulary* of
+  user-defined per-category prompts, each answered **tri-state**: `yes` / `no` /
+  `unknown` (`TriState` in `types.ts`).
 
 ### Why questions are the substrate for correlation
 
@@ -111,31 +111,50 @@ not the analysis substrate themselves.
 - Continuous↔continuous (metric↔metric, Pearson) and question↔question
   (phi / tetrachoric) are natural future additions using the same machinery.
 
-## Where the sleep questions live
+## Where the checklist questions live
 
-The question set is hardcoded as `DEFAULT_SLEEP_CHECKLIST` in
-`src/models/types.ts`.
+Each category (`Mood`, `Energy`, `Sleep`, `Health` — see `CATEGORIES` in
+`src/models/types.ts`) has its own **user-editable** question set. Definitions
+and answers are stored separately:
 
-**Important modelling note:** the checklist is **snapshotted per entry** — each
-`Entry` stores its own `sleep.checklist`. `DEFAULT_SLEEP_CHECKLIST` is the
-source of truth for *which* questions exist; each entry stores only the
-*answers*.
+- **Definitions** live once at the vault level: `settings.checklists`
+  (`Record<CategoryId, string[]>` — labels only), edited under
+  Settings → "Checklist questions". Sleep is seeded from `DEFAULT_SLEEP_CHECKLIST`
+  (`DEFAULT_QUESTIONS`), which also backs the per-category "Restore defaults".
+- **Answers** are **snapshotted per entry**: `entry.checklists`
+  (`Record<CategoryId, ChecklistItem[]>`). Each entry stores only the answers.
 
-To keep entries in sync with that source of truth, every entry is
-**reconciled to the current default set on load**. `normalizeEntry()`
-(`src/models/types.ts`) calls `reconcileSleepChecklist()`, which rebuilds the
-checklist in default order: it keeps answers by label, **adds** missing default
-questions as `unknown`, and **drops** questions no longer in the defaults.
-`state.ts#ensureShape` runs this over every entry when the vault is decrypted,
-so the editor and the stats aggregation only ever see current questions.
-(Normalization is in-memory; it's persisted the next time the vault is saved.)
+To keep entries in sync with the current definitions, every entry is
+**reconciled on load**. `normalizeEntry(entry, questions)` (`src/models/types.ts`)
+calls `reconcileChecklist()` per category, rebuilding each list in the
+definition's order: it keeps answers by label, **adds** newly-defined questions
+as `unknown`, and **drops** questions no longer defined. `state.ts#ensureShape`
+runs this over every entry when the vault is decrypted, so the editor and stats
+only ever see current questions. (Normalization is in-memory; it's persisted the
+next time the vault is saved.)
 
-The label string is the stable key. This means **renaming** a question is
-treated as delete-old + add-new: the old label's answers are dropped and the
-new one starts at `unknown`. Adding, removing, and reordering are handled
-cleanly; only rename loses history.
+**The label string is the stable key** — with consequences for editing:
 
-If questions become user-editable, the cleaner model is to store the question
-set once at the vault level and key each entry's answers by a **stable question
-id** rather than the label — decoupling the analysable variable from its
-display text so renames preserve history.
+- **Add** → the question appears on every entry as `unknown`; answer it going
+  forward or retroactively. No data loss.
+- **Delete** → it vanishes from the editor and stats. The stored answer is pruned
+  lazily (on the next reconcile + save), so re-adding the *exact same label*
+  generally restores answers on entries not re-saved in the meantime — a soft
+  delete, not an archival guarantee.
+- **Rename** → treated as delete-old + add-new, so **the old answers are
+  orphaned** and the renamed question starts at `unknown`. This is the one
+  operation that loses history.
+
+The clean fix for rename is to give each question a **stable id** (store
+`{ id, label }` in `settings.checklists` and key `entry.checklists` answers by
+id), decoupling the analysable variable from its display text. That remains a
+deliberate future step; today's model keys by label, matching the original
+single-checklist behavior.
+
+### Migration
+
+Entries created before per-category questions stored their answers on the sleep
+block (`metrics.sleep.checklist`). `normalizeEntry` moves any such legacy list
+into `entry.checklists.sleep` once, then drops the old field. Vaults with no
+`settings.checklists` are seeded with the built-in defaults (`ensureQuestions`
+in `state.ts`).

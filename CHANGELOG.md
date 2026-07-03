@@ -12,7 +12,13 @@ All notable changes to this project are documented here.
   appear under their category in the editor, and their answers feed the Stats
   "Checklist answers" summary and habit correlations across all categories.
   Existing Sleep answers migrate automatically (kept by question label); Sleep is
-  still seeded with the original 12 questions.
+  still seeded with the original 12 questions. Answers are matched to questions by
+  label and reconciled on load: **adding** a question shows it as unanswered on
+  past entries (answer it retroactively), **deleting** one hides it (a soft
+  delete — re-adding the same label restores answers on entries not re-saved
+  since), and **renaming** is delete-old + add-new, so it starts fresh and does
+  not carry the old answers over. (Stable per-question ids, which would let
+  renames preserve history, are noted as a future step in ARCHITECTURE.md.)
 - Password-setting prompts (Change password, Enable encryption) now require the
   password to be typed twice and won't submit unless both entries match, so a
   mistyped password can't silently lock you out. All password fields also gained
