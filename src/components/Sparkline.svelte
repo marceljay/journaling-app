@@ -13,16 +13,24 @@
     values: (number | null)[];
     max?: number;
     height?: number;
+    /** Index of the point to emphasize (pointer scrub); no-op where null / unlogged. */
+    highlight?: number | null;
   }
-  let { values, max = 10, height = 44 }: Props = $props();
+  let { values, max = 10, height = 44, highlight = null }: Props = $props();
 
   const W = 100;
   const padY = 5;
+  const xOf = $derived((i: number) => (values.length <= 1 ? W / 2 : (i / (values.length - 1)) * W));
+  const yOf = $derived((v: number) => height - padY - (v / max) * (height - padY * 2));
+
+  const marker = $derived.by(() => {
+    const v = highlight === null ? null : values[highlight];
+    return v == null ? null : { x: xOf(highlight!), y: yOf(v) };
+  });
 
   const segments = $derived.by((): Segment[] => {
-    const n = values.length;
-    const x = (i: number) => (n <= 1 ? W / 2 : (i / (n - 1)) * W);
-    const y = (v: number) => height - padY - (v / max) * (height - padY * 2);
+    const x = xOf;
+    const y = yOf;
 
     const out: Segment[] = [];
     let run: { i: number; v: number }[] = [];
@@ -83,4 +91,28 @@
       />
     {/if}
   {/each}
+  {#if marker}
+    <!-- Scrub marker: an 8px dot with a 2px surface ring, drawn as zero-length
+         round-cap lines so the non-uniform viewBox scaling can't distort it. -->
+    <line
+      x1={marker.x}
+      y1={marker.y}
+      x2={marker.x}
+      y2={marker.y}
+      stroke="var(--color-night-2)"
+      stroke-width="12"
+      stroke-linecap="round"
+      vector-effect="non-scaling-stroke"
+    />
+    <line
+      x1={marker.x}
+      y1={marker.y}
+      x2={marker.x}
+      y2={marker.y}
+      stroke="currentColor"
+      stroke-width="8"
+      stroke-linecap="round"
+      vector-effect="non-scaling-stroke"
+    />
+  {/if}
 </svg>

@@ -7,7 +7,7 @@
   import Sparkline from "../components/Sparkline.svelte";
   import { getDateLocale, getTimezone, getVault, isUse24Hour } from "../state";
   import { searchEntries } from "../search/search";
-  import { dailyMoodSeries } from "../stats/stats";
+  import { dailyMetricSeries } from "../stats/stats";
   import { formatDuration, inBedMinutes } from "../lib/sleep";
   import { formatClockTime, resolveTimeZone } from "../lib/datetime";
   import { stateVersion } from "../lib/store.svelte";
@@ -148,25 +148,62 @@
     return out;
   });
 
-  // Mood trend strip above the cards — daily means for the trailing fortnight,
-  // hidden while searching or when nothing was logged in the window.
-  const MOOD_DAYS = 14;
-  const moodTrend = $derived(dailyMoodSeries(sortedEntries, MOOD_DAYS));
-  const showMoodTrend = $derived(!searching && moodTrend.values.some((v) => v !== null));
-  const moodDayTitles = $derived.by(() => {
+  // Trend strip above the cards — daily means for the trailing fortnight, one
+  // metric at a time. Pointer scrub: moving across the chart picks the nearest
+  // day, marks it on the line, and swaps the readout from the average to that
+  // day's value. Hidden while searching or when nothing was logged in the window.
+  const TREND_DAYS = 14;
+  const trendAll = $derived(dailyMetricSeries(sortedEntries, TREND_DAYS));
+  let trendMetric = $state("Mood");
+  const trend = $derived(trendAll.find((s) => s.label === trendMetric) ?? trendAll[0]);
+  const showTrend = $derived(!searching && trend.values.some((v) => v !== null));
+  let trendHover = $state<number | null>(null);
+  const trendDayLabels = $derived.by(() => {
     stateVersion();
     const locale = getDateLocale();
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    return moodTrend.values.map((v, i) => {
+    return trend.values.map((_, i) => {
       const d = new Date(today);
-      d.setDate(d.getDate() - (MOOD_DAYS - 1 - i));
-      const day = d.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
-      return v === null ? `${day} — not logged` : `${day} · mood ${fmtScore(v)}`;
+      d.setDate(d.getDate() - (TREND_DAYS - 1 - i));
+      return d.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
     });
   });
+  const trendReadout = $derived.by(() => {
+    if (trendHover !== null) {
+      const v = trend.values[trendHover];
+      return `${trendDayLabels[trendHover]} · ${v === null ? "—" : fmtScore(v)}`;
+    }
+    return trend.avg === null ? "14 days" : `14 days · avg ${trend.avg.toFixed(1)}`;
+  });
+  function onTrendMove(e: PointerEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const frac = (e.clientX - r.left) / r.width;
+    trendHover = Math.min(TREND_DAYS - 1, Math.max(0, Math.round(frac * (TREND_DAYS - 1))));
+  }
 
   const showScrubber = $derived(!searching && markers.length >= 2 && filtered.length > 0);
+
+  // Scroll-spy for the scrubber: the active month is the one whose header was
+  // most recently scrolled past (headers land at 84px via scroll-margin-top).
+  let activeYm = $state("");
+  let ymRaf = 0;
+  function updateActiveYm() {
+    ymRaf = 0;
+    let current = "";
+    for (const mk of markers) {
+      const el = document.getElementById(`ym-${mk.ym}`);
+      if (el && el.getBoundingClientRect().top <= 90) current = mk.ym;
+    }
+    activeYm = current || (markers[0]?.ym ?? "");
+  }
+  function onWindowScroll() {
+    if (showScrubber && !ymRaf) ymRaf = requestAnimationFrame(updateActiveYm);
+  }
+  $effect(() => {
+    markers;
+    if (showScrubber) updateActiveYm();
+  });
   const iconCls = "h-4 w-4 shrink-0 text-ember";
   const badgeCls =
     "inline-flex items-center gap-1.5 rounded-lg border border-haze-soft bg-night-2 px-[9px] py-1 font-mono text-[0.82rem] text-muted";
@@ -224,6 +261,8 @@
   </button>
 {/snippet}
 
+<svelte:window onscroll={onWindowScroll} />
+
 <div>
   <div class="mb-3.5 font-mono text-[0.72rem] uppercase tracking-[0.18em] text-ember">{todayAlmanac}</div>
 
@@ -237,26 +276,31 @@
     />
   </div>
 
-  {#if showMoodTrend}
-    <div class="mb-5 rounded-sm border border-haze-soft bg-night-2 px-3.5 pb-2 pt-3 text-ember">
-      <div class="mb-1.5 flex items-baseline justify-between">
-        <span class="text-[0.72rem] uppercase tracking-[0.1em] text-muted">Mood · last 14 days</span>
-        <span class="font-mono text-[0.78rem] text-ember">{moodTrend.avg === null ? "" : `avg ${moodTrend.avg.toFixed(1)}`}</span>
-      </div>
-      <div class="relative" role="img" aria-label="Mood over the last 14 days, on a 0 to 10 scale">
-        <Sparkline values={moodTrend.values} />
-        <!-- Hover layer: one hit cell centered on each day's point, native title
-             tooltips like the stats heatmap. Clipped so edge cells don't paint
-             outside the sparkline box. -->
-        <div class="absolute inset-0 overflow-hidden" aria-hidden="true">
-          {#each moodDayTitles as title, i (i)}
-            <div
-              class="absolute bottom-0 top-0 rounded-sm hover:bg-ember/10"
-              style="left: {((i - 0.5) * 100) / (MOOD_DAYS - 1)}%; width: {100 / (MOOD_DAYS - 1)}%"
-              {title}
-            ></div>
+  {#if showTrend}
+    <div class="mb-5 rounded-sm border border-haze-soft bg-night-2 px-3.5 pb-2 pt-2.5 text-ember">
+      <div class="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div class="seg !bg-night" role="group" aria-label="Trend metric">
+          {#each trendAll as s (s.label)}
+            <button
+              type="button"
+              class="seg-item !px-2.5 aria-pressed:bg-ember-dim aria-pressed:font-semibold aria-pressed:text-ember-2"
+              aria-pressed={trendMetric === s.label}
+              onclick={() => (trendMetric = s.label)}
+            >
+              {s.label}
+            </button>
           {/each}
         </div>
+        <span class="font-mono text-[0.78rem] text-ember">{trendReadout}</span>
+      </div>
+      <div
+        class="cursor-crosshair"
+        role="img"
+        aria-label="{trend.label} over the last 14 days, on a 0 to 10 scale"
+        onpointermove={onTrendMove}
+        onpointerleave={() => (trendHover = null)}
+      >
+        <Sparkline values={trend.values} highlight={trendHover} />
       </div>
     </div>
   {/if}
@@ -310,10 +354,13 @@
           {#each g.months as mk (mk.ym)}
             <button
               type="button"
-              class="cursor-pointer border-none bg-transparent px-[3px] font-mono text-[0.6rem] leading-[1.15] text-faint hover:text-ivory"
+              class="cursor-pointer border-none bg-transparent px-[3px] font-mono text-[0.6rem] leading-[1.15] {activeYm === mk.ym
+                ? 'font-semibold text-ember'
+                : 'text-faint hover:text-ivory'}"
               data-ym={mk.ym}
               title={`${mk.month} ${mk.year}`}
               tabindex="-1"
+              aria-current={activeYm === mk.ym ? "true" : undefined}
               onclick={() => scrollToYm(mk.ym)}
             >
               {mk.month}

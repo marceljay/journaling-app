@@ -87,9 +87,7 @@ function bucketize(entries: Entry[], count: number, span: number): Entry[][] {
   return buckets;
 }
 
-export function metricSeries(entries: Entry[], period: Period): MetricSeries[] {
-  const { count, span } = PERIOD_BUCKETS[period];
-  const buckets = bucketize(entries, count, span);
+function seriesOf(buckets: Entry[][]): MetricSeries[] {
   return METRIC_DEFS.map(({ label, get }) => {
     const values = buckets.map((b) => (b.length ? mean(b.map(get)) : null));
     const present = values.filter((v): v is number => v !== null);
@@ -97,12 +95,15 @@ export function metricSeries(entries: Entry[], period: Period): MetricSeries[] {
   });
 }
 
-/** Daily mood means over the trailing `days` days (oldest → newest), for the
- *  home-page trend strip; null on days with nothing logged. */
-export function dailyMoodSeries(entries: Entry[], days: number): MetricSeries {
-  const values = bucketize(entries, days, 1).map((b) => (b.length ? mean(b.map((e) => e.metrics.mood)) : null));
-  const present = values.filter((v): v is number => v !== null);
-  return { label: "Mood", values, avg: mean(present) };
+export function metricSeries(entries: Entry[], period: Period): MetricSeries[] {
+  const { count, span } = PERIOD_BUCKETS[period];
+  return seriesOf(bucketize(entries, count, span));
+}
+
+/** Daily means for all four metrics over the trailing `days` days (oldest →
+ *  newest), for the home-page trend strip; null on days with nothing logged. */
+export function dailyMetricSeries(entries: Entry[], days: number): MetricSeries[] {
+  return seriesOf(bucketize(entries, days, 1));
 }
 
 export function periodCaption(period: Period): string {

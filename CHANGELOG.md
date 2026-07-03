@@ -5,9 +5,14 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
-- Mood trend on the home page: a sparkline of the last 14 days' mood sits above
-  the entry cards (daily means, gaps where nothing was logged, average shown),
-  with per-day tooltips. Hidden while searching or when the fortnight is empty.
+- Trend strip on the home page: a sparkline of the last 14 days sits above the
+  entry cards, switchable between Mood, Energy, Sleep and Health (daily means,
+  gaps where nothing was logged). Moving the pointer across it scrubs day by
+  day — a dot marks the day on the line and the readout shows its date and
+  value in place of the average. Hidden while searching or when the fortnight
+  is empty.
+- The timeline scrubber (right edge) now highlights the month you are currently
+  scrolled to, updating as you scroll.
 - Custom checklist questions per category. The yes/no questions were previously a
   single hardcoded Sleep list; now every category (Mood, Energy, Sleep, Health)
   has its own question set you edit under Settings → "Checklist questions"
