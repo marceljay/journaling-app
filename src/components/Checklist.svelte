@@ -44,12 +44,12 @@
 {/snippet}
 
 <div class="mt-2 flex flex-col gap-0.5">
-  {#each visible as item (item.label)}
+  {#each visible as item (item.id)}
     {@render row(item)}
   {/each}
   {#if rest.length > 0}
     {#if showMore}
-      {#each rest as item (item.label)}
+      {#each rest as item (item.id)}
         {@render row(item)}
       {/each}
     {/if}

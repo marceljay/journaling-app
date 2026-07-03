@@ -8,7 +8,19 @@ export interface MetricBlock {
 /** "unknown" means unanswered/ignore — excluded from any statistics. */
 export type TriState = "yes" | "no" | "unknown";
 
+/**
+ * A question definition: a stable `id` plus its display `label`. The id is the
+ * key answers are stored against, so renaming (changing `label`) never loses
+ * history. Ids are assigned once and never change.
+ */
+export interface Question {
+  id: string;
+  label: string;
+}
+
 export interface ChecklistItem {
+  /** The defining question's stable id (see Question). */
+  id: string;
   label: string;
   state: TriState;
 }
@@ -27,8 +39,8 @@ export const CATEGORIES = [
 
 export type CategoryId = (typeof CATEGORIES)[number]["id"];
 
-/** Question labels per category, the user-editable definitions. */
-export type CategoryQuestions = Record<CategoryId, string[]>;
+/** Question definitions per category, the user-editable source of truth. */
+export type CategoryQuestions = Record<CategoryId, Question[]>;
 
 /** Answered checklist per category, stored on each entry. */
 export type CategoryChecklists = Record<CategoryId, ChecklistItem[]>;
@@ -70,9 +82,41 @@ export const SLEEP_TAG_SUGGESTIONS: readonly string[] = [
   "insomnia",
 ];
 
+/** A short, human-readable slug for a question id (shown in Settings). */
+export function slugify(label: string): string {
+  return (
+    label
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40) || "question"
+  );
+}
+
+/** A slug-based id for `label`, uniquified against ids already in `taken`. */
+export function makeQuestionId(label: string, taken: Iterable<string> = []): string {
+  const seen = new Set(taken);
+  const base = slugify(label);
+  let id = base;
+  let n = 2;
+  while (seen.has(id)) id = `${base}-${n++}`;
+  return id;
+}
+
+/** Turn a plain list of labels into questions with stable, unique slug ids. */
+export function questionsFromLabels(labels: readonly string[]): Question[] {
+  const taken = new Set<string>();
+  return labels.map((label) => {
+    const id = makeQuestionId(label, taken);
+    taken.add(id);
+    return { id, label };
+  });
+}
+
 /** The built-in question sets, seeded into new vaults and offered as "restore defaults". */
-export const DEFAULT_QUESTIONS: Readonly<Partial<Record<CategoryId, readonly string[]>>> = {
-  sleep: DEFAULT_SLEEP_CHECKLIST,
+export const DEFAULT_QUESTIONS: Readonly<Partial<Record<CategoryId, readonly Question[]>>> = {
+  sleep: questionsFromLabels(DEFAULT_SLEEP_CHECKLIST),
 };
 
 /** A fresh, fully-populated set of question definitions for a new vault. */
@@ -80,7 +124,7 @@ export function defaultCategoryQuestions(): CategoryQuestions {
   return {
     mood: [],
     energy: [],
-    sleep: [...DEFAULT_SLEEP_CHECKLIST],
+    sleep: (DEFAULT_QUESTIONS.sleep ?? []).map((q) => ({ ...q })),
     health: [],
   };
 }
@@ -92,32 +136,45 @@ function emptyCategoryChecklists(): CategoryChecklists {
 
 /** Legacy per-item shapes an entry's checklist may have been stored with. */
 type StoredChecklistItem = {
+  /** Absent on pre-id data; matched by label instead (see reconcileChecklist). */
+  id?: string;
   label: string;
   state?: TriState;
   checked?: boolean;
 };
 
 /**
- * Project a stored checklist onto a CURRENT question set: keep answers by
- * label, drop questions no longer defined, add missing ones as "unknown", in
- * the question set's order. This is what keeps an entry's answers in sync with
- * the (now user-editable) question definitions rather than accumulating stale
- * questions.
+ * Project a stored checklist onto a CURRENT question set. Answers with a stable
+ * **id** are matched by id, so a renamed question keeps its history. Answers
+ * with no id (pre-id data and freshly-imported answers) fall back to a **label**
+ * match — a one-time bridge that binds them to a question and gives them an id.
+ * An id'd answer never leaks onto a different question by label. Rebuilds the
+ * list in the question set's order with each question's current label: keeps
+ * matched answers, adds new questions as "unknown", and drops answers whose
+ * question no longer exists.
+ *
+ * Note: because ids are deterministic slugs of the label (see makeQuestionId),
+ * deleting a question and re-adding it under the same label reproduces the same
+ * id, so such an answer is recovered too; only a genuine rename relies on the
+ * persisted id.
  */
 export function reconcileChecklist(
   existing: StoredChecklistItem[] | undefined,
-  questions: readonly string[],
+  questions: readonly Question[],
 ): ChecklistItem[] {
+  const byId = new Map<string, TriState>();
   const byLabel = new Map<string, TriState>();
   for (const it of existing ?? []) {
     const state: TriState =
       it.state ??
       (it.checked === true ? "yes" : it.checked === false ? "no" : "unknown");
-    byLabel.set(it.label, state);
+    if (it.id) byId.set(it.id, state);
+    else byLabel.set(it.label, state);
   }
-  return questions.map((label) => ({
+  return questions.map(({ id, label }) => ({
+    id,
     label,
-    state: byLabel.get(label) ?? "unknown",
+    state: byId.get(id) ?? byLabel.get(label) ?? "unknown",
   }));
 }
 

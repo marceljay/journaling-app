@@ -118,43 +118,54 @@ Each category (`Mood`, `Energy`, `Sleep`, `Health` — see `CATEGORIES` in
 and answers are stored separately:
 
 - **Definitions** live once at the vault level: `settings.checklists`
-  (`Record<CategoryId, string[]>` — labels only), edited under
-  Settings → "Checklist questions". Sleep is seeded from `DEFAULT_SLEEP_CHECKLIST`
-  (`DEFAULT_QUESTIONS`), which also backs the per-category "Restore defaults".
+  (`Record<CategoryId, Question[]>`, where `Question = { id, label }`), edited
+  under Settings → "Checklist questions". Sleep is seeded from
+  `DEFAULT_SLEEP_CHECKLIST` (`DEFAULT_QUESTIONS`), which also backs the
+  per-category "Restore defaults".
 - **Answers** are **snapshotted per entry**: `entry.checklists`
-  (`Record<CategoryId, ChecklistItem[]>`). Each entry stores only the answers.
+  (`Record<CategoryId, ChecklistItem[]>`, each item `{ id, label, state }`). Each
+  entry stores only the answers, keyed to the question `id`.
+
+**The question `id` is the stable key** (not the label), so display text and the
+analysable variable are decoupled. Ids are deterministic slugs of the label at
+creation time (`makeQuestionId`/`slugify`) and never change once assigned.
 
 To keep entries in sync with the current definitions, every entry is
 **reconciled on load**. `normalizeEntry(entry, questions)` (`src/models/types.ts`)
 calls `reconcileChecklist()` per category, rebuilding each list in the
-definition's order: it keeps answers by label, **adds** newly-defined questions
-as `unknown`, and **drops** questions no longer defined. `state.ts#ensureShape`
-runs this over every entry when the vault is decrypted, so the editor and stats
-only ever see current questions. (Normalization is in-memory; it's persisted the
-next time the vault is saved.)
+definition's order and stamping each question's *current* label: it matches
+answers by id, **adds** newly-defined questions as `unknown`, and **drops**
+answers whose question no longer exists. `state.ts#ensureShape` runs this over
+every entry when the vault is decrypted, so the editor and stats only ever see
+current questions. (Normalization is in-memory; it's persisted the next time the
+vault is saved.)
 
-**The label string is the stable key** — with consequences for editing:
+Editing consequences:
 
 - **Add** → the question appears on every entry as `unknown`; answer it going
   forward or retroactively. No data loss.
-- **Delete** → it vanishes from the editor and stats. The stored answer is pruned
-  lazily (on the next reconcile + save), so re-adding the *exact same label*
-  generally restores answers on entries not re-saved in the meantime — a soft
-  delete, not an archival guarantee.
-- **Rename** → treated as delete-old + add-new, so **the old answers are
-  orphaned** and the renamed question starts at `unknown`. This is the one
-  operation that loses history.
+- **Rename** → only the `label` changes; the `id` is kept, so **every past
+  answer is preserved** and simply re-displayed under the new text.
+- **Delete** → it vanishes from the editor and stats. Because ids are
+  deterministic slugs of the label, re-adding a question under the same label
+  reproduces the same id and recovers answers on entries not re-saved in the
+  meantime — a soft delete. (Re-adding under a *different* label is genuinely a
+  new question and starts at `unknown`.)
 
-The clean fix for rename is to give each question a **stable id** (store
-`{ id, label }` in `settings.checklists` and key `entry.checklists` answers by
-id), decoupling the analysable variable from its display text. That remains a
-deliberate future step; today's model keys by label, matching the original
-single-checklist behavior.
+Reconciliation matches by id; an answer with **no** id (pre-id data, or answers
+imported from another vault) falls back to a one-time **label** match that binds
+it to a question and stamps its id. An id'd answer never leaks onto a
+different question that happens to share its old label.
 
 ### Migration
 
-Entries created before per-category questions stored their answers on the sleep
-block (`metrics.sleep.checklist`). `normalizeEntry` moves any such legacy list
-into `entry.checklists.sleep` once, then drops the old field. Vaults with no
-`settings.checklists` are seeded with the built-in defaults (`ensureQuestions`
-in `state.ts`).
+Two prior vintages upgrade automatically in `state.ts` (`ensureShape` →
+`ensureQuestions` / `normalizeEntry`):
+
+- **Pre-feature** entries stored a single sleep checklist on the sleep block
+  (`metrics.sleep.checklist`, id-less). `normalizeEntry` moves it into
+  `entry.checklists.sleep` once (matched by label, then id-stamped) and drops the
+  old field; vaults with no `settings.checklists` are seeded with the defaults.
+- **Custom-questions v1** stored definitions as `string[]` (labels only).
+  `ensureQuestions` upgrades them to `{ id, label }` by assigning stable slug ids;
+  existing entry answers (id-less) bind to them by label on first reconcile.

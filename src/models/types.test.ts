@@ -2,11 +2,14 @@ import { describe, it, expect } from "vitest";
 import {
   DEFAULT_SLEEP_CHECKLIST,
   normalizeEntry,
+  questionsFromLabels,
   reconcileChecklist,
-  type ChecklistItem,
   type Entry,
+  type TriState,
 } from "./types";
 import { entryOn } from "../../test/factories";
+
+const SLEEP_QUESTIONS = questionsFromLabels(DEFAULT_SLEEP_CHECKLIST);
 
 describe("reconcileChecklist", () => {
   it("drops questions that are no longer in the set", () => {
@@ -15,28 +18,49 @@ describe("reconcileChecklist", () => {
         { label: "Read a book", state: "yes" },
         { label: "Ancient question", state: "no" },
       ],
-      DEFAULT_SLEEP_CHECKLIST,
+      SLEEP_QUESTIONS,
     );
     const labels = reconciled.map((c) => c.label);
     expect(labels).not.toContain("Ancient question");
     expect(labels).toEqual([...DEFAULT_SLEEP_CHECKLIST]);
   });
 
-  it("keeps existing answers by label", () => {
-    const reconciled = reconcileChecklist([{ label: "Read a book", state: "yes" }], DEFAULT_SLEEP_CHECKLIST);
+  it("keeps existing answers by label (pre-id / imported data)", () => {
+    const reconciled = reconcileChecklist([{ label: "Read a book", state: "yes" }], SLEEP_QUESTIONS);
     expect(reconciled.find((c) => c.label === "Read a book")!.state).toBe("yes");
   });
 
+  it("preserves an answer across a rename via the stable id", () => {
+    const [q] = questionsFromLabels(["Meditated"]);
+    const answered = [{ id: q.id, label: q.label, state: "yes" as TriState }];
+    // Same id, new label — a rename.
+    const reconciled = reconcileChecklist(answered, [{ id: q.id, label: "Meditated in the morning" }]);
+    expect(reconciled).toHaveLength(1);
+    expect(reconciled[0].label).toBe("Meditated in the morning");
+    expect(reconciled[0].state).toBe("yes");
+  });
+
+  it("prefers the id match over a colliding label", () => {
+    // Two questions, and a stored answer whose label matches the OTHER question.
+    const stored = [{ id: "keep", label: "Shared text", state: "yes" as TriState }];
+    const reconciled = reconcileChecklist(stored, [
+      { id: "other", label: "Shared text" },
+      { id: "keep", label: "Renamed since" },
+    ]);
+    expect(reconciled.find((c) => c.id === "keep")!.state).toBe("yes");
+    expect(reconciled.find((c) => c.id === "other")!.state).toBe("unknown");
+  });
+
   it("projects onto an arbitrary (non-sleep) question set", () => {
-    const questions = ["Went for a walk", "Took medication"];
+    const questions = questionsFromLabels(["Went for a walk", "Took medication"]);
     const reconciled = reconcileChecklist([{ label: "Took medication", state: "yes" }], questions);
-    expect(reconciled.map((c) => c.label)).toEqual(questions);
+    expect(reconciled.map((c) => c.label)).toEqual(["Went for a walk", "Took medication"]);
     expect(reconciled.find((c) => c.label === "Took medication")!.state).toBe("yes");
     expect(reconciled.find((c) => c.label === "Went for a walk")!.state).toBe("unknown");
   });
 
   it("adds missing questions as unknown", () => {
-    const reconciled = reconcileChecklist([], DEFAULT_SLEEP_CHECKLIST);
+    const reconciled = reconcileChecklist([], SLEEP_QUESTIONS);
     expect(reconciled).toHaveLength(DEFAULT_SLEEP_CHECKLIST.length);
     expect(reconciled.every((c) => c.state === "unknown")).toBe(true);
   });
@@ -47,7 +71,7 @@ describe("reconcileChecklist", () => {
         { label: "Drank Alcohol", checked: true },
         { label: "Read a book", checked: false },
       ],
-      DEFAULT_SLEEP_CHECKLIST,
+      SLEEP_QUESTIONS,
     );
     expect(reconciled.find((c) => c.label === "Drank Alcohol")!.state).toBe("yes");
     expect(reconciled.find((c) => c.label === "Read a book")!.state).toBe("no");
@@ -58,7 +82,7 @@ describe("normalizeEntry", () => {
   it("leaves an entry with only current questions and preserves answers", () => {
     const entry = entryOn("2026-01-01", (e) => {
       e.checklists.sleep.find((c) => c.label === "Read a book")!.state = "yes";
-      e.checklists.sleep.push({ label: "Stale question", state: "no" });
+      e.checklists.sleep.push({ id: "stale-question", label: "Stale question", state: "no" });
     });
 
     normalizeEntry(entry);
@@ -70,9 +94,9 @@ describe("normalizeEntry", () => {
 
   it("migrates a legacy metrics.sleep.checklist into checklists.sleep", () => {
     const entry = entryOn("2026-01-01");
-    // Simulate a pre-generalization record: answers on the old sleep block, no
-    // top-level checklists map at all.
-    (entry.metrics.sleep as { checklist?: ChecklistItem[] }).checklist = [
+    // Simulate a pre-generalization record: answers on the old sleep block (no
+    // ids, matched by label), and no top-level checklists map at all.
+    (entry.metrics.sleep as { checklist?: { label: string; state: TriState }[] }).checklist = [
       { label: "Read a book", state: "yes" },
     ];
     delete (entry as { checklists?: unknown }).checklists;

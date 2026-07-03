@@ -47,7 +47,7 @@ describe("entry / checklist matchers", () => {
     expect(clean).toHaveNoStaleSleepQuestions();
 
     const stale = entryOn("2026-01-01", (e) => {
-      e.checklists.sleep.push({ label: "Ancient question", state: "no" });
+      e.checklists.sleep.push({ id: "ancient-question", label: "Ancient question", state: "no" });
     });
     expect(stale).not.toHaveNoStaleSleepQuestions();
   });

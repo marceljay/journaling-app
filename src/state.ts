@@ -13,11 +13,13 @@ import {
   CATEGORIES,
   defaultCategoryQuestions,
   emptyVault,
+  makeQuestionId,
   normalizeEntry,
   type CategoryId,
   type CategoryQuestions,
   type Entry,
   type Envelope,
+  type Question,
   type Vault,
 } from "./models/types";
 import { syncToFolder } from "./sync/fsaccess";
@@ -59,14 +61,32 @@ function ensureShape(v: Vault): Vault {
   return v;
 }
 
-/** Backfill a per-category question map: seed the built-in Sleep set on first upgrade. */
-function ensureQuestions(existing: Partial<CategoryQuestions> | undefined): CategoryQuestions {
-  // A vault that predates custom questions has no `checklists` at all -> seed the
-  // built-in defaults (with the 12 Sleep questions). Once present, respect it as-is.
+/** Stored question shapes a vault may carry: plain labels (v1) or {id,label}. */
+type StoredQuestion = string | Partial<Question>;
+
+/**
+ * Backfill and upgrade a per-category question map. Handles three vintages:
+ *  - no `checklists` at all (pre-feature) -> seed the built-in defaults;
+ *  - `string[]` labels (custom-questions v1) -> assign stable slug ids;
+ *  - `{id,label}[]` (current) -> respect as-is, filling any missing id.
+ */
+function ensureQuestions(
+  existing: Partial<Record<CategoryId, StoredQuestion[]>> | undefined,
+): CategoryQuestions {
   if (!existing) return defaultCategoryQuestions();
   const out = defaultCategoryQuestions();
   for (const { id } of CATEGORIES) {
-    if (Array.isArray(existing[id])) out[id] = existing[id] as string[];
+    const stored = existing[id];
+    if (!Array.isArray(stored)) continue;
+    const taken = new Set<string>();
+    out[id] = stored
+      .map((q) => (typeof q === "string" ? { label: q } : q))
+      .filter((q): q is Partial<Question> => !!q && typeof q.label === "string")
+      .map(({ id: qid, label }) => {
+        const finalId = qid && !taken.has(qid) ? qid : makeQuestionId(label!, taken);
+        taken.add(finalId);
+        return { id: finalId, label: label! };
+      });
   }
   return out;
 }
@@ -221,17 +241,18 @@ export function getChecklists(): CategoryQuestions {
   return vault?.settings.checklists ?? defaultCategoryQuestions();
 }
 
-export function getCategoryQuestions(id: CategoryId): string[] {
-  return [...(vault?.settings.checklists[id] ?? [])];
+export function getCategoryQuestions(id: CategoryId): Question[] {
+  return (vault?.settings.checklists[id] ?? []).map((q) => ({ ...q }));
 }
 
 /**
- * Replace one category's question set. Entry answers reconcile lazily on next
- * load (see normalizeEntry) and live drafts re-read via getChecklists(), so we
- * only persist the definitions here — no bulk entry rewrite.
+ * Replace one category's question set. Answers are keyed by question id, so
+ * editing a label here preserves history; adding/removing questions reconciles
+ * lazily on next load (see normalizeEntry) and live drafts re-read via
+ * getChecklists(). Only the definitions are persisted — no bulk entry rewrite.
  */
-export async function setCategoryQuestions(id: CategoryId, labels: string[]): Promise<void> {
-  getVault().settings.checklists[id] = labels;
+export async function setCategoryQuestions(id: CategoryId, questions: Question[]): Promise<void> {
+  getVault().settings.checklists[id] = questions;
   await flush();
   emit();
 }

@@ -1,13 +1,15 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { CATEGORIES, DEFAULT_QUESTIONS, type CategoryId } from "../models/types";
+  import { CATEGORIES, DEFAULT_QUESTIONS, makeQuestionId, type CategoryId, type Question } from "../models/types";
   import { getCategoryQuestions, setCategoryQuestions } from "../state";
 
   /**
-   * Edit one category's yes/no question set. Seeded once from the store (the
-   * parent remounts this via {#key category} on category switch), and persisted
-   * on every structural change and on input blur — matching the immediate-flush
-   * pattern of the other Settings controls without a save on each keystroke.
+   * Edit one category's yes/no question set. Each question keeps a stable id, so
+   * renaming a label preserves its answer history; only add/delete change which
+   * questions exist. Seeded once from the store (the parent remounts this via
+   * {#key category} on switch), and persisted on every structural change and on
+   * input blur — matching the immediate-flush pattern of the other Settings
+   * controls without a save on each keystroke.
    */
   interface Props {
     category: CategoryId;
@@ -20,26 +22,26 @@
 
   // Seed once from the store; the parent remounts this via {#key category} on
   // switch, so capturing the initial category here is intentional.
-  let items = $state<string[]>(untrack(() => getCategoryQuestions(category)));
+  let items = $state<Question[]>(untrack(() => getCategoryQuestions(category)));
   let draftNew = $state("");
 
   function commit() {
     void setCategoryQuestions(
       category,
-      items.map((s) => s.trim()).filter((s) => s !== ""),
+      items.map((q) => ({ id: q.id, label: q.label.trim() })).filter((q) => q.label !== ""),
     );
   }
 
   function add() {
     const label = draftNew.trim();
     if (!label) return;
-    items.push(label);
+    items.push({ id: makeQuestionId(label, items.map((q) => q.id)), label });
     draftNew = "";
     commit();
   }
 
   function onRenameBlur(i: number) {
-    if (items[i].trim() === "") items.splice(i, 1);
+    if (items[i].label.trim() === "") items.splice(i, 1);
     commit();
   }
 
@@ -57,7 +59,7 @@
 
   function restoreDefaults() {
     if (!defaults) return;
-    items = [...defaults];
+    items = defaults.map((q) => ({ ...q }));
     commit();
   }
 </script>
@@ -68,15 +70,20 @@
   {/if}
 
   <div class="flex flex-col gap-1.5">
-    {#each items as _item, i (i)}
+    {#each items as item, i (item.id)}
       <div class="flex items-center gap-1.5">
-        <input
-          class="!mt-0 min-w-0 flex-1 text-[0.9rem]"
-          type="text"
-          aria-label="Question {i + 1}"
-          bind:value={items[i]}
-          onblur={() => onRenameBlur(i)}
-        />
+        <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <input
+            class="!mt-0 min-w-0 text-[0.9rem]"
+            type="text"
+            aria-label="Question {i + 1}"
+            bind:value={items[i].label}
+            onblur={() => onRenameBlur(i)}
+          />
+          <span class="pl-1 font-mono text-[0.68rem] text-faint" title="Stable question id — answers are keyed to this"
+            >id: {item.id}</span
+          >
+        </span>
         <button
           type="button"
           class="link !px-2 !py-2 disabled:opacity-30"

@@ -78,15 +78,16 @@ export function computeCorrelations(
   entries: Entry[],
   { minN = 15, minAbsR = 0.2 }: CorrelationOptions = {},
 ): CorrelationResult {
-  // Every (category, question) pair that appears in any entry's checklists.
-  // Keyed by category so identical question text in two categories is looked up
-  // against the right category's answers; the row still displays the bare label.
-  const questions = new Map<string, { category: CategoryId; label: string }>();
+  // Every (category, question) pair that appears in any entry's checklists,
+  // keyed by category + stable question id so a rename doesn't split a
+  // question's history and identical labels in two categories stay distinct.
+  // The row displays the question's current label.
+  const questions = new Map<string, { category: CategoryId; qid: string; label: string }>();
   for (const e of entries) {
     for (const { id } of CATEGORIES) {
       for (const item of e.checklists?.[id] ?? []) {
-        const key = `${id} ${item.label}`;
-        if (!questions.has(key)) questions.set(key, { category: id, label: item.label });
+        const key = `${id}:${item.id}`;
+        if (!questions.has(key)) questions.set(key, { category: id, qid: item.id, label: item.label });
       }
     }
   }
@@ -94,12 +95,12 @@ export function computeCorrelations(
   const results: Correlation[] = [];
   let maxPairs = 0;
 
-  for (const { category, label } of questions.values()) {
+  for (const { category, qid, label } of questions.values()) {
     for (const metric of METRICS) {
       const xs: number[] = [];
       const ys: number[] = [];
       for (const e of entries) {
-        const item = e.checklists?.[category]?.find((c) => c.label === label);
+        const item = e.checklists?.[category]?.find((c) => c.id === qid);
         if (!item || item.state === "unknown") continue;
         xs.push(item.state === "yes" ? 1 : 0);
         ys.push(metric.get(e));

@@ -11,14 +11,13 @@ All notable changes to this project are documented here.
   (add/rename/reorder/delete, plus "Restore defaults" for Sleep). Questions
   appear under their category in the editor, and their answers feed the Stats
   "Checklist answers" summary and habit correlations across all categories.
-  Existing Sleep answers migrate automatically (kept by question label); Sleep is
-  still seeded with the original 12 questions. Answers are matched to questions by
-  label and reconciled on load: **adding** a question shows it as unanswered on
-  past entries (answer it retroactively), **deleting** one hides it (a soft
-  delete — re-adding the same label restores answers on entries not re-saved
-  since), and **renaming** is delete-old + add-new, so it starts fresh and does
-  not carry the old answers over. (Stable per-question ids, which would let
-  renames preserve history, are noted as a future step in ARCHITECTURE.md.)
+  Each question has a **stable id** (shown in Settings) that answers are keyed
+  to, so **renaming** a question keeps all of its past answers — you can rephrase
+  freely without losing data or creating duplicates. **Adding** a question shows
+  it as unanswered on past entries (answer it retroactively); **deleting** one
+  hides it, and because ids are derived from the label, re-adding the same
+  wording recovers prior answers (a soft delete). Existing Sleep answers migrate
+  automatically and Sleep is still seeded with the original 12 questions.
 - Password-setting prompts (Change password, Enable encryption) now require the
   password to be typed twice and won't submit unless both entries match, so a
   mistyped password can't silently lock you out. All password fields also gained
