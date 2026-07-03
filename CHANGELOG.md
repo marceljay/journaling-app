@@ -10,6 +10,13 @@ All notable changes to this project are documented here.
   mistyped password can't silently lock you out. All password fields also gained
   a show/hide (eye) toggle to reveal what you typed.
 
+### Changed
+- Sleep's "Lights off" and "Got up" times now use the same segmented Bits UI
+  time field as the entry's "When" picker, instead of the browser's native
+  `<input type="time">` — so every time entry looks and behaves the same. An
+  unset sleep time still stays blank (shows placeholder dashes) rather than
+  defaulting to 00:00.
+
 ### Fixed
 - Date/time picker: the calendar trigger and the prev/next month buttons showed
   no icon and looked like chunky filled blocks. They're `<button>`s that

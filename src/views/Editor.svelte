@@ -6,6 +6,7 @@
   import Checklist from "../components/Checklist.svelte";
   import MetricBlock from "../components/MetricBlock.svelte";
   import DateTimeInput from "../components/DateTimeInput.svelte";
+  import TimeInput from "../components/TimeInput.svelte";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
   import { renderMarkdown } from "../ui/markdown";
   import { deleteEntry, getDateLocale, getTimezone, isAutosave, isUse24Hour, knownTags, upsertEntry } from "../state";
@@ -143,12 +144,10 @@
   <MetricBlock title="Sleep" block={draft.metrics.sleep} tagSuggestions={SLEEP_TAG_SUGGESTIONS} {known}>
     <div class="flex gap-4 max-[420px]:flex-col max-[420px]:gap-0">
       <div class="min-w-0 flex-1">
-        <label class="field-label" for="{uid}-lightsoff">Lights off</label>
-        <input id="{uid}-lightsoff" type="time" bind:value={draft.metrics.sleep.lightsOff} />
+        <TimeInput label="Lights off" bind:time={draft.metrics.sleep.lightsOff} {use24Hour} locale={dateLocale} />
       </div>
       <div class="min-w-0 flex-1">
-        <label class="field-label" for="{uid}-gotup">Got up</label>
-        <input id="{uid}-gotup" type="time" bind:value={draft.metrics.sleep.gotUp} />
+        <TimeInput label="Got up" bind:time={draft.metrics.sleep.gotUp} {use24Hour} locale={dateLocale} />
       </div>
     </div>
     <span class="mt-2 block min-h-[1.1em] font-mono text-[0.82rem] text-ember">
