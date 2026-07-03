@@ -191,7 +191,7 @@
     <h3>Checklist questions</h3>
     <p class="muted">
       Your own yes/no questions for each category. They appear under that category when you write an entry; answers
-      feed the stats and habit correlations.
+      feed the stats and habit correlations. Renaming a question keeps its answer history.
     </p>
     <div class="seg" role="group" aria-label="Question category">
       {#each CATEGORIES as cat (cat.id)}
