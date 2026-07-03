@@ -4,7 +4,7 @@
   import MoonIcon from "../components/icons/MoonIcon.svelte";
   import HeartIcon from "../components/icons/HeartIcon.svelte";
   import BedIcon from "../components/icons/BedIcon.svelte";
-  import { getTimezone, getVault, isUse24Hour } from "../state";
+  import { getDateLocale, getTimezone, getVault, isUse24Hour } from "../state";
   import { searchEntries } from "../search/search";
   import { formatDuration, inBedMinutes } from "../lib/sleep";
   import { formatClockTime, resolveTimeZone } from "../lib/datetime";
@@ -25,16 +25,16 @@
   type Row = { kind: "header"; ym: string; yearStart: boolean } | { kind: "entry"; entry: Entry };
 
   const ymOf = (e: Entry): string => e.date.slice(0, 7);
-  const monthAbbr = (ym: string) => new Date(`${ym}-01T00:00`).toLocaleDateString(undefined, { month: "short" });
+  const monthAbbr = (ym: string) => new Date(`${ym}-01T00:00`).toLocaleDateString(getDateLocale(), { month: "short" });
   const monthYearLabel = (ym: string) =>
-    new Date(`${ym}-01T00:00`).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    new Date(`${ym}-01T00:00`).toLocaleDateString(getDateLocale(), { month: "long", year: "numeric" });
 
   function parseDay(date: string): Date {
     return new Date(`${date}T00:00`);
   }
   function cardDate(e: Entry): string {
     stateVersion();
-    const day = parseDay(e.date).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+    const day = parseDay(e.date).toLocaleDateString(getDateLocale(), { weekday: "short", day: "numeric", month: "short" });
     return e.time ? `${day} · ${formatClockTime(e.time, isUse24Hour())}` : day;
   }
   function fmtScore(n: number): string {
@@ -43,7 +43,7 @@
   const todayAlmanac = $derived.by(() => {
     stateVersion();
     return new Date()
-      .toLocaleDateString(undefined, {
+      .toLocaleDateString(getDateLocale(), {
         weekday: "long",
         day: "numeric",
         month: "long",

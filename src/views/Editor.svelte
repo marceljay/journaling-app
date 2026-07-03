@@ -8,7 +8,7 @@
   import DateTimeInput from "../components/DateTimeInput.svelte";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
   import { renderMarkdown } from "../ui/markdown";
-  import { deleteEntry, getTimezone, isAutosave, isUse24Hour, knownTags, upsertEntry } from "../state";
+  import { deleteEntry, getDateLocale, getTimezone, isAutosave, isUse24Hour, knownTags, upsertEntry } from "../state";
   import { inBedMinutes, formatDuration } from "../lib/sleep";
   import { nowParts } from "../lib/datetime";
   import { newEntry, normalizeEntry, SLEEP_TAG_SUGGESTIONS, type Entry } from "../models/types";
@@ -35,6 +35,7 @@
   const known = knownTags();
   const autosave = isAutosave();
   const use24Hour = isUse24Hour();
+  const dateLocale = getDateLocale();
 
   let mode = $state<"write" | "split" | "preview">("write");
   const sleepDuration = $derived(inBedMinutes(draft.metrics.sleep.lightsOff, draft.metrics.sleep.gotUp));
@@ -97,7 +98,7 @@
 
     <div class="flex gap-4 max-[420px]:flex-col max-[420px]:gap-0">
       <div class="min-w-0 flex-1">
-        <DateTimeInput label="When" bind:date={draft.date} bind:time={draft.time} {use24Hour} />
+        <DateTimeInput label="When" bind:date={draft.date} bind:time={draft.time} {use24Hour} locale={dateLocale} />
       </div>
       <div class="min-w-0 flex-1">
         <label class="field-label" for="{uid}-location">Location</label>

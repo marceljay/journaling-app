@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     changePassword,
+    getDateLocale,
     getMasterKey,
     getTimezone,
     importVault,
@@ -8,6 +9,7 @@
     isEncrypted,
     isUse24Hour,
     setAutosave,
+    setDateLocale,
     setEncryption,
     setTimezone,
     setUse24Hour,
@@ -18,7 +20,7 @@
   import { bindFolder, isFolderBound, isFolderSyncSupported, unbindFolder } from "../sync/fsaccess";
   import { clearSessionPin, hasSessionPin, setSessionPin } from "../crypto/pin";
   import { stateVersion } from "../lib/store.svelte";
-  import { timezoneOptions, zoneNowLabel } from "../lib/datetime";
+  import { DATE_LOCALE_EUROPEAN, DATE_LOCALE_US, timezoneOptions, zoneNowLabel } from "../lib/datetime";
   import PromptDialog from "../components/PromptDialog.svelte";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
 
@@ -37,6 +39,10 @@
   const timezone = $derived.by(() => {
     stateVersion();
     return getTimezone();
+  });
+  const dateEuropean = $derived.by(() => {
+    stateVersion();
+    return getDateLocale() !== DATE_LOCALE_US;
   });
   const tzOptions = timezoneOptions();
 
@@ -154,6 +160,10 @@
     await setTimezone((e.currentTarget as HTMLSelectElement).value);
     flash("Timezone updated.");
   }
+  async function toggleDateFormat() {
+    await setDateLocale(dateEuropean ? DATE_LOCALE_US : DATE_LOCALE_EUROPEAN);
+    flash(dateEuropean ? "Switched to US dates (MM/DD/YYYY)." : "Switched to European dates (DD/MM/YYYY).");
+  }
   async function eraseAll() {
     await wipeAll();
     location.reload();
@@ -180,6 +190,12 @@
     </p>
     <button class="secondary" onclick={toggleUse24Hour}>
       {use24Hour ? "Switch to 12-hour time" : "Switch to 24-hour time"}
+    </button>
+    <p class="muted mt-3.5">
+      {dateEuropean ? "Dates use the European order (DD/MM/YYYY)." : "Dates use the US order (MM/DD/YYYY)."}
+    </p>
+    <button class="secondary" onclick={toggleDateFormat}>
+      {dateEuropean ? "Switch to US dates (MM/DD/YYYY)" : "Switch to European dates (DD/MM/YYYY)"}
     </button>
     <label class="field-label" for="timezone-select">Timezone</label>
     <div class="row mt-1.5">

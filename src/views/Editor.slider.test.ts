@@ -17,6 +17,7 @@ vi.mock("../state", () => ({
   isAutosave: () => true,
   isUse24Hour: () => false,
   getTimezone: () => "UTC",
+  getDateLocale: () => "en-GB",
   knownTags: () => [],
   upsertEntry,
   deleteEntry: vi.fn(),

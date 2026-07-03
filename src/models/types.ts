@@ -112,6 +112,8 @@ export interface VaultSettings {
   use24Hour: boolean;
   /** IANA timezone name (e.g. "Europe/Berlin"), or "auto" to follow the device's current timezone. */
   timezone: string;
+  /** BCP-47 locale for date display/entry order. "en-GB" => DD/MM/YYYY (European, default), "en-US" => MM/DD/YYYY. */
+  dateLocale: string;
 }
 
 export interface Vault {
@@ -147,7 +149,7 @@ export interface Envelope {
 export function emptyVault(): Vault {
   return {
     schemaVersion: 1,
-    settings: { encryptionEnabled: true, autosave: true, use24Hour: true, timezone: "auto" },
+    settings: { encryptionEnabled: true, autosave: true, use24Hour: true, timezone: "auto", dateLocale: "en-GB" },
     entries: [],
     tags: [],
   };

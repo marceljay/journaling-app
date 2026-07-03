@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Tabs } from "bits-ui";
   import Sparkline from "../components/Sparkline.svelte";
-  import { getVault } from "../state";
+  import { getDateLocale, getVault } from "../state";
   import {
     computeStats,
     loggingHeatmap,
@@ -32,7 +32,7 @@
   const correlations = $derived(computeCorrelations(entries));
 
   function prettyDate(date: string): string {
-    return new Date(`${date}T00:00`).toLocaleDateString(undefined, {
+    return new Date(`${date}T00:00`).toLocaleDateString(getDateLocale(), {
       day: "numeric",
       month: "short",
       year: "numeric",

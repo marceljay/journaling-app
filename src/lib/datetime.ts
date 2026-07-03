@@ -2,6 +2,15 @@ import { now, getLocalTimeZone } from "@internationalized/date";
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
+/** Date-order presets. European day/month/year is the default. */
+export const DATE_LOCALE_EUROPEAN = "en-GB"; // DD/MM/YYYY
+export const DATE_LOCALE_US = "en-US"; // MM/DD/YYYY
+
+/** Format a stored "YYYY-MM-DD" date for display in the given BCP-47 locale. */
+export function formatDate(isoDate: string, locale: string, options: Intl.DateTimeFormatOptions): string {
+  return new Date(`${isoDate}T00:00`).toLocaleDateString(locale, options);
+}
+
 /** "auto" follows the device's current timezone; anything else is an IANA name. */
 export function resolveTimeZone(timezone: string): string {
   return timezone === "auto" ? getLocalTimeZone() : timezone;

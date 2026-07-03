@@ -41,6 +41,7 @@ function ensureShape(v: Vault): Vault {
   if (typeof v.settings.autosave !== "boolean") v.settings.autosave = true;
   if (typeof v.settings.use24Hour !== "boolean") v.settings.use24Hour = true;
   if (typeof v.settings.timezone !== "string") v.settings.timezone = "auto";
+  if (typeof v.settings.dateLocale !== "string") v.settings.dateLocale = "en-GB";
   if (Array.isArray(v.entries)) v.entries.forEach(normalizeEntry);
   return v;
 }
@@ -176,6 +177,16 @@ export function getTimezone(): string {
 
 export async function setTimezone(tz: string): Promise<void> {
   getVault().settings.timezone = tz;
+  await flush();
+  emit();
+}
+
+export function getDateLocale(): string {
+  return vault?.settings.dateLocale ?? "en-GB";
+}
+
+export async function setDateLocale(locale: string): Promise<void> {
+  getVault().settings.dateLocale = locale;
   await flush();
   emit();
 }

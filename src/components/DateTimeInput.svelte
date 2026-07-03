@@ -16,8 +16,9 @@
     date: string; // "YYYY-MM-DD"
     time: string; // "HH:MM"
     use24Hour?: boolean;
+    locale?: string; // BCP-47; drives day/month/year segment order
   }
-  let { label, date = $bindable(), time = $bindable(), use24Hour = true }: Props = $props();
+  let { label, date = $bindable(), time = $bindable(), use24Hour = true, locale = "en-GB" }: Props = $props();
 
   function timeFromString(t: string): Time {
     const [h, m] = (t || "00:00").split(":").map(Number);
@@ -43,7 +44,7 @@
   const selectCls = "rounded-sm border border-haze-soft bg-night px-1.5 py-1 text-sm text-ivory";
 </script>
 
-<DatePicker.Root value={dateValue} onValueChange={onDateChange} weekStartsOn={1}>
+<DatePicker.Root value={dateValue} onValueChange={onDateChange} weekStartsOn={1} {locale}>
   <DatePicker.Label class="field-label">{label}</DatePicker.Label>
   <div
     class="flex items-center gap-1 rounded-sm border border-haze bg-night-2 px-[13px] py-[11px] focus-within:border-ember-line focus-within:shadow-[0_0_0_3px_var(--color-ember-dim)]"
@@ -67,6 +68,7 @@
       onValueChange={onTimeChange}
       hourCycle={use24Hour ? 24 : 12}
       granularity="minute"
+      {locale}
     >
       <TimeField.Input>
         {#snippet children({ segments })}
