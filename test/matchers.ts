@@ -8,7 +8,7 @@ interface Result {
 }
 
 function sleepLabels(entry: Entry): string[] {
-  return (entry?.metrics?.sleep?.checklist ?? []).map((c) => c.label);
+  return (entry?.checklists?.sleep ?? []).map((c) => c.label);
 }
 
 expect.extend({
@@ -82,7 +82,7 @@ expect.extend({
   },
 
   toAnswerQuestion(received: Entry, label: string, state: TriState): Result {
-    const item = received?.metrics?.sleep?.checklist?.find((c) => c.label === label);
+    const item = received?.checklists?.sleep?.find((c) => c.label === label);
     const pass = !!item && item.state === state;
     return {
       pass,

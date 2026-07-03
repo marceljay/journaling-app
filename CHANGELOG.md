@@ -5,6 +5,14 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- Custom checklist questions per category. The yes/no questions were previously a
+  single hardcoded Sleep list; now every category (Mood, Energy, Sleep, Health)
+  has its own question set you edit under Settings → "Checklist questions"
+  (add/rename/reorder/delete, plus "Restore defaults" for Sleep). Questions
+  appear under their category in the editor, and their answers feed the Stats
+  "Checklist answers" summary and habit correlations across all categories.
+  Existing Sleep answers migrate automatically (kept by question label); Sleep is
+  still seeded with the original 12 questions.
 - Password-setting prompts (Change password, Enable encryption) now require the
   password to be typed twice and won't submit unless both entries match, so a
   mistyped password can't silently lock you out. All password fields also gained

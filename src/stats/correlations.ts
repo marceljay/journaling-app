@@ -1,12 +1,13 @@
-import type { Entry } from "../models/types";
+import { CATEGORIES, type CategoryId, type Entry } from "../models/types";
 
 /**
- * Correlations between sleep checklist questions (binary yes/no) and the daily
- * metric sliders (continuous 0–10). Because a question's answer is tri-state,
- * we correlate only over entries that answered yes/no and treat "unknown" as
- * genuinely missing — which is what makes this analysable (see ARCHITECTURE.md,
- * "Tags vs. structured questions"). The 0/1-vs-continuous Pearson correlation
- * here is exactly the point-biserial coefficient.
+ * Correlations between checklist questions (binary yes/no, across every
+ * category) and the daily metric sliders (continuous 0–10). Because a
+ * question's answer is tri-state, we correlate only over entries that answered
+ * yes/no and treat "unknown" as genuinely missing — which is what makes this
+ * analysable (see ARCHITECTURE.md, "Tags vs. structured questions"). The
+ * 0/1-vs-continuous Pearson correlation here is exactly the point-biserial
+ * coefficient.
  */
 
 export interface Correlation {
@@ -77,21 +78,28 @@ export function computeCorrelations(
   entries: Entry[],
   { minN = 15, minAbsR = 0.2 }: CorrelationOptions = {},
 ): CorrelationResult {
-  // Every question label that appears in any entry's checklist.
-  const questions = new Set<string>();
+  // Every (category, question) pair that appears in any entry's checklists.
+  // Keyed by category so identical question text in two categories is looked up
+  // against the right category's answers; the row still displays the bare label.
+  const questions = new Map<string, { category: CategoryId; label: string }>();
   for (const e of entries) {
-    for (const item of e.metrics.sleep.checklist ?? []) questions.add(item.label);
+    for (const { id } of CATEGORIES) {
+      for (const item of e.checklists?.[id] ?? []) {
+        const key = `${id} ${item.label}`;
+        if (!questions.has(key)) questions.set(key, { category: id, label: item.label });
+      }
+    }
   }
 
   const results: Correlation[] = [];
   let maxPairs = 0;
 
-  for (const question of questions) {
+  for (const { category, label } of questions.values()) {
     for (const metric of METRICS) {
       const xs: number[] = [];
       const ys: number[] = [];
       for (const e of entries) {
-        const item = e.metrics.sleep.checklist?.find((c) => c.label === question);
+        const item = e.checklists?.[category]?.find((c) => c.label === label);
         if (!item || item.state === "unknown") continue;
         xs.push(item.state === "yes" ? 1 : 0);
         ys.push(metric.get(e));
@@ -100,7 +108,7 @@ export function computeCorrelations(
       if (xs.length < minN) continue;
       const r = pearson(xs, ys);
       if (r === null || Math.abs(r) < minAbsR) continue;
-      results.push({ question, metric: metric.label, r, n: xs.length });
+      results.push({ question: label, metric: metric.label, r, n: xs.length });
     }
   }
 

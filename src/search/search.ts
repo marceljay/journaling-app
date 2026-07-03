@@ -1,6 +1,9 @@
-import type { Entry } from "../models/types";
+import { CATEGORIES, type Entry } from "../models/types";
 
 function haystack(e: Entry): string {
+  const answeredYes = CATEGORIES.flatMap(({ id }) =>
+    (e.checklists?.[id] ?? []).filter((c) => c.state === "yes").map((c) => c.label),
+  );
   return [
     e.date,
     e.body,
@@ -9,10 +12,7 @@ function haystack(e: Entry): string {
     e.metrics.sleep.note,
     e.metrics.sleep.dreams ?? "",
     e.metrics.sleep.tags.join(" "),
-    (e.metrics.sleep.checklist ?? [])
-      .filter((c) => c.state === "yes")
-      .map((c) => c.label)
-      .join(" "),
+    answeredYes.join(" "),
     e.metrics.health.note,
     e.metrics.health.tags.join(" "),
   ]

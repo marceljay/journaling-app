@@ -8,7 +8,7 @@ function nights(n: number, question: string, state: TriState, sleep: number): En
   return Array.from({ length: n }, () =>
     entryOn("2026-01-01", (e) => {
       e.metrics.sleep.score = sleep;
-      e.metrics.sleep.checklist.find((c) => c.label === question)!.state = state;
+      e.checklists.sleep.find((c) => c.label === question)!.state = state;
     }),
   );
 }

@@ -21,8 +21,10 @@
   import { clearSessionPin, hasSessionPin, setSessionPin } from "../crypto/pin";
   import { stateVersion } from "../lib/store.svelte";
   import { DATE_LOCALE_EUROPEAN, DATE_LOCALE_US, timezoneOptions, zoneNowLabel } from "../lib/datetime";
+  import { CATEGORIES, type CategoryId } from "../models/types";
   import PromptDialog from "../components/PromptDialog.svelte";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
+  import ChecklistEditor from "../components/ChecklistEditor.svelte";
 
   const encrypted = $derived.by(() => {
     stateVersion();
@@ -60,6 +62,8 @@
     stateVersion();
     return hasSessionPin();
   });
+
+  let questionCategory = $state<CategoryId>("sleep");
 
   let status = $state("");
   let statusOk = $state(true);
@@ -181,6 +185,29 @@
     <button class="secondary" onclick={toggleAutosave}>
       {autosave ? "Switch to manual save" : "Switch to autosave"}
     </button>
+  </section>
+
+  <section class="settings-section">
+    <h3>Checklist questions</h3>
+    <p class="muted">
+      Your own yes/no questions for each category. They appear under that category when you write an entry; answers
+      feed the stats and habit correlations.
+    </p>
+    <div class="seg" role="group" aria-label="Question category">
+      {#each CATEGORIES as cat (cat.id)}
+        <button
+          type="button"
+          class="seg-item aria-pressed:bg-ember-dim aria-pressed:font-semibold aria-pressed:text-ember-2"
+          aria-pressed={questionCategory === cat.id}
+          onclick={() => (questionCategory = cat.id)}
+        >
+          {cat.label}
+        </button>
+      {/each}
+    </div>
+    {#key questionCategory}
+      <ChecklistEditor category={questionCategory} />
+    {/key}
   </section>
 
   <section class="settings-section">

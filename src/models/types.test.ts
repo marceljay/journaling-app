@@ -2,37 +2,53 @@ import { describe, it, expect } from "vitest";
 import {
   DEFAULT_SLEEP_CHECKLIST,
   normalizeEntry,
-  reconcileSleepChecklist,
+  reconcileChecklist,
+  type ChecklistItem,
+  type Entry,
 } from "./types";
 import { entryOn } from "../../test/factories";
 
-describe("reconcileSleepChecklist", () => {
-  it("drops questions that are no longer in the defaults", () => {
-    const reconciled = reconcileSleepChecklist([
-      { label: "Read a book", state: "yes" },
-      { label: "Ancient question", state: "no" },
-    ]);
+describe("reconcileChecklist", () => {
+  it("drops questions that are no longer in the set", () => {
+    const reconciled = reconcileChecklist(
+      [
+        { label: "Read a book", state: "yes" },
+        { label: "Ancient question", state: "no" },
+      ],
+      DEFAULT_SLEEP_CHECKLIST,
+    );
     const labels = reconciled.map((c) => c.label);
     expect(labels).not.toContain("Ancient question");
     expect(labels).toEqual([...DEFAULT_SLEEP_CHECKLIST]);
   });
 
   it("keeps existing answers by label", () => {
-    const reconciled = reconcileSleepChecklist([{ label: "Read a book", state: "yes" }]);
+    const reconciled = reconcileChecklist([{ label: "Read a book", state: "yes" }], DEFAULT_SLEEP_CHECKLIST);
     expect(reconciled.find((c) => c.label === "Read a book")!.state).toBe("yes");
   });
 
-  it("adds missing default questions as unknown", () => {
-    const reconciled = reconcileSleepChecklist([]);
+  it("projects onto an arbitrary (non-sleep) question set", () => {
+    const questions = ["Went for a walk", "Took medication"];
+    const reconciled = reconcileChecklist([{ label: "Took medication", state: "yes" }], questions);
+    expect(reconciled.map((c) => c.label)).toEqual(questions);
+    expect(reconciled.find((c) => c.label === "Took medication")!.state).toBe("yes");
+    expect(reconciled.find((c) => c.label === "Went for a walk")!.state).toBe("unknown");
+  });
+
+  it("adds missing questions as unknown", () => {
+    const reconciled = reconcileChecklist([], DEFAULT_SLEEP_CHECKLIST);
     expect(reconciled).toHaveLength(DEFAULT_SLEEP_CHECKLIST.length);
     expect(reconciled.every((c) => c.state === "unknown")).toBe(true);
   });
 
   it("converts the legacy boolean `checked` field to tri-state", () => {
-    const reconciled = reconcileSleepChecklist([
-      { label: "Drank Alcohol", checked: true },
-      { label: "Read a book", checked: false },
-    ]);
+    const reconciled = reconcileChecklist(
+      [
+        { label: "Drank Alcohol", checked: true },
+        { label: "Read a book", checked: false },
+      ],
+      DEFAULT_SLEEP_CHECKLIST,
+    );
     expect(reconciled.find((c) => c.label === "Drank Alcohol")!.state).toBe("yes");
     expect(reconciled.find((c) => c.label === "Read a book")!.state).toBe("no");
   });
@@ -41,8 +57,8 @@ describe("reconcileSleepChecklist", () => {
 describe("normalizeEntry", () => {
   it("leaves an entry with only current questions and preserves answers", () => {
     const entry = entryOn("2026-01-01", (e) => {
-      e.metrics.sleep.checklist.find((c) => c.label === "Read a book")!.state = "yes";
-      e.metrics.sleep.checklist.push({ label: "Stale question", state: "no" });
+      e.checklists.sleep.find((c) => c.label === "Read a book")!.state = "yes";
+      e.checklists.sleep.push({ label: "Stale question", state: "no" });
     });
 
     normalizeEntry(entry);
@@ -50,6 +66,21 @@ describe("normalizeEntry", () => {
     expect(entry).toHaveNoStaleSleepQuestions();
     expect(entry).toAnswerQuestion("Read a book", "yes");
     expect(entry).not.toAskSleepQuestion("Stale question");
+  });
+
+  it("migrates a legacy metrics.sleep.checklist into checklists.sleep", () => {
+    const entry = entryOn("2026-01-01");
+    // Simulate a pre-generalization record: answers on the old sleep block, no
+    // top-level checklists map at all.
+    (entry.metrics.sleep as { checklist?: ChecklistItem[] }).checklist = [
+      { label: "Read a book", state: "yes" },
+    ];
+    delete (entry as { checklists?: unknown }).checklists;
+
+    normalizeEntry(entry as Entry);
+
+    expect(entry).toAnswerQuestion("Read a book", "yes");
+    expect((entry.metrics.sleep as { checklist?: unknown }).checklist).toBeUndefined();
   });
 
   it("backfills fields added in later versions", () => {

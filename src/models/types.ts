@@ -13,9 +13,28 @@ export interface ChecklistItem {
   state: TriState;
 }
 
-/** Sleep adds yes/no questions about last night on top of the base metric. */
+/**
+ * The fixed metric categories. Each can carry its own user-defined set of
+ * yes/no questions (see VaultSettings.checklists). The four categories
+ * themselves are not user-editable; only their question sets are.
+ */
+export const CATEGORIES = [
+  { id: "mood", label: "Mood" },
+  { id: "energy", label: "Energy" },
+  { id: "sleep", label: "Sleep" },
+  { id: "health", label: "Health" },
+] as const;
+
+export type CategoryId = (typeof CATEGORIES)[number]["id"];
+
+/** Question labels per category, the user-editable definitions. */
+export type CategoryQuestions = Record<CategoryId, string[]>;
+
+/** Answered checklist per category, stored on each entry. */
+export type CategoryChecklists = Record<CategoryId, ChecklistItem[]>;
+
+/** Sleep adds time-of-day fields and a dream note on top of the base metric. */
 export interface SleepBlock extends MetricBlock {
-  checklist: ChecklistItem[];
   /** HH:MM the light went off. */
   lightsOff: string;
   /** HH:MM of getting up. */
@@ -51,8 +70,24 @@ export const SLEEP_TAG_SUGGESTIONS: readonly string[] = [
   "insomnia",
 ];
 
-export function defaultSleepChecklist(): ChecklistItem[] {
-  return DEFAULT_SLEEP_CHECKLIST.map((label) => ({ label, state: "unknown" }));
+/** The built-in question sets, seeded into new vaults and offered as "restore defaults". */
+export const DEFAULT_QUESTIONS: Readonly<Partial<Record<CategoryId, readonly string[]>>> = {
+  sleep: DEFAULT_SLEEP_CHECKLIST,
+};
+
+/** A fresh, fully-populated set of question definitions for a new vault. */
+export function defaultCategoryQuestions(): CategoryQuestions {
+  return {
+    mood: [],
+    energy: [],
+    sleep: [...DEFAULT_SLEEP_CHECKLIST],
+    health: [],
+  };
+}
+
+/** Empty answers for every category, used to seed a brand-new entry. */
+function emptyCategoryChecklists(): CategoryChecklists {
+  return { mood: [], energy: [], sleep: [], health: [] };
 }
 
 /** Legacy per-item shapes an entry's checklist may have been stored with. */
@@ -63,13 +98,15 @@ type StoredChecklistItem = {
 };
 
 /**
- * Project a stored checklist onto the CURRENT default question set: keep
- * answers by label, drop questions no longer in the defaults, add missing ones
- * as "unknown", in default order. This is what keeps entries in sync with
- * DEFAULT_SLEEP_CHECKLIST rather than accumulating stale questions.
+ * Project a stored checklist onto a CURRENT question set: keep answers by
+ * label, drop questions no longer defined, add missing ones as "unknown", in
+ * the question set's order. This is what keeps an entry's answers in sync with
+ * the (now user-editable) question definitions rather than accumulating stale
+ * questions.
  */
-export function reconcileSleepChecklist(
+export function reconcileChecklist(
   existing: StoredChecklistItem[] | undefined,
+  questions: readonly string[],
 ): ChecklistItem[] {
   const byLabel = new Map<string, TriState>();
   for (const it of existing ?? []) {
@@ -78,7 +115,7 @@ export function reconcileSleepChecklist(
       (it.checked === true ? "yes" : it.checked === false ? "no" : "unknown");
     byLabel.set(it.label, state);
   }
-  return DEFAULT_SLEEP_CHECKLIST.map((label) => ({
+  return questions.map((label) => ({
     label,
     state: byLabel.get(label) ?? "unknown",
   }));
@@ -102,6 +139,8 @@ export interface Entry {
     sleep: SleepBlock;
     health: MetricBlock;
   };
+  /** Answers to the per-category yes/no questions, keyed by category. */
+  checklists: CategoryChecklists;
 }
 
 export interface VaultSettings {
@@ -114,6 +153,8 @@ export interface VaultSettings {
   timezone: string;
   /** BCP-47 locale for date display/entry order. "en-GB" => DD/MM/YYYY (European, default), "en-US" => MM/DD/YYYY. */
   dateLocale: string;
+  /** User-defined yes/no questions per category. Labels only; answers live on entries. */
+  checklists: CategoryQuestions;
 }
 
 export interface Vault {
@@ -149,7 +190,14 @@ export interface Envelope {
 export function emptyVault(): Vault {
   return {
     schemaVersion: 1,
-    settings: { encryptionEnabled: true, autosave: true, use24Hour: true, timezone: "auto", dateLocale: "en-GB" },
+    settings: {
+      encryptionEnabled: true,
+      autosave: true,
+      use24Hour: true,
+      timezone: "auto",
+      dateLocale: "en-GB",
+      checklists: defaultCategoryQuestions(),
+    },
     entries: [],
     tags: [],
   };
@@ -159,8 +207,16 @@ function localTime(d: Date): string {
   return d.toTimeString().slice(0, 5); // HH:MM
 }
 
-export function newEntry(date: string, time: string = localTime(new Date())): Entry {
+export function newEntry(
+  date: string,
+  time: string = localTime(new Date()),
+  questions: CategoryQuestions = defaultCategoryQuestions(),
+): Entry {
   const now = new Date().toISOString();
+  const checklists = emptyCategoryChecklists();
+  for (const { id } of CATEGORIES) {
+    checklists[id] = reconcileChecklist([], questions[id] ?? []);
+  }
   return {
     id: crypto.randomUUID(),
     date,
@@ -177,23 +233,29 @@ export function newEntry(date: string, time: string = localTime(new Date())): En
         score: 5,
         tags: [],
         note: "",
-        checklist: defaultSleepChecklist(),
         lightsOff: "",
         gotUp: "",
         dreams: "",
       },
       health: { score: 5, tags: [], note: "" },
     },
+    checklists,
   };
 }
 
 /**
  * Bring an entry loaded from storage up to the current schema: backfill fields
- * added in later versions and reconcile its sleep checklist to the current
- * question set. Mutates and returns the entry. Idempotent, so it's safe to run
- * on every load.
+ * added in later versions and reconcile each category's checklist answers to
+ * the current question set. Mutates and returns the entry. Idempotent, so it's
+ * safe to run on every load.
+ *
+ * `questions` is the vault's current per-category question definitions; answers
+ * are projected onto it so renamed/removed/added questions stay in sync.
  */
-export function normalizeEntry(e: Entry): Entry {
+export function normalizeEntry(
+  e: Entry,
+  questions: CategoryQuestions = defaultCategoryQuestions(),
+): Entry {
   if (!e.time) e.time = "00:00";
   if (!e.location) e.location = { name: "" };
   // location tags were dropped from the schema; strip any left in stored data.
@@ -204,6 +266,20 @@ export function normalizeEntry(e: Entry): Entry {
   if (sleep.lightsOff === undefined) sleep.lightsOff = "";
   if (sleep.gotUp === undefined) sleep.gotUp = "";
   if (sleep.dreams === undefined) sleep.dreams = "";
-  sleep.checklist = reconcileSleepChecklist(sleep.checklist);
+
+  // Migrate the legacy single Sleep checklist (metrics.sleep.checklist) into the
+  // generic per-category store, then drop it. Existing answers win over any that
+  // may already sit in the new location.
+  const stored: Partial<CategoryChecklists> = e.checklists ?? {};
+  if (sleep.checklist && (stored.sleep === undefined || stored.sleep.length === 0)) {
+    stored.sleep = sleep.checklist as ChecklistItem[];
+  }
+  delete sleep.checklist;
+
+  const checklists = emptyCategoryChecklists();
+  for (const { id } of CATEGORIES) {
+    checklists[id] = reconcileChecklist(stored[id], questions[id] ?? []);
+  }
+  e.checklists = checklists;
   return e;
 }

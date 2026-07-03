@@ -35,7 +35,7 @@ describe("entry / checklist matchers", () => {
 
   it("toAnswerQuestion checks the recorded answer", () => {
     const entry = entryOn("2026-01-01", (e) => {
-      const q = e.metrics.sleep.checklist.find((c) => c.label === "Read a book")!;
+      const q = e.checklists.sleep.find((c) => c.label === "Read a book")!;
       q.state = "yes";
     });
     expect(entry).toAnswerQuestion("Read a book", "yes");
@@ -47,7 +47,7 @@ describe("entry / checklist matchers", () => {
     expect(clean).toHaveNoStaleSleepQuestions();
 
     const stale = entryOn("2026-01-01", (e) => {
-      e.metrics.sleep.checklist.push({ label: "Ancient question", state: "no" });
+      e.checklists.sleep.push({ label: "Ancient question", state: "no" });
     });
     expect(stale).not.toHaveNoStaleSleepQuestions();
   });
@@ -65,11 +65,11 @@ describe("numeric / correlation matchers", () => {
     for (let i = 0; i < 15; i++) {
       entries.push(entryOn("2026-01-01", (e) => {
         e.metrics.sleep.score = 8;
-        e.metrics.sleep.checklist.find((c) => c.label === "Read a book")!.state = "yes";
+        e.checklists.sleep.find((c) => c.label === "Read a book")!.state = "yes";
       }));
       entries.push(entryOn("2026-01-01", (e) => {
         e.metrics.sleep.score = 3;
-        e.metrics.sleep.checklist.find((c) => c.label === "Read a book")!.state = "no";
+        e.checklists.sleep.find((c) => c.label === "Read a book")!.state = "no";
       }));
     }
     const { results } = computeCorrelations(entries);

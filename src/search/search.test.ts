@@ -22,7 +22,7 @@ describe("searchEntries", () => {
     const byPlace = entryOn("2026-01-02", (e) => { e.location = { name: "Lisbon" }; });
     const byDream = entryOn("2026-01-03", (e) => { e.metrics.sleep.dreams = "flying over rooftops"; });
     const byHabit = entryOn("2026-01-04", (e) => {
-      e.metrics.sleep.checklist.find((c) => c.label === "Read a book")!.state = "yes";
+      e.checklists.sleep.find((c) => c.label === "Read a book")!.state = "yes";
     });
     const all = [byTag, byPlace, byDream, byHabit];
 

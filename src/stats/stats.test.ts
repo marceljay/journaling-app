@@ -21,7 +21,7 @@ describe("computeStats", () => {
 
   it("excludes don't-know answers from habit rates", () => {
     const yes = entryOn(daysAgo(0), (e) => {
-      e.metrics.sleep.checklist.find((c) => c.label === "Read a book")!.state = "yes";
+      e.checklists.sleep.find((c) => c.label === "Read a book")!.state = "yes";
     });
     const unknown = entryOn(daysAgo(1)); // "Read a book" stays unknown
     const stats = computeStats([yes, unknown]);

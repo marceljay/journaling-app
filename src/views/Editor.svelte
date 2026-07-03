@@ -9,7 +9,7 @@
   import TimeInput from "../components/TimeInput.svelte";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
   import { renderMarkdown } from "../ui/markdown";
-  import { deleteEntry, getDateLocale, getTimezone, isAutosave, isUse24Hour, knownTags, upsertEntry } from "../state";
+  import { deleteEntry, getChecklists, getDateLocale, getTimezone, isAutosave, isUse24Hour, knownTags, upsertEntry } from "../state";
   import { inBedMinutes, formatDuration } from "../lib/sleep";
   import { nowParts } from "../lib/datetime";
   import { newEntry, normalizeEntry, SLEEP_TAG_SUGGESTIONS, type Entry } from "../models/types";
@@ -28,9 +28,10 @@
   // reactively reset the draft if `existing` were ever to change identity.
   const draft: Entry = $state(
     untrack(() => {
-      if (existing) return normalizeEntry(structuredClone(existing));
+      const questions = getChecklists();
+      if (existing) return normalizeEntry(structuredClone(existing), questions);
       const { date, time } = nowParts(getTimezone());
-      return newEntry(date, time);
+      return newEntry(date, time, questions);
     }),
   );
   const known = knownTags();
@@ -94,6 +95,14 @@
         <Slider label="Mood" bind:value={draft.metrics.mood} />
         <Slider label="Energy" bind:value={draft.metrics.energy} />
       </div>
+      {#if draft.checklists.mood.length > 0}
+        <div class="field-label">Mood questions</div>
+        <Checklist items={draft.checklists.mood} collapseAfter={3} />
+      {/if}
+      {#if draft.checklists.energy.length > 0}
+        <div class="field-label">Energy questions</div>
+        <Checklist items={draft.checklists.energy} collapseAfter={3} />
+      {/if}
     </div>
 
     <div class="flex gap-4 max-[420px]:flex-col max-[420px]:gap-0">
@@ -152,14 +161,21 @@
     <span class="mt-2 block min-h-[1.1em] font-mono text-[0.82rem] text-ember">
       {sleepDuration === null ? "" : `≈ ${formatDuration(sleepDuration)} in bed`}
     </span>
-    <div class="field-label">Last night</div>
-    <Checklist items={draft.metrics.sleep.checklist} collapseAfter={3} />
+    {#if draft.checklists.sleep.length > 0}
+      <div class="field-label">Last night</div>
+      <Checklist items={draft.checklists.sleep} collapseAfter={3} />
+    {/if}
     <label class="field-label" for="{uid}-dreams">Dreams</label>
     <textarea id="{uid}-dreams" rows="2" placeholder="Anything you remember dreaming…" bind:value={draft.metrics.sleep.dreams}
     ></textarea>
   </MetricBlock>
 
-  <MetricBlock title="Health" block={draft.metrics.health} tagPlaceholder="e.g. headache, workout" {known} />
+  <MetricBlock title="Health" block={draft.metrics.health} tagPlaceholder="e.g. headache, workout" {known}>
+    {#if draft.checklists.health.length > 0}
+      <div class="field-label">Questions</div>
+      <Checklist items={draft.checklists.health} collapseAfter={3} />
+    {/if}
+  </MetricBlock>
 
   {#if existing}
     <button type="button" class="danger" onclick={() => (showDeleteConfirm = true)}>Delete entry</button>

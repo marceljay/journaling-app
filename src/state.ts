@@ -9,7 +9,17 @@ import {
 } from "./crypto/envelope";
 import { base64ToBytes } from "./crypto/base64";
 import { clearSessionPin } from "./crypto/pin";
-import { emptyVault, normalizeEntry, type Entry, type Envelope, type Vault } from "./models/types";
+import {
+  CATEGORIES,
+  defaultCategoryQuestions,
+  emptyVault,
+  normalizeEntry,
+  type CategoryId,
+  type CategoryQuestions,
+  type Entry,
+  type Envelope,
+  type Vault,
+} from "./models/types";
 import { syncToFolder } from "./sync/fsaccess";
 
 type Listener = () => void;
@@ -42,8 +52,23 @@ function ensureShape(v: Vault): Vault {
   if (typeof v.settings.use24Hour !== "boolean") v.settings.use24Hour = true;
   if (typeof v.settings.timezone !== "string") v.settings.timezone = "auto";
   if (typeof v.settings.dateLocale !== "string") v.settings.dateLocale = "en-GB";
-  if (Array.isArray(v.entries)) v.entries.forEach(normalizeEntry);
+  v.settings.checklists = ensureQuestions(v.settings.checklists);
+  if (Array.isArray(v.entries)) {
+    v.entries.forEach((e) => normalizeEntry(e, v.settings.checklists));
+  }
   return v;
+}
+
+/** Backfill a per-category question map: seed the built-in Sleep set on first upgrade. */
+function ensureQuestions(existing: Partial<CategoryQuestions> | undefined): CategoryQuestions {
+  // A vault that predates custom questions has no `checklists` at all -> seed the
+  // built-in defaults (with the 12 Sleep questions). Once present, respect it as-is.
+  if (!existing) return defaultCategoryQuestions();
+  const out = defaultCategoryQuestions();
+  for (const { id } of CATEGORIES) {
+    if (Array.isArray(existing[id])) out[id] = existing[id] as string[];
+  }
+  return out;
 }
 
 /** Inspect persisted state without unlocking. */
@@ -187,6 +212,26 @@ export function getDateLocale(): string {
 
 export async function setDateLocale(locale: string): Promise<void> {
   getVault().settings.dateLocale = locale;
+  await flush();
+  emit();
+}
+
+/** The user's per-category yes/no question definitions (labels only). */
+export function getChecklists(): CategoryQuestions {
+  return vault?.settings.checklists ?? defaultCategoryQuestions();
+}
+
+export function getCategoryQuestions(id: CategoryId): string[] {
+  return [...(vault?.settings.checklists[id] ?? [])];
+}
+
+/**
+ * Replace one category's question set. Entry answers reconcile lazily on next
+ * load (see normalizeEntry) and live drafts re-read via getChecklists(), so we
+ * only persist the definitions here — no bulk entry rewrite.
+ */
+export async function setCategoryQuestions(id: CategoryId, labels: string[]): Promise<void> {
+  getVault().settings.checklists[id] = labels;
   await flush();
   emit();
 }

@@ -18,6 +18,7 @@ vi.mock("../state", () => ({
   isUse24Hour: () => false,
   getTimezone: () => "UTC",
   getDateLocale: () => "en-GB",
+  getChecklists: () => ({ mood: [], energy: [], sleep: [], health: [] }),
   knownTags: () => [],
   upsertEntry,
   deleteEntry: vi.fn(),

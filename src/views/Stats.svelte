@@ -109,13 +109,13 @@
     </section>
 
     <section class="settings-section">
-      <h3>Last-night habits</h3>
+      <h3>Checklist answers</h3>
       {#if stats.checklist.length === 0}
         <p class="muted">Nothing answered yet.</p>
       {:else}
-        {#each stats.checklist as c (c.label)}
+        {#each stats.checklist as c (c.category + c.label)}
           {@render bar(
-            c.label,
+            `${c.label} · ${c.categoryLabel}`,
             c.pct === null ? "—" : `${Math.round(c.pct * 100)}% · ${c.yes}/${c.yes + c.no}`,
             c.pct,
           )}
