@@ -242,13 +242,10 @@
      (Bits UI tabs) or `aria-pressed` (toggle buttons), since a view switch and
      a Yes/No answer want different emphasis. */
   .seg {
-    @apply inline-flex overflow-hidden rounded-lg bg-night-2;
+    @apply inline-flex gap-1 rounded-lg bg-night-2 p-1;
   }
   .seg-item {
-    /* no radius/gap: each segment fills its slot edge-to-edge so hover and the
-       active fill cover the whole area, clipped to the track's rounded corners
-       by the parent's overflow-hidden -- no visible inset "button in a box". */
-    @apply border-none bg-transparent px-4 py-1.5 text-[0.8rem] font-normal text-muted;
+    @apply rounded-md border-none bg-transparent px-3.5 py-1 text-[0.8rem] font-normal text-muted;
 
     &:hover {
       @apply bg-dusk-2 text-ivory;
