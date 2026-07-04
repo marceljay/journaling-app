@@ -2,7 +2,8 @@
   /**
    * Minimal SVG sparkline. Scales horizontally to its container (viewBox width
    * 100, non-uniform) but keeps strokes crisp and dots round via
-   * non-scaling-stroke, so gaps in the data read clearly. Color = currentColor.
+   * non-scaling-stroke. Unlogged days are bridged with a dashed, greyed
+   * interpolation line so gaps still read as gaps. Color = currentColor.
    */
   interface Segment {
     kind: "dot" | "line";
@@ -50,6 +51,20 @@
     flush();
     return out;
   });
+
+  /** Dashed connectors across unlogged days: one line per gap between logged neighbors. */
+  const gaps = $derived.by(() => {
+    const out: { x1: number; y1: number; x2: number; y2: number }[] = [];
+    let prev: { i: number; v: number } | null = null;
+    values.forEach((v, i) => {
+      if (v == null) return;
+      if (prev && i - prev.i > 1) {
+        out.push({ x1: xOf(prev.i), y1: yOf(prev.v), x2: xOf(i), y2: yOf(v) });
+      }
+      prev = { i, v };
+    });
+    return out;
+  });
 </script>
 
 <svg
@@ -67,6 +82,19 @@
     stroke-width="1"
     vector-effect="non-scaling-stroke"
   />
+  {#each gaps as g, i (i)}
+    <line
+      x1={g.x1}
+      y1={g.y1}
+      x2={g.x2}
+      y2={g.y2}
+      class="stroke-faint"
+      stroke-width="1.5"
+      stroke-dasharray="2 3"
+      stroke-linecap="round"
+      vector-effect="non-scaling-stroke"
+    />
+  {/each}
   {#each segments as seg, i (i)}
     {#if seg.kind === "dot"}
       <line

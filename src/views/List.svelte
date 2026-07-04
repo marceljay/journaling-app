@@ -149,9 +149,10 @@
   });
 
   // Trend strip above the cards — daily means for the trailing fortnight, one
-  // metric at a time. Pointer scrub: moving across the chart picks the nearest
-  // day, marks it on the line, and swaps the readout from the average to that
-  // day's value. Hidden while searching or when nothing was logged in the window.
+  // metric at a time. Pointer scrub: moving across the chart snaps to the
+  // nearest logged day (empty dates are skipped), marks it on the line, and
+  // swaps the readout from the average to that day's value. Hidden while
+  // searching or when nothing was logged in the window.
   const TREND_DAYS = 14;
   const trendAll = $derived(dailyMetricSeries(sortedEntries, TREND_DAYS));
   let trendMetric = $state("Mood");
@@ -179,7 +180,13 @@
   function onTrendMove(e: PointerEvent) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const frac = (e.clientX - r.left) / r.width;
-    trendHover = Math.min(TREND_DAYS - 1, Math.max(0, Math.round(frac * (TREND_DAYS - 1))));
+    const raw = Math.min(TREND_DAYS - 1, Math.max(0, Math.round(frac * (TREND_DAYS - 1))));
+    let nearest: number | null = null;
+    for (let i = 0; i < trend.values.length; i++) {
+      if (trend.values[i] === null) continue;
+      if (nearest === null || Math.abs(i - raw) < Math.abs(nearest - raw)) nearest = i;
+    }
+    trendHover = nearest;
   }
 
   const showScrubber = $derived(!searching && markers.length >= 2 && filtered.length > 0);
