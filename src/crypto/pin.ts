@@ -5,9 +5,14 @@ import { base64ToBytes, bytesToBase64 } from "./base64";
  *
  * The master key is wrapped with a PIN-derived key and stored ONLY in
  * sessionStorage — never IndexedDB/localStorage. sessionStorage dies with the
- * tab/PWA session, so a true cold start always falls back to the password. The
- * PIN is low-entropy; it is acceptable here only because the wrapped blob is
- * ephemeral and an attacker with live session memory already holds everything.
+ * tab/PWA session, so a true cold start always falls back to the password.
+ *
+ * Known weakness (documented in SECURITY.md): reading sessionStorage is a
+ * lower bar than reading page memory — e.g. any extension content script on
+ * this origin can do it. The attempt counter below is client-side only, so an
+ * exfiltrated wrap containing a short numeric PIN falls to offline brute force
+ * despite the PBKDF2 work factor. The PIN is a convenience trade-off for
+ * low-risk environments, not a second password.
  */
 
 const SESSION_KEY = "journal.pinWrap.v1";

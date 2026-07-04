@@ -16,6 +16,7 @@ data lives encrypted in your browser and, optionally, in a single portable
   password via PBKDF2-HMAC-SHA256 (600k iterations). Full password required on
   cold start; an optional session PIN allows quick re-unlock without ever
   storing the key durably. Idle/visibility soft-lock re-locks the vault.
+  What this does and doesn't protect against: [SECURITY.md](./SECURITY.md).
 - **Structured daily entries** — Markdown body (Write / Split / Preview
   toggle), tags, date/time, location, and mood/energy sliders (0–10, decimals
   allowed).

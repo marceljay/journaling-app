@@ -55,6 +55,10 @@ PIN wraps the master key in `sessionStorage` only (never durable), so a real
 relaunch always demands the password. Encryption can be disabled (plaintext
 envelope). See `src/crypto/*`.
 
+This protects data **at rest** only — what that does and doesn't cover
+(notably: nothing inside the live tab, including browser extensions) is spelled
+out in [SECURITY.md](./SECURITY.md).
+
 ## Analytics: tags vs. structured questions
 
 The app captures two kinds of categorical signal, and they are **not
