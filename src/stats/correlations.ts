@@ -27,7 +27,7 @@ export interface CorrelationResult {
   insufficient: boolean;
 }
 
-const METRICS: { label: string; get: (e: Entry) => number }[] = [
+const METRICS: { label: string; get: (e: Entry) => number | null }[] = [
   { label: "Mood", get: (e) => e.metrics.mood },
   { label: "Energy", get: (e) => e.metrics.energy },
   { label: "Sleep", get: (e) => e.metrics.sleep.score },
@@ -102,8 +102,10 @@ export function computeCorrelations(
       for (const e of entries) {
         const item = e.checklists?.[category]?.find((c) => c.id === qid);
         if (!item || item.state === "unknown") continue;
+        const y = metric.get(e);
+        if (y === null) continue; // unrated — no pair for this entry
         xs.push(item.state === "yes" ? 1 : 0);
-        ys.push(metric.get(e));
+        ys.push(y);
       }
       maxPairs = Math.max(maxPairs, xs.length);
       if (xs.length < minN) continue;

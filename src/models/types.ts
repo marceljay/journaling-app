@@ -1,6 +1,6 @@
 export interface MetricBlock {
-  /** 0–10 score, decimals allowed. */
-  score: number;
+  /** 0–10 score, decimals allowed; null = not rated (slider never touched). */
+  score: number | null;
   tags: string[];
   note: string;
 }
@@ -191,8 +191,9 @@ export interface Entry {
   tags: string[];
   location: LocationBlock;
   metrics: {
-    mood: number;
-    energy: number;
+    /** 0–10, or null = not rated (see MetricBlock.score). */
+    mood: number | null;
+    energy: number | null;
     sleep: SleepBlock;
     health: MetricBlock;
   };
@@ -284,17 +285,18 @@ export function newEntry(
     tags: [],
     location: { name: "" },
     metrics: {
-      mood: 5,
-      energy: 5,
+      // null = not rated; a score is only recorded once the user touches a slider.
+      mood: null,
+      energy: null,
       sleep: {
-        score: 5,
+        score: null,
         tags: [],
         note: "",
         lightsOff: "",
         gotUp: "",
         dreams: "",
       },
-      health: { score: 5, tags: [], note: "" },
+      health: { score: null, tags: [], note: "" },
     },
     checklists,
   };
@@ -315,6 +317,11 @@ export function normalizeEntry(
 ): Entry {
   if (!e.time) e.time = "00:00";
   if (!e.location) e.location = { name: "" };
+  // Scores may be absent on malformed/legacy data; absent means "not rated".
+  if (e.metrics.mood === undefined) e.metrics.mood = null;
+  if (e.metrics.energy === undefined) e.metrics.energy = null;
+  if (e.metrics.sleep.score === undefined) e.metrics.sleep.score = null;
+  if (e.metrics.health.score === undefined) e.metrics.health.score = null;
   // location tags were dropped from the schema; strip any left in stored data.
   delete (e.location as { tags?: string[] }).tags;
   const sleep = e.metrics.sleep as SleepBlock & {

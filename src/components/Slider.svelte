@@ -5,10 +5,14 @@
    * drag anywhere across the track to set it, or type an exact value (e.g. 7.5)
    * in the readout. Pointer-driven (not a native <input type=range>) so it
    * behaves consistently on touch and isn't affected by the global input reset.
+   *
+   * `value` may be null = not rated: the track shows a gentle shimmer and a
+   * "tap to rate" hint until the user first touches it, and clearing the
+   * numeric readout returns the slider to that state.
    */
   interface Props {
     label: string;
-    value: number;
+    value: number | null;
     class?: string;
   }
   let { label, value = $bindable(), class: className = "mb-3.5 block" }: Props = $props();
@@ -56,21 +60,23 @@
   }
 
   function onKey(e: KeyboardEvent) {
-    let next = value;
+    // First key press on an unrated slider starts from the midpoint.
+    const cur = value ?? 5;
+    let next = cur;
     switch (e.key) {
       case "ArrowRight":
       case "ArrowUp":
-        next = value + STEP;
+        next = cur + STEP;
         break;
       case "ArrowLeft":
       case "ArrowDown":
-        next = value - STEP;
+        next = cur - STEP;
         break;
       case "PageUp":
-        next = value + 1;
+        next = cur + 1;
         break;
       case "PageDown":
-        next = value - 1;
+        next = cur - 1;
         break;
       case "Home":
         next = MIN;
@@ -91,7 +97,10 @@
     value = clamp(Number(raw));
   }
   function onNumBlur(e: Event) {
-    value = clamp(Number((e.target as HTMLInputElement).value) || 0);
+    const raw = (e.target as HTMLInputElement).value.trim();
+    // Leaving the readout empty clears the rating back to "not rated".
+    if (raw === "") value = null;
+    else value = clamp(Number(raw) || 0);
   }
 </script>
 
@@ -106,7 +115,8 @@
       min="0"
       max="10"
       step="0.1"
-      value={value}
+      placeholder="–"
+      value={value ?? ""}
       oninput={onNumInput}
       onblur={onNumBlur}
     />
@@ -115,11 +125,13 @@
     bind:this={track}
     class="cells"
     class:dragging
+    class:unrated={value === null}
     role="slider"
     aria-label={label}
     aria-valuemin={MIN}
     aria-valuemax={MAX}
-    aria-valuenow={value}
+    aria-valuenow={value ?? undefined}
+    aria-valuetext={value === null ? "not rated" : undefined}
     tabindex="0"
     onpointerdown={onPointerDown}
     onpointermove={onPointerMove}
@@ -128,9 +140,12 @@
     onkeydown={onKey}
   >
     {#each { length: CELLS } as _, i}
-      {@const fill = Math.max(0, Math.min(1, (value - i * STEP) / STEP))}
-      <span class="cell" style:--cell-fill={fill}></span>
+      {@const fill = value === null ? 0 : Math.max(0, Math.min(1, (value - i * STEP) / STEP))}
+      <span class="cell" style:--cell-fill={fill} style:--cell-i={i}></span>
     {/each}
+    {#if value === null}
+      <span class="hint" aria-hidden="true">tap to rate</span>
+    {/if}
   </div>
 </div>
 
@@ -139,6 +154,7 @@
      input reset in app.css never touches them. touch-action:none lets drags
      work on touch without the page scrolling underneath. */
   .cells {
+    position: relative;
     display: flex;
     gap: 3px;
     height: 22px;
@@ -170,5 +186,45 @@
   /* Kill the fill transition while dragging so it tracks the finger tightly. */
   .dragging .cell::after {
     transition: none;
+  }
+
+  /* Not-rated state: cells sit dimmer with a slow ember shimmer sweeping
+     across the track, plus a centered hint — an invitation, not an alarm. */
+  .unrated .cell {
+    background: var(--color-haze-soft);
+  }
+  .unrated .cell::after {
+    opacity: 0;
+    animation: cell-beckon 3.2s ease-in-out infinite;
+    animation-delay: calc(var(--cell-i) * 90ms);
+  }
+  .hint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.62rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    text-shadow: 0 0 6px var(--color-night-2);
+  }
+  @keyframes cell-beckon {
+    0%,
+    28%,
+    100% {
+      opacity: 0;
+    }
+    10% {
+      opacity: 0.28;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .unrated .cell::after {
+      animation: none;
+    }
   }
 </style>

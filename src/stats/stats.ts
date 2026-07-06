@@ -34,9 +34,12 @@ export interface Stats {
   topTags: TagCount[];
 }
 
-function mean(values: number[]): number | null {
-  if (values.length === 0) return null;
-  return values.reduce((a, b) => a + b, 0) / values.length;
+/** Mean of the non-null values; null when none. Unrated scores (null) are
+ *  genuinely missing data and never count toward an average. */
+function mean(values: (number | null)[]): number | null {
+  const xs = values.filter((v): v is number => v !== null);
+  if (xs.length === 0) return null;
+  return xs.reduce((a, b) => a + b, 0) / xs.length;
 }
 
 // --- Time-series trends ----------------------------------------------------
@@ -50,7 +53,7 @@ export interface MetricSeries {
   avg: number | null;
 }
 
-const METRIC_DEFS: { label: string; get: (e: Entry) => number }[] = [
+const METRIC_DEFS: { label: string; get: (e: Entry) => number | null }[] = [
   { label: "Mood", get: (e) => e.metrics.mood },
   { label: "Energy", get: (e) => e.metrics.energy },
   { label: "Sleep", get: (e) => e.metrics.sleep.score },
@@ -90,8 +93,7 @@ function bucketize(entries: Entry[], count: number, span: number): Entry[][] {
 function seriesOf(buckets: Entry[][]): MetricSeries[] {
   return METRIC_DEFS.map(({ label, get }) => {
     const values = buckets.map((b) => (b.length ? mean(b.map(get)) : null));
-    const present = values.filter((v): v is number => v !== null);
-    return { label, values, avg: mean(present) };
+    return { label, values, avg: mean(values) };
   });
 }
 

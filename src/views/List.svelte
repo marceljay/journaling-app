@@ -39,7 +39,8 @@
     const day = parseDay(e.date).toLocaleDateString(getDateLocale(), { weekday: "short", day: "numeric", month: "short" });
     return e.time ? `${day} · ${formatClockTime(e.time, isUse24Hour())}` : day;
   }
-  function fmtScore(n: number): string {
+  function fmtScore(n: number | null): string {
+    if (n === null) return "–";
     return Number.isInteger(n) ? String(n) : n.toFixed(1);
   }
   const todayAlmanac = $derived.by(() => {

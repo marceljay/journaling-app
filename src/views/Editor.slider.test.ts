@@ -36,7 +36,9 @@ describe("Editor: the real Mood slider with autosave on", () => {
     const { container } = render(Editor, { props: { existing: null, onLeave: () => {} } });
     const track = container.querySelector('[role="slider"]') as HTMLElement;
     expect(track).toBeTruthy();
-    expect(track.getAttribute("aria-valuenow")).toBe("5");
+    // A fresh entry starts unrated: no aria-valuenow until the user touches it.
+    expect(track.getAttribute("aria-valuenow")).toBeNull();
+    expect(track.getAttribute("aria-valuetext")).toBe("not rated");
 
     track.getBoundingClientRect = () =>
       ({ left: 0, top: 0, right: 200, bottom: 22, width: 200, height: 22, x: 0, y: 0, toJSON() {} }) as DOMRect;
