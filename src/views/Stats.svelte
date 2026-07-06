@@ -10,7 +10,7 @@
     weekdayCounts,
     type Period,
   } from "../stats/stats";
-  import { computeCorrelations, type Correlation } from "../stats/correlations";
+  import { computeCorrelations, type QuestionCorrelations } from "../stats/correlations";
   import { formatDuration } from "../lib/sleep";
 
   const entries = getVault().entries;
@@ -60,20 +60,41 @@
   </div>
 {/snippet}
 
-{#snippet corrRow(c: Correlation)}
-  {@const up = c.r >= 0}
-  <div class="grid grid-cols-[1fr_64px_auto] items-center gap-3 border-b border-haze-soft py-2 last:border-none max-[460px]:grid-cols-[1fr_auto]">
-    <span class="text-[0.9rem] text-ivory"><b class="font-semibold">{c.question}</b> · {c.metric}</span>
-    <span class="h-[7px] overflow-hidden rounded-full bg-haze max-[460px]:hidden">
-      <span
-        class="block h-full rounded-full"
-        style:width={`${Math.round(Math.abs(c.r) * 100)}%`}
-        style:background={up ? "var(--color-ember)" : "var(--color-cool)"}
-      ></span>
-    </span>
-    <span class="whitespace-nowrap font-mono text-[0.78rem]" class:text-ember={up} class:text-cool={!up}>
-      {up ? "▲" : "▼"} {c.r.toFixed(2)} · n{c.n}
-    </span>
+{#snippet corrGroup(g: QuestionCorrelations)}
+  <div class="border-b border-haze-soft py-2.5 last:border-none">
+    <div class="mb-1.5 flex items-baseline justify-between gap-3">
+      <b class="text-[0.9rem] font-semibold text-ivory">{g.question}</b>
+      <span class="whitespace-nowrap font-mono text-[0.68rem] uppercase tracking-[0.12em] text-faint">{g.categoryLabel}</span>
+    </div>
+    <div class="grid grid-cols-4 gap-2 max-[560px]:grid-cols-2">
+      {#each g.cells as c (c.metric)}
+        {@const up = (c.r ?? 0) >= 0}
+        <div class="rounded-sm border border-haze-soft bg-night-2 px-2 py-1.5" title={c.r === null ? `${c.metric}: not enough data (${c.n} answered pairs)` : `${c.metric}: r ${c.r.toFixed(2)} over ${c.n} answered pairs`}>
+          <div class="flex items-baseline justify-between gap-1.5">
+            <span class="text-[0.68rem] uppercase tracking-[0.1em] text-muted">{c.metric}</span>
+            {#if c.r === null}
+              <span class="font-mono text-[0.78rem] text-faint">–</span>
+            {:else}
+              <span
+                class="whitespace-nowrap font-mono text-[0.78rem]"
+                class:text-ember={up}
+                class:text-cool={!up}
+                class:opacity-60={Math.abs(c.r) < 0.3}
+              >
+                {up ? "▲" : "▼"} {c.r.toFixed(2)}
+              </span>
+            {/if}
+          </div>
+          <span class="mt-1.5 block h-[4px] overflow-hidden rounded-full bg-haze">
+            <span
+              class="block h-full rounded-full"
+              style:width={c.r === null ? "0%" : `${Math.round(Math.abs(c.r) * 100)}%`}
+              style:background={up ? "var(--color-ember)" : "var(--color-cool)"}
+            ></span>
+          </span>
+        </div>
+      {/each}
+    </div>
   </div>
 {/snippet}
 
@@ -169,19 +190,20 @@
     <section class="settings-section">
       <h3>Habit correlations</h3>
       <p class="muted">
-        How last-night habits relate to your readings. A positive value means the habit tends to go with a
-        higher score. Suggestive only — small samples and many comparisons throw up false signals.
+        How each habit relates to all four readings. A positive value means the habit tends to go with a
+        higher score; “–” means too little data for that pair. Suggestive only — small samples and many
+        comparisons throw up false signals.
       </p>
       {#if correlations.insufficient}
         <p class="muted">
           Not enough answered questions yet — a pair needs at least {correlations.minN} yes/no answers (don’t-know
           is excluded).
         </p>
-      {:else if correlations.results.length === 0}
+      {:else if correlations.groups.length === 0}
         <p class="muted">No notable correlations so far.</p>
       {:else}
-        {#each correlations.results.slice(0, 12) as c (c.question + c.metric)}
-          {@render corrRow(c)}
+        {#each correlations.groups.slice(0, 8) as g (g.category + g.question)}
+          {@render corrGroup(g)}
         {/each}
       {/if}
     </section>

@@ -19,8 +19,30 @@ export interface Correlation {
   n: number;
 }
 
+/** One question × one metric. r is null when not computable: too few answered
+ *  pairs (n < minN) or no variance in either variable. */
+export interface MetricCell {
+  metric: string;
+  r: number | null;
+  n: number;
+}
+
+/** All of one question's metric correlations, side by side. */
+export interface QuestionCorrelations {
+  question: string;
+  category: CategoryId;
+  categoryLabel: string;
+  /** One cell per metric, in a fixed order (Mood, Energy, Sleep, Health). */
+  cells: MetricCell[];
+  /** Strongest |r| across the cells; the group sort key. */
+  maxAbsR: number;
+}
+
 export interface CorrelationResult {
   results: Correlation[];
+  /** results regrouped per question: every metric shown, strongest group first.
+   *  A question appears once its strongest metric clears minAbsR. */
+  groups: QuestionCorrelations[];
   /** Smallest pair count we were willing to report. */
   minN: number;
   /** True when there is simply not enough data yet for any pair. */
@@ -93,10 +115,11 @@ export function computeCorrelations(
   }
 
   const results: Correlation[] = [];
+  const groups: QuestionCorrelations[] = [];
   let maxPairs = 0;
 
   for (const { category, qid, label } of questions.values()) {
-    for (const metric of METRICS) {
+    const cells: MetricCell[] = METRICS.map((metric) => {
       const xs: number[] = [];
       const ys: number[] = [];
       for (const e of entries) {
@@ -108,13 +131,23 @@ export function computeCorrelations(
         ys.push(y);
       }
       maxPairs = Math.max(maxPairs, xs.length);
-      if (xs.length < minN) continue;
-      const r = pearson(xs, ys);
-      if (r === null || Math.abs(r) < minAbsR) continue;
-      results.push({ question: label, metric: metric.label, r, n: xs.length });
+      const r = xs.length < minN ? null : pearson(xs, ys);
+      return { metric: metric.label, r, n: xs.length };
+    });
+
+    for (const c of cells) {
+      if (c.r !== null && Math.abs(c.r) >= minAbsR) {
+        results.push({ question: label, metric: c.metric, r: c.r, n: c.n });
+      }
+    }
+    const maxAbsR = Math.max(0, ...cells.map((c) => (c.r === null ? 0 : Math.abs(c.r))));
+    if (maxAbsR >= minAbsR) {
+      const categoryLabel = CATEGORIES.find((c) => c.id === category)!.label;
+      groups.push({ question: label, category, categoryLabel, cells, maxAbsR });
     }
   }
 
   results.sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
-  return { results, minN, insufficient: maxPairs < minN };
+  groups.sort((a, b) => b.maxAbsR - a.maxAbsR);
+  return { results, groups, minN, insufficient: maxPairs < minN };
 }
