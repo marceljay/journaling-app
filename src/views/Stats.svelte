@@ -37,6 +37,18 @@
   const correlations = $derived(computeCorrelations(entries));
   const metricCorrelations = $derived(computeMetricCorrelations(entries));
 
+  // Checklist answers, most-answered first; collapsed to the top few with a
+  // fade-out until expanded.
+  const CHECKLIST_PREVIEW = 3;
+  const checklistSorted = $derived(
+    [...stats.checklist].sort((a, b) => b.yes + b.no - (a.yes + a.no)),
+  );
+  let checklistOpen = $state(false);
+  const checklistVisible = $derived(
+    checklistOpen ? checklistSorted : checklistSorted.slice(0, CHECKLIST_PREVIEW),
+  );
+  const checklistRest = $derived(Math.max(0, checklistSorted.length - CHECKLIST_PREVIEW));
+
   function prettyDate(date: string): string {
     return new Date(`${date}T00:00`).toLocaleDateString(getDateLocale(), {
       day: "numeric",
@@ -167,21 +179,6 @@
     </section>
 
     <section class="settings-section">
-      <h3>Checklist answers</h3>
-      {#if stats.checklist.length === 0}
-        <p class="muted">Nothing answered yet.</p>
-      {:else}
-        {#each stats.checklist as c (c.category + c.label)}
-          {@render bar(
-            `${c.label} · ${c.categoryLabel}`,
-            c.pct === null ? "—" : `${Math.round(c.pct * 100)}% · ${c.yes}/${c.yes + c.no}`,
-            c.pct,
-          )}
-        {/each}
-      {/if}
-    </section>
-
-    <section class="settings-section">
       <h3>Most-used tags</h3>
       {#if stats.topTags.length === 0}
         <p class="muted">No tags yet.</p>
@@ -287,6 +284,36 @@
           {/each}
         </div>
       </div>
+    </section>
+
+    <section class="settings-section">
+      <h3>Checklist answers</h3>
+      {#if stats.checklist.length === 0}
+        <p class="muted">Nothing answered yet.</p>
+      {:else}
+        <div
+          class={checklistOpen || checklistRest === 0
+            ? ""
+            : "[mask-image:linear-gradient(to_bottom,black_45%,transparent)]"}
+        >
+          {#each checklistVisible as c (c.category + c.label)}
+            {@render bar(
+              `${c.label} · ${c.categoryLabel}`,
+              c.pct === null ? "—" : `${Math.round(c.pct * 100)}% · ${c.yes}/${c.yes + c.no}`,
+              c.pct,
+            )}
+          {/each}
+        </div>
+        {#if checklistRest > 0}
+          <button
+            type="button"
+            class="py-1.5 text-left text-[0.85rem] text-ember hover:text-ember-2"
+            onclick={() => (checklistOpen = !checklistOpen)}
+          >
+            {checklistOpen ? "Show fewer" : `Show ${checklistRest} more`}
+          </button>
+        {/if}
+      {/if}
     </section>
   {/if}
 </div>
