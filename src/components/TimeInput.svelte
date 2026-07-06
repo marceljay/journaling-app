@@ -32,7 +32,7 @@
   }
 
   const segmentCls =
-    "rounded-sm px-0.5 tabular-nums outline-none focus:bg-ember focus:text-[#2a1c0c] data-[invalid]:text-danger data-[placeholder]:text-faint";
+    "rounded-sm px-0.5 tabular-nums outline-none focus:bg-ember focus:text-ember-ink data-[invalid]:text-danger data-[placeholder]:text-faint";
 </script>
 
 <TimeField.Root

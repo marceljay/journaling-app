@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- Night / Day / System theme switcher under Settings → Appearance. Day is the
+  same logbook by morning light — warm paper surfaces, ink text, the ember
+  accent deepened for contrast — while Night remains the classic dusk look.
+  System follows the OS preference live. The choice is stored on the device
+  (outside the vault) so the lock screen is themed before unlock, and a boot
+  script applies it pre-paint to avoid a flash.
 - Trend strip on the home page: a sparkline of the last 14 days sits above the
   entry cards, switchable between Mood, Energy, Sleep and Health (daily means,
   gaps where nothing was logged). Moving the pointer across it scrubs day by
@@ -45,6 +51,11 @@ All notable changes to this project are documented here.
   defaulting to 00:00.
 
 ### Fixed
+- The "When" and "Location" fields in the editor sat misaligned: the date/time
+  box had no top margin below its label (plain inputs get 6px) and its 28px
+  calendar button made it taller than a text input. The box now carries the
+  same label gap and the in-field calendar trigger fits under the text line
+  height, so the two fields align exactly in their side-by-side row.
 - Date/time picker: the calendar trigger and the prev/next month buttons showed
   no icon and looked like chunky filled blocks. They're `<button>`s that
   inherited the global filled-button base (`px-4 py-2.5 bg-dusk-2`), whose

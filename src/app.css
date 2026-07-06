@@ -21,6 +21,7 @@
   --color-ember-2: #f2bd83;
   --color-ember-dim: rgba(232, 161, 90, 0.14);
   --color-ember-line: rgba(232, 161, 90, 0.4);
+  --color-ember-ink: #2a1c0c; /* text sitting on an ember fill */
   --color-cool: #7fb0c9; /* data only: negative correlation direction */
   --color-danger: #e0796f;
 
@@ -41,6 +42,42 @@
   html {
     color-scheme: dark;
     -webkit-text-size-adjust: 100%;
+    /* Themed alongside the palette but kept out of @theme: body gradient stops,
+       and the dialog/popover/lock-card shadow (used via `shadow-(--shadow-pop)`,
+       since a @theme --shadow-* would be inlined and un-overridable). */
+    --bg-glow: #211b2c;
+    --bg-top: #16141f;
+    --shadow-pop: 0 24px 60px -28px rgba(0, 0, 0, 0.8);
+  }
+
+  /* Day — the same warm logbook by morning light: paper surfaces, ink text,
+     the ember accent deepened so it holds contrast on cream. `data-theme` is
+     resolved (never "system") by src/lib/theme.ts + the index.html boot script. */
+  html[data-theme="day"] {
+    color-scheme: light;
+    --bg-glow: #fbf3e0;
+    --bg-top: #f6f0e3;
+
+    --color-night: #f1ece0;
+    --color-night-2: #faf7ef;
+    --color-dusk: #f7f3e9;
+    --color-dusk-2: #e9e2d1;
+    --color-haze: #d8d0bc;
+    --color-haze-soft: #e3dcc9;
+
+    --color-ivory: #2e2937; /* "ivory" = primary text, so: ink */
+    --color-muted: #6d6879;
+    --color-faint: #a29daf;
+
+    --color-ember: #c4761f;
+    --color-ember-2: #a35d0f;
+    --color-ember-dim: rgba(196, 118, 31, 0.13);
+    --color-ember-line: rgba(196, 118, 31, 0.5);
+    --color-ember-ink: #fff6e7;
+    --color-cool: #46809f;
+    --color-danger: #b8443a;
+
+    --shadow-pop: 0 24px 60px -28px rgba(80, 62, 33, 0.45);
   }
 
   body {
@@ -50,8 +87,8 @@
     line-height: 1.55;
     color: var(--color-ivory);
     background:
-      radial-gradient(120% 80% at 50% -10%, #211b2c 0%, transparent 60%),
-      linear-gradient(180deg, #16141f 0%, var(--color-night) 100%);
+      radial-gradient(120% 80% at 50% -10%, var(--bg-glow) 0%, transparent 60%),
+      linear-gradient(180deg, var(--bg-top) 0%, var(--color-night) 100%);
     background-attachment: fixed;
   }
 
@@ -106,7 +143,7 @@
     }
   }
   button.primary {
-    @apply border-transparent font-semibold text-[#2a1c0c];
+    @apply border-transparent font-semibold text-ember-ink;
     background: linear-gradient(180deg, var(--color-ember-2), var(--color-ember));
 
     &:hover {
@@ -121,9 +158,9 @@
   }
   button.danger {
     @apply bg-transparent text-danger;
-    border-color: rgba(224, 121, 111, 0.5);
+    border-color: color-mix(in srgb, var(--color-danger) 50%, transparent);
     &:hover {
-      background: rgba(224, 121, 111, 0.1);
+      background: color-mix(in srgb, var(--color-danger) 10%, transparent);
     }
   }
   button.link {
@@ -179,7 +216,7 @@
   }
 
   .lock-card {
-    @apply mx-auto mt-[14vh] max-w-[360px] rounded-md border border-haze px-7 pb-[26px] pt-[30px] shadow-[0_24px_60px_-28px_rgba(0,0,0,0.8)];
+    @apply mx-auto mt-[14vh] max-w-[360px] rounded-md border border-haze px-7 pb-[26px] pt-[30px] shadow-(--shadow-pop);
     background: linear-gradient(180deg, var(--color-dusk), var(--color-night-2));
 
     h1 {
@@ -210,7 +247,7 @@
     @apply rounded-full border-none bg-transparent px-[3px] py-0 text-base leading-none text-ember-2;
     &:hover {
       @apply text-ivory;
-      background: rgba(232, 161, 90, 0.25);
+      background: color-mix(in srgb, var(--color-ember) 25%, transparent);
     }
   }
   .chip-count {

@@ -20,6 +20,7 @@
   import { bindFolder, isFolderBound, isFolderSyncSupported, unbindFolder } from "../sync/fsaccess";
   import { clearSessionPin, hasSessionPin, setSessionPin } from "../crypto/pin";
   import { stateVersion } from "../lib/store.svelte";
+  import { getThemeMode, setThemeMode, THEME_MODES, type ThemeMode } from "../lib/theme";
   import { DATE_LOCALE_EUROPEAN, DATE_LOCALE_US, timezoneOptions, zoneNowLabel } from "../lib/datetime";
   import { CATEGORIES, type CategoryId } from "../models/types";
   import PromptDialog from "../components/PromptDialog.svelte";
@@ -64,6 +65,12 @@
   });
 
   let questionCategory = $state<CategoryId>("sleep");
+
+  let themeMode = $state<ThemeMode>(getThemeMode());
+  function pickTheme(mode: ThemeMode) {
+    themeMode = mode;
+    setThemeMode(mode);
+  }
 
   let status = $state("");
   let statusOk = $state(true);
@@ -176,6 +183,23 @@
 
 <div>
   <p class="status" class:ok={statusOk} class:error={!statusOk}>{status}</p>
+
+  <section class="settings-section">
+    <h3>Appearance</h3>
+    <p class="muted">Night is the classic dusk look; Day is the same logbook on paper. System follows your device.</p>
+    <div class="seg" role="group" aria-label="Theme">
+      {#each THEME_MODES as m (m.id)}
+        <button
+          type="button"
+          class="seg-item aria-pressed:bg-ember-dim aria-pressed:font-semibold aria-pressed:text-ember-2"
+          aria-pressed={themeMode === m.id}
+          onclick={() => pickTheme(m.id)}
+        >
+          {m.label}
+        </button>
+      {/each}
+    </div>
+  </section>
 
   <section class="settings-section">
     <h3>Editing</h3>

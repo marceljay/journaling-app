@@ -6,6 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#1c1b22" />
     <title>Journal</title>
+    <script>
+      // Pre-paint theme resolution (mirrors src/lib/theme.ts) to avoid a flash.
+      (() => {
+        let m = null;
+        try {
+          m = localStorage.getItem("journal.theme");
+        } catch {}
+        const day = m === "day" || (m !== "night" && matchMedia("(prefers-color-scheme: light)").matches);
+        document.documentElement.dataset.theme = day ? "day" : "night";
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

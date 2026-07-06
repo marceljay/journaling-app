@@ -60,7 +60,7 @@
   <Dialog.Portal>
     <Dialog.Overlay class="fixed inset-0 z-40 bg-night/70 backdrop-blur-sm" />
     <Dialog.Content
-      class="fixed left-1/2 top-1/2 z-50 w-[calc(100%-40px)] max-w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-md border border-haze bg-dusk p-6 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.8)]"
+      class="fixed left-1/2 top-1/2 z-50 w-[calc(100%-40px)] max-w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-md border border-haze bg-dusk p-6 shadow-(--shadow-pop)"
     >
       <form onsubmit={submit}>
         <Dialog.Title class="font-serif text-[1.3rem] text-ivory">{title}</Dialog.Title>

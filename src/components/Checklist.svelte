@@ -31,7 +31,7 @@
       {#each options as opt (opt.value)}
         <button
           type="button"
-          class="seg-item aria-pressed:bg-ember aria-pressed:font-medium aria-pressed:text-[#2a1c0c] aria-pressed:hover:bg-ember-2 aria-pressed:hover:text-[#2a1c0c]"
+          class="seg-item aria-pressed:bg-ember aria-pressed:font-medium aria-pressed:text-ember-ink aria-pressed:hover:bg-ember-2 aria-pressed:hover:text-ember-ink"
           title={opt.title}
           aria-pressed={item.state === opt.value}
           onclick={() => (item.state = opt.value)}

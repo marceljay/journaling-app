@@ -186,7 +186,7 @@
       type="button"
       class="fixed z-30 rounded-full px-6 py-3 font-semibold shadow-[0_10px_30px_-6px_rgba(232,161,90,0.5)] hover:brightness-[1.06] {saved
         ? 'bg-dusk-2 text-ember'
-        : 'text-[#2a1c0c]'}"
+        : 'text-ember-ink'}"
       style="right: max(20px, env(safe-area-inset-right)); bottom: max(20px, calc(env(safe-area-inset-bottom) + 10px)); {saved
         ? ''
         : 'background: linear-gradient(180deg, var(--color-ember-2), var(--color-ember));'}"
