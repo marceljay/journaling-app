@@ -89,6 +89,57 @@ export function strengthLabel(r: number): string {
   return "weak";
 }
 
+/** One metric × another metric, correlated across entries rating both. */
+export interface MetricPairCorrelation {
+  a: string;
+  b: string;
+  /** Pearson r, or null when not computable (n < minN or no variance). */
+  r: number | null;
+  /** Entries with both metrics rated. */
+  n: number;
+}
+
+export interface MetricCorrelationResult {
+  /** Every unordered pair of the four metrics (6 rows), strongest first,
+   *  uncomputable pairs last. */
+  pairs: MetricPairCorrelation[];
+  minN: number;
+  /** True when no pair has enough co-rated entries. */
+  insufficient: boolean;
+}
+
+/**
+ * Correlations between the metric sliders themselves — Sleep × Mood,
+ * Mood × Energy, … every combination. Both variables are continuous 0–10, so
+ * this is a plain Pearson coefficient over the entries that rated both
+ * (unrated = null is missing data, as everywhere).
+ */
+export function computeMetricCorrelations(
+  entries: Entry[],
+  { minN = 15 }: { minN?: number } = {},
+): MetricCorrelationResult {
+  const pairs: MetricPairCorrelation[] = [];
+  let maxPairs = 0;
+  for (let i = 0; i < METRICS.length; i++) {
+    for (let j = i + 1; j < METRICS.length; j++) {
+      const xs: number[] = [];
+      const ys: number[] = [];
+      for (const e of entries) {
+        const x = METRICS[i].get(e);
+        const y = METRICS[j].get(e);
+        if (x === null || y === null) continue;
+        xs.push(x);
+        ys.push(y);
+      }
+      maxPairs = Math.max(maxPairs, xs.length);
+      const r = xs.length < minN ? null : pearson(xs, ys);
+      pairs.push({ a: METRICS[i].label, b: METRICS[j].label, r, n: xs.length });
+    }
+  }
+  pairs.sort((a, b) => (b.r === null ? 0 : Math.abs(b.r)) - (a.r === null ? 0 : Math.abs(a.r)));
+  return { pairs, minN, insufficient: maxPairs < minN };
+}
+
 export interface CorrelationOptions {
   /** Minimum answered pairs before a correlation is reported. */
   minN?: number;

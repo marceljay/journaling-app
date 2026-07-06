@@ -10,7 +10,12 @@
     weekdayCounts,
     type Period,
   } from "../stats/stats";
-  import { computeCorrelations, type QuestionCorrelations } from "../stats/correlations";
+  import {
+    computeCorrelations,
+    computeMetricCorrelations,
+    type MetricPairCorrelation,
+    type QuestionCorrelations,
+  } from "../stats/correlations";
   import { formatDuration } from "../lib/sleep";
 
   const entries = getVault().entries;
@@ -30,6 +35,7 @@
   const heatmapCols = $derived(loggingHeatmap(entries, 16));
 
   const correlations = $derived(computeCorrelations(entries));
+  const metricCorrelations = $derived(computeMetricCorrelations(entries));
 
   function prettyDate(date: string): string {
     return new Date(`${date}T00:00`).toLocaleDateString(getDateLocale(), {
@@ -57,6 +63,37 @@
       ></span>
     </span>
     <span class="whitespace-nowrap text-right font-mono text-[0.8rem] text-muted">{value}</span>
+  </div>
+{/snippet}
+
+{#snippet metricPairRow(p: MetricPairCorrelation)}
+  {@const up = (p.r ?? 0) >= 0}
+  <div
+    class="grid grid-cols-[10rem_1fr_auto] items-center gap-3 border-b border-haze-soft py-2 last:border-none max-[460px]:grid-cols-[1fr_auto]"
+    title={p.r === null
+      ? `${p.a} × ${p.b}: not enough data (${p.n} co-rated entries)`
+      : `${p.a} × ${p.b}: r ${p.r.toFixed(2)} over ${p.n} co-rated entries`}
+  >
+    <span class="text-[0.9rem] text-ivory">{p.a} <span class="text-faint">×</span> {p.b}</span>
+    <span class="h-[7px] overflow-hidden rounded-full bg-haze max-[460px]:hidden">
+      <span
+        class="block h-full rounded-full"
+        style:width={p.r === null ? "0%" : `${Math.round(Math.abs(p.r) * 100)}%`}
+        style:background={up ? "var(--color-ember)" : "var(--color-cool)"}
+      ></span>
+    </span>
+    {#if p.r === null}
+      <span class="whitespace-nowrap font-mono text-[0.78rem] text-faint">– · n{p.n}</span>
+    {:else}
+      <span
+        class="whitespace-nowrap font-mono text-[0.78rem]"
+        class:text-ember={up}
+        class:text-cool={!up}
+        class:opacity-60={Math.abs(p.r) < 0.3}
+      >
+        {up ? "▲" : "▼"} {p.r.toFixed(2)} · n{p.n}
+      </span>
+    {/if}
   </div>
 {/snippet}
 
@@ -185,6 +222,24 @@
           </div>
         {/each}
       </div>
+    </section>
+
+    <section class="settings-section">
+      <h3>Reading correlations</h3>
+      <p class="muted">
+        How your four readings move together, every pairing. A positive value means the two tend to rise
+        and fall on the same days; “–” means too few days rated both.
+      </p>
+      {#if metricCorrelations.insufficient}
+        <p class="muted">
+          Not enough data yet — a pairing needs at least {metricCorrelations.minN} days with both readings
+          rated.
+        </p>
+      {:else}
+        {#each metricCorrelations.pairs as p (p.a + p.b)}
+          {@render metricPairRow(p)}
+        {/each}
+      {/if}
     </section>
 
     <section class="settings-section">
