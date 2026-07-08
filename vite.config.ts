@@ -11,7 +11,11 @@ export default defineConfig({
   base: "./",
   server: {
     host: "0.0.0.0",
-    port: 5173,
+    // Off Vite's 5173 default: parallel dev containers all forward 5173, and
+    // the host-side forward then points at whichever app claimed it first.
+    // strictPort fails loudly instead of drifting to another port.
+    port: 5777,
+    strictPort: true,
   },
   plugins: [
     svelte(),
