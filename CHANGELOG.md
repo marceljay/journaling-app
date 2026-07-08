@@ -51,6 +51,13 @@ All notable changes to this project are documented here.
   defaulting to 00:00.
 
 ### Fixed
+- Restoring a backup during onboarding no longer forces choosing a new
+  password: the password that decrypted the backup is kept for this device by
+  default, with a "Use a different one" opt-out (and a way back). Unencrypted
+  backups still ask you to set one.
+- A wrong password on an encrypted backup (onboarding restore and Settings →
+  Import) now re-opens the password prompt with an inline error instead of
+  discarding the picked file and making you select it again.
 - The "When" and "Location" fields in the editor sat misaligned: the date/time
   box had no top margin below its label (plain inputs get 6px) and its 28px
   calendar button made it taller than a text input. The box now carries the

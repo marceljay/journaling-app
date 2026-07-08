@@ -15,6 +15,8 @@
     confirm?: boolean;
     confirmFieldLabel?: string;
     confirmLabel?: string;
+    /** Error shown when the dialog opens (e.g. re-prompting after a wrong password). */
+    errorText?: string;
     onSubmit: (value: string) => void;
   }
   let {
@@ -26,6 +28,7 @@
     confirm = false,
     confirmFieldLabel = "Confirm password",
     confirmLabel = "Save",
+    errorText = "",
     onSubmit,
   }: Props = $props();
 
@@ -41,7 +44,7 @@
       value = "";
       confirmValue = "";
       revealed = false;
-      error = "";
+      error = errorText;
     }
   });
 

@@ -92,6 +92,7 @@
   let showImportPassword = $state(false);
   let showWipeAll = $state(false);
   let pendingImportEnvelope: Awaited<ReturnType<typeof pickImportFile>> = null;
+  let importPasswordError = $state("");
 
   async function toggleEncryption() {
     if (encrypted) showDisableEncryption = true;
@@ -128,6 +129,7 @@
       if (!env) return;
       if (env.encrypted) {
         pendingImportEnvelope = env;
+        importPasswordError = "";
         showImportPassword = true;
         return;
       }
@@ -137,17 +139,26 @@
     }
   }
   async function finishImport(env: NonNullable<typeof pendingImportEnvelope>, pw: string) {
-    try {
-      const vault = await decryptImport(env, pw);
-      const { added, updated } = importVault(vault);
-      flash(`Imported ${added} new, ${updated} updated entr${added + updated === 1 ? "y" : "ies"}.`);
-    } catch (e) {
-      flash(e instanceof WrongPasswordError ? "Incorrect password for that file." : "Import failed.", true);
-    }
+    const vault = await decryptImport(env, pw);
+    const { added, updated } = importVault(vault);
+    flash(`Imported ${added} new, ${updated} updated entr${added + updated === 1 ? "y" : "ies"}.`);
   }
   async function submitImportPassword(pw: string) {
-    if (pendingImportEnvelope) await finishImport(pendingImportEnvelope, pw);
-    pendingImportEnvelope = null;
+    if (!pendingImportEnvelope) return;
+    try {
+      await finishImport(pendingImportEnvelope, pw);
+      pendingImportEnvelope = null;
+    } catch (e) {
+      if (e instanceof WrongPasswordError) {
+        // Keep the picked file and re-prompt instead of making the user
+        // select it again.
+        importPasswordError = "Incorrect password — try again.";
+        showImportPassword = true;
+        return;
+      }
+      pendingImportEnvelope = null;
+      flash("Import failed.", true);
+    }
   }
   async function toggleFolderSync() {
     if (folderBound) {
@@ -349,6 +360,7 @@
   label="Password for this backup file"
   type="password"
   confirmLabel="Import"
+  errorText={importPasswordError}
   onSubmit={submitImportPassword}
 />
 <ConfirmDialog

@@ -20,8 +20,16 @@
   let importedVault = $state<Vault | null>(null);
   let importedCount = $derived(importedVault?.entries.length ?? 0);
 
+  // The password that decrypted the backup. Kept as this device's password by
+  // default — restoring shouldn't force picking a new one — unless the user
+  // opts into a different one below.
+  let importPassword = $state<string | null>(null);
+  let useNewPassword = $state(false);
+  const keepImportPassword = $derived(importedVault !== null && importPassword !== null && !useNewPassword);
+
   let pendingEnvelope: Envelope | null = null;
   let showImportPassword = $state(false);
+  let importPasswordError = $state("");
 
   async function pickFile(): Promise<void> {
     error = "";
@@ -30,10 +38,13 @@
       if (!env) return;
       if (env.encrypted) {
         pendingEnvelope = env;
+        importPasswordError = "";
         showImportPassword = true;
         return;
       }
       importedVault = await decryptImport(env, "");
+      importPassword = null;
+      useNewPassword = false;
     } catch {
       error = "Could not read that file — is it a Journal export?";
     }
@@ -43,22 +54,33 @@
     if (!pendingEnvelope) return;
     try {
       importedVault = await decryptImport(pendingEnvelope, pw);
-    } catch (e) {
-      error = e instanceof WrongPasswordError ? "Incorrect password for that file." : "Could not read that file.";
-    } finally {
+      importPassword = pw;
+      useNewPassword = false;
       pendingEnvelope = null;
+    } catch (e) {
+      if (e instanceof WrongPasswordError) {
+        // Keep the picked file and re-prompt instead of making the user
+        // select it again.
+        importPasswordError = "Incorrect password — try again.";
+        showImportPassword = true;
+        return;
+      }
+      pendingEnvelope = null;
+      error = "Could not read that file.";
     }
   }
 
   function cancelImport(): void {
     importedVault = null;
+    importPassword = null;
+    useNewPassword = false;
     error = "";
   }
 
   async function submit(e: Event): Promise<void> {
     e.preventDefault();
     error = "";
-    if (encrypt) {
+    if (encrypt && !keepImportPassword) {
       if (password.length < 6) {
         error = "Password must be at least 6 characters.";
         return;
@@ -68,7 +90,7 @@
         return;
       }
     }
-    const pw = encrypt ? password : null;
+    const pw = encrypt ? (keepImportPassword ? importPassword : password) : null;
     try {
       if (importedVault) await restoreVaultFromImport(importedVault, pw);
       else await createVault(pw);
@@ -89,8 +111,8 @@
     {#if importedVault}
       <h1>Restore your journal</h1>
       <p class="muted">
-        Found {importedCount} entr{importedCount === 1 ? "y" : "ies"} in that file. Set up encryption for this
-        device below, then restore.
+        Found {importedCount} entr{importedCount === 1 ? "y" : "ies"} in that file.
+        {keepImportPassword ? "" : " Set up encryption for this device below, then restore."}
       </p>
     {:else}
       <h1>Welcome to Journal</h1>
@@ -101,18 +123,30 @@
       <span>Encrypt my journal (recommended)</span>
     </label>
     {#if encrypt}
-      <input
-        type="password"
-        placeholder="Choose a password"
-        autocomplete="new-password"
-        bind:value={password}
-      />
-      <input
-        type="password"
-        placeholder="Confirm password"
-        autocomplete="new-password"
-        bind:value={confirm}
-      />
+      {#if keepImportPassword}
+        <p class="muted small">
+          The backup's password stays your password on this device.
+          <button type="button" class="link small" onclick={() => (useNewPassword = true)}>Use a different one</button>
+        </p>
+      {:else}
+        <input
+          type="password"
+          placeholder="Choose a password"
+          autocomplete="new-password"
+          bind:value={password}
+        />
+        <input
+          type="password"
+          placeholder="Confirm password"
+          autocomplete="new-password"
+          bind:value={confirm}
+        />
+        {#if importedVault && importPassword !== null}
+          <button type="button" class="link small" onclick={() => (useNewPassword = false)}>
+            Keep the backup's password instead
+          </button>
+        {/if}
+      {/if}
     {/if}
     <p class="muted small">
       If encryption is on, there is no password recovery — losing it means losing your data.
@@ -133,5 +167,6 @@
   label="Password for this backup file"
   type="password"
   confirmLabel="Continue"
+  errorText={importPasswordError}
   onSubmit={submitImportPassword}
 />
