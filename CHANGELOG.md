@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- Importing a backup into an already-open journal now confirms the merge first:
+  a dialog previews how many entries are new vs. updates (entries are matched
+  by their unique id — imported wins, nothing is deleted) and, when the journal
+  is encrypted, asks which password to use afterwards: keep the current one
+  (default), adopt the backup's, or set a new one. Changing it clears the
+  session PIN as usual.
 - Night / Day / System theme switcher under Settings → Appearance. Day is the
   same logbook by morning light — warm paper surfaces, ink text, the ember
   accent deepened for contrast — while Night remains the classic dusk look.

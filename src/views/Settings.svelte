@@ -4,6 +4,7 @@
     getDateLocale,
     getMasterKey,
     getTimezone,
+    getVault,
     importVault,
     isAutosave,
     isEncrypted,
@@ -22,9 +23,10 @@
   import { stateVersion } from "../lib/store.svelte";
   import { getThemeMode, setThemeMode, THEME_MODES, type ThemeMode } from "../lib/theme";
   import { DATE_LOCALE_EUROPEAN, DATE_LOCALE_US, timezoneOptions, zoneNowLabel } from "../lib/datetime";
-  import { CATEGORIES, type CategoryId } from "../models/types";
+  import { CATEGORIES, type CategoryId, type Vault } from "../models/types";
   import PromptDialog from "../components/PromptDialog.svelte";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
+  import ImportMergeDialog from "../components/ImportMergeDialog.svelte";
   import ChecklistEditor from "../components/ChecklistEditor.svelte";
 
   const encrypted = $derived.by(() => {
@@ -123,6 +125,24 @@
     await setSessionPin(key, pin);
     flash("Session PIN set. It lasts until you fully close the app.");
   }
+  // Decrypted backup waiting on the merge dialog, plus the password that
+  // decrypted it (null for unencrypted backups) so the user may adopt it.
+  let pendingMergeVault: Vault | null = null;
+  let pendingBackupPassword = $state<string | null>(null);
+  let showMergeDialog = $state(false);
+  let mergePreview = $state({ added: 0, updated: 0 });
+
+  function openMergeDialog(incoming: Vault, backupPassword: string | null) {
+    const ids = new Set(getVault().entries.map((e) => e.id));
+    let added = 0;
+    let updated = 0;
+    for (const e of incoming.entries) ids.has(e.id) ? updated++ : added++;
+    mergePreview = { added, updated };
+    pendingMergeVault = incoming;
+    pendingBackupPassword = backupPassword;
+    showMergeDialog = true;
+  }
+
   async function startImport() {
     try {
       const env = await pickImportFile();
@@ -133,21 +153,17 @@
         showImportPassword = true;
         return;
       }
-      await finishImport(env, "");
+      openMergeDialog(await decryptImport(env, ""), null);
     } catch {
       flash("Import failed.", true);
     }
   }
-  async function finishImport(env: NonNullable<typeof pendingImportEnvelope>, pw: string) {
-    const vault = await decryptImport(env, pw);
-    const { added, updated } = importVault(vault);
-    flash(`Imported ${added} new, ${updated} updated entr${added + updated === 1 ? "y" : "ies"}.`);
-  }
   async function submitImportPassword(pw: string) {
     if (!pendingImportEnvelope) return;
     try {
-      await finishImport(pendingImportEnvelope, pw);
+      const vault = await decryptImport(pendingImportEnvelope, pw);
       pendingImportEnvelope = null;
+      openMergeDialog(vault, pw);
     } catch (e) {
       if (e instanceof WrongPasswordError) {
         // Keep the picked file and re-prompt instead of making the user
@@ -159,6 +175,20 @@
       pendingImportEnvelope = null;
       flash("Import failed.", true);
     }
+  }
+  async function confirmMerge(passwordChoice: "keep" | "backup" | "new", newPassword?: string) {
+    if (!pendingMergeVault) return;
+    const { added, updated } = importVault(pendingMergeVault);
+    pendingMergeVault = null;
+    const pw = passwordChoice === "backup" ? pendingBackupPassword : passwordChoice === "new" ? newPassword : null;
+    pendingBackupPassword = null;
+    let msg = `Imported ${added} new, ${updated} updated entr${added + updated === 1 ? "y" : "ies"}.`;
+    if (pw) {
+      const hadPin = hasSessionPin();
+      await changePassword(pw);
+      msg += hadPin ? " Password changed; session PIN cleared." : " Password changed.";
+    }
+    flash(msg);
   }
   async function toggleFolderSync() {
     if (folderBound) {
@@ -297,6 +327,7 @@
     <h3>Backup &amp; transfer</h3>
     <p class="muted">
       Export a single file you can save to iCloud, Dropbox or Files. The file is encrypted if encryption is on.
+      Importing merges into this journal — entries are matched by their unique id, nothing is deleted.
     </p>
     <button class="primary" onclick={() => void exportVault()}>Export…</button>
     <button class="secondary" onclick={startImport}>Import…</button>
@@ -359,9 +390,17 @@
   title="Password required"
   label="Password for this backup file"
   type="password"
-  confirmLabel="Import"
+  confirmLabel="Continue"
   errorText={importPasswordError}
   onSubmit={submitImportPassword}
+/>
+<ImportMergeDialog
+  bind:open={showMergeDialog}
+  added={mergePreview.added}
+  updated={mergePreview.updated}
+  {encrypted}
+  hasBackupPassword={pendingBackupPassword !== null}
+  onConfirm={confirmMerge}
 />
 <ConfirmDialog
   bind:open={showWipeAll}
