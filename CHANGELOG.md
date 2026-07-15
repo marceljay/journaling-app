@@ -44,6 +44,11 @@ All notable changes to this project are documented here.
   a show/hide (eye) toggle to reveal what you typed.
 
 ### Changed
+- Search now matches only text you wrote — body, tags, location, notes,
+  dreams, and the date — and no longer matches checklist answers. Answering
+  "yes" to a question used to put its wording into the search index, so common
+  words from question labels ("bed", "sleep") lit up nearly every entry.
+  Question answers are aggregated in Stats instead.
 - Segmented button groups — the editor's Write/Split/Preview tabs, the Stats
   period tabs, and the tri-state "Last night" checklist (Yes/No/—) — dropped
   their boxy outer border and per-button dividers for a cleaner borderless
@@ -57,12 +62,11 @@ All notable changes to this project are documented here.
   defaulting to 00:00.
 
 ### Fixed
-- Renaming or deleting a checklist question now shows up in Stats, Habit
-  correlations, and search immediately: those readers resolve labels from the
-  current question definitions at read time instead of the per-entry snapshot,
-  which only reconciled on the next unlock. Deleting still leaves stored
-  answers untouched (re-adding the same wording recovers them), and searching
-  the new wording finds old entries.
+- Renaming or deleting a checklist question now shows up in Stats and Habit
+  correlations immediately: those readers resolve labels from the current
+  question definitions at read time instead of the per-entry snapshot, which
+  only reconciled on the next unlock. Deleting still leaves stored answers
+  untouched (re-adding the same wording recovers them).
 - Importing a backup made before the custom-questions feature now normalizes
   its entries during the merge (previously their sleep-checklist history was
   invisible in Stats/search until the next unlock), and the backup's question

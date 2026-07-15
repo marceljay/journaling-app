@@ -21,14 +21,20 @@ describe("searchEntries", () => {
     const byTag = entryOn("2026-01-01", (e) => { e.tags = ["gratitude"]; });
     const byPlace = entryOn("2026-01-02", (e) => { e.location = { name: "Lisbon" }; });
     const byDream = entryOn("2026-01-03", (e) => { e.metrics.sleep.dreams = "flying over rooftops"; });
-    const byHabit = entryOn("2026-01-04", (e) => {
-      e.checklists.sleep.find((c) => c.label === "Read a book")!.state = "yes";
-    });
-    const all = [byTag, byPlace, byDream, byHabit];
+    const all = [byTag, byPlace, byDream];
 
     expect(searchEntries(all, "gratitude")).toEqual([byTag]);
     expect(searchEntries(all, "lisbon")).toEqual([byPlace]);
     expect(searchEntries(all, "rooftops")).toEqual([byDream]);
-    expect(searchEntries(all, "read a book")).toEqual([byHabit]);
+  });
+
+  it("does not match checklist answers — only text the user wrote", () => {
+    // Answering "yes" to "Screen-free before bed" must not make the entry a
+    // hit for "bed"/"screen"; question words would light up nearly everything.
+    const answered = entryOn("2026-01-04", (e) => {
+      e.checklists.sleep.forEach((c) => (c.state = "yes"));
+    });
+    expect(searchEntries([answered], "bed")).toEqual([]);
+    expect(searchEntries([answered], "read a book")).toEqual([]);
   });
 });

@@ -1,16 +1,12 @@
-import { CATEGORIES, questionLabelIndex, type CategoryId, type CategoryQuestions, type Entry } from "../models/types";
+import { type Entry } from "../models/types";
 
-type LabelIndex = Record<CategoryId, Map<string, string>>;
-
-function haystack(e: Entry, index?: LabelIndex): string {
-  // Yes-answers match by the question's *current* label (a rename in Settings
-  // is searchable immediately); deleted questions drop out of the haystack.
-  const answeredYes = CATEGORIES.flatMap(({ id }) => {
-    const current = index?.[id];
-    return (e.checklists?.[id] ?? [])
-      .filter((c) => c.state === "yes" && !(current && !current.has(c.id)))
-      .map((c) => current?.get(c.id) ?? c.label);
-  });
+/**
+ * Only text the user actually wrote (plus the date). Checklist answers are
+ * deliberately NOT searched: answering "yes" to a question doesn't write its
+ * words into the entry, and common words in question labels ("bed", "sleep")
+ * would match nearly every entry. Question aggregation lives in Stats.
+ */
+function haystack(e: Entry): string {
   return [
     e.date,
     e.body,
@@ -19,7 +15,6 @@ function haystack(e: Entry, index?: LabelIndex): string {
     e.metrics.sleep.note,
     e.metrics.sleep.dreams ?? "",
     e.metrics.sleep.tags.join(" "),
-    answeredYes.join(" "),
     e.metrics.health.note,
     e.metrics.health.tags.join(" "),
   ]
@@ -28,13 +23,12 @@ function haystack(e: Entry, index?: LabelIndex): string {
 }
 
 /** Simple in-memory full-text filter: every whitespace token must match. */
-export function searchEntries(entries: Entry[], query: string, questions?: CategoryQuestions): Entry[] {
+export function searchEntries(entries: Entry[], query: string): Entry[] {
   const q = query.trim().toLowerCase();
   if (!q) return entries;
-  const index = questions && questionLabelIndex(questions);
   const tokens = q.split(/\s+/);
   return entries.filter((e) => {
-    const hay = haystack(e, index);
+    const hay = haystack(e);
     return tokens.every((t) => hay.includes(t));
   });
 }
