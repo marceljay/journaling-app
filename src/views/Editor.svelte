@@ -12,7 +12,7 @@
   import Naps from "../components/Naps.svelte";
   import { deleteEntry, getChecklists, getDateLocale, getDayCutoff, getTimezone, getVault, isAutosave, isUse24Hour, knownTags, upsertEntry } from "../state";
   import { inBedMinutes, formatDuration } from "../lib/sleep";
-  import { formatClockTime, journalNowParts, shiftDate } from "../lib/datetime";
+  import { formatClockTime, formatDate, journalDayOf, nowParts, shiftDate } from "../lib/datetime";
   import { newEntry, normalizeEntry, SLEEP_TAG_SUGGESTIONS, type Entry } from "../models/types";
 
   interface Props {
@@ -27,19 +27,19 @@
   // normalized on vault load, but normalize the clone too for safety. Uses
   // untrack() since this is an intentional one-time snapshot -- it must NOT
   // reactively reset the draft if `existing` were ever to change identity.
-  // Set when the day cutoff dated a fresh entry to yesterday (a 00:30
-  // write-up still counts for the day it describes) — drives an inline
-  // notice with a one-tap opt-out. Cleared implicitly once the date differs.
-  let autoDatedYesterday = $state<string | null>(null);
   const draft: Entry = $state(
     untrack(() => {
       const questions = getChecklists();
       if (existing) return normalizeEntry(structuredClone(existing), questions);
-      const { date, time, shifted } = journalNowParts(getTimezone(), getDayCutoff());
-      if (shifted) autoDatedYesterday = date;
+      const { date, time } = nowParts(getTimezone());
       return newEntry(date, time, questions);
     }),
   );
+
+  // The journal day this entry counts for — derived from the (wall-clock)
+  // When field and the day cutoff, so stats/list bucketing always agrees
+  // with what the notice below the field says.
+  const journalDate = $derived(journalDayOf(draft, getDayCutoff()));
   const known = knownTags();
   const autosave = isAutosave();
   const use24Hour = isUse24Hour();
@@ -48,12 +48,13 @@
   let mode = $state<"write" | "split" | "preview">("write");
   const sleepDuration = $derived(inBedMinutes(draft.metrics.sleep.lightsOff, draft.metrics.sleep.gotUp));
 
-  // Naps already logged in the previous day's entry, linked read-only in the
-  // nap section (they're the naps that affected last night's sleep).
+  // Naps already logged in the previous journal day's entry, linked read-only
+  // in the nap section (they're the naps that affected last night's sleep).
   const prevNaps = $derived.by(() => {
-    const prev = shiftDate(draft.date, -1);
+    const cutoff = getDayCutoff();
+    const prev = shiftDate(journalDate, -1);
     return getVault()
-      .entries.filter((e) => e.date === prev && e.id !== draft.id)
+      .entries.filter((e) => e.id !== draft.id && journalDayOf(e, cutoff) === prev)
       .flatMap((e) => (e.metrics.sleep.naps ?? []).filter((n) => n.date === prev));
   });
 
@@ -129,12 +130,10 @@
         <input id="{uid}-location" type="text" placeholder="Where are you?" bind:value={draft.location.name} />
       </div>
     </div>
-    {#if autoDatedYesterday && draft.date === autoDatedYesterday}
+    {#if journalDate !== draft.date}
       <p class="muted small mb-0 mt-1.5">
-        Dated yesterday — it's before your {formatClockTime(getDayCutoff(), use24Hour)} day cutoff.
-        <button type="button" class="link small" onclick={() => (draft.date = shiftDate(draft.date, 1))}>
-          Count it for today instead
-        </button>
+        Counts for {formatDate(journalDate, dateLocale, { weekday: "short", day: "numeric", month: "short" })} — the
+        time is before your {formatClockTime(getDayCutoff(), use24Hour)} day cutoff.
       </p>
     {/if}
 
@@ -186,7 +185,7 @@
     </span>
     <Naps
       bind:naps={draft.metrics.sleep.naps}
-      entryDate={draft.date}
+      entryDate={journalDate}
       previous={prevNaps}
       {use24Hour}
       locale={dateLocale}

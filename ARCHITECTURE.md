@@ -38,12 +38,14 @@ Offline-first PWA, all client-side. No server, no network dependency.
 
 - **`Vault`** — `entries: Entry[]`, a saved `tags` vocabulary, and settings.
 - **`Entry`** — date/time, markdown `body`, free `tags`, a `location`
-  (name), and `metrics`. `date` is the **journal day** the entry is about, not
-  the wall-clock date it was written: a new entry started before the
-  configurable day cutoff (Settings → Date & time, default 02:00) is dated the
-  previous day, so a past-midnight write-up counts for the day it describes.
-  `createdAt`/`updatedAt` keep the real timestamps, and all date-bucketed
-  features (list grouping, stats, heatmap) key off the journal day. Metrics:
+  (name), and `metrics`. `date`/`time` are the wall-clock moment (what the
+  When picker shows). The **journal day** an entry counts for is *derived*,
+  never stored: before the configurable day cutoff (Settings → Date & time,
+  default 02:00) the previous day is still running, so a 01:00 entry on the
+  16th counts for the 15th. All date-bucketed features (list grouping and
+  card labels, stats, trend strip, heatmap) key off
+  `journalDayOf(entry, cutoff)` — never raw `date` — so editing the When
+  field or the cutoff re-buckets everything consistently. Metrics:
   - `mood`, `energy`: 0–10 sliders (decimals allowed).
   - `sleep` (`SleepBlock`): 0–10 score, tags, note, `lightsOff`/`gotUp` times,
     free-text `dreams`, `naps` (day, start, minutes, fell-asleep), and a

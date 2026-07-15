@@ -33,15 +33,14 @@ export function nowParts(timezone: string): { date: string; time: string } {
 }
 
 /**
- * Like nowParts, but the date is the *journal day*: before the cutoff
- * ("HH:MM", e.g. "02:00") the previous day is still running, so a 00:30
- * write-up is dated yesterday. The time stays the real wall clock; `shifted`
- * reports whether the cutoff moved the date (so the UI can say so).
+ * The *journal day* an entry counts for. `date`/`time` are the wall-clock
+ * moment (what the When picker shows); before the cutoff ("HH:MM", e.g.
+ * "02:00") the previous day is still running, so a 01:00 entry on the 16th
+ * counts for the 15th. Derived — never stored — so editing the When field or
+ * the cutoff re-buckets everything consistently.
  */
-export function journalNowParts(timezone: string, cutoff: string): { date: string; time: string; shifted: boolean } {
-  const { date, time } = nowParts(timezone);
-  const shifted = time < cutoff; // "HH:MM" compares correctly as strings
-  return { date: shifted ? shiftDate(date, -1) : date, time, shifted };
+export function journalDayOf(e: { date: string; time: string }, cutoff: string): string {
+  return e.time && e.time < cutoff ? shiftDate(e.date, -1) : e.date; // "HH:MM" compares correctly as strings
 }
 
 /** Render a stored "HH:MM" (24h) time string per the 12h/24h display setting. */

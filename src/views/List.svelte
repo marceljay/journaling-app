@@ -5,11 +5,11 @@
   import HeartIcon from "../components/icons/HeartIcon.svelte";
   import BedIcon from "../components/icons/BedIcon.svelte";
   import Sparkline from "../components/Sparkline.svelte";
-  import { getDateLocale, getTimezone, getVault, isUse24Hour } from "../state";
+  import { getDateLocale, getDayCutoff, getTimezone, getVault, isUse24Hour } from "../state";
   import { searchEntries } from "../search/search";
   import { dailyMetricSeries } from "../stats/stats";
   import { formatDuration, inBedMinutes } from "../lib/sleep";
-  import { formatClockTime, resolveTimeZone } from "../lib/datetime";
+  import { formatClockTime, journalDayOf, resolveTimeZone } from "../lib/datetime";
   import { stateVersion } from "../lib/store.svelte";
   import type { Entry } from "../models/types";
 
@@ -26,7 +26,9 @@
   }
   type Row = { kind: "header"; ym: string; yearStart: boolean } | { kind: "entry"; entry: Entry };
 
-  const ymOf = (e: Entry): string => e.date.slice(0, 7);
+  // Group and label by the *journal day* (cutoff-aware) — a 01:00 entry on
+  // the 16th belongs with the 15th; its card shows the day it counts for.
+  const ymOf = (e: Entry): string => journalDayOf(e, getDayCutoff()).slice(0, 7);
   const monthAbbr = (ym: string) => new Date(`${ym}-01T00:00`).toLocaleDateString(getDateLocale(), { month: "short" });
   const monthYearLabel = (ym: string) =>
     new Date(`${ym}-01T00:00`).toLocaleDateString(getDateLocale(), { month: "long", year: "numeric" });
@@ -36,7 +38,11 @@
   }
   function cardDate(e: Entry): string {
     stateVersion();
-    const day = parseDay(e.date).toLocaleDateString(getDateLocale(), { weekday: "short", day: "numeric", month: "short" });
+    const day = parseDay(journalDayOf(e, getDayCutoff())).toLocaleDateString(getDateLocale(), {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    });
     return e.time ? `${day} · ${formatClockTime(e.time, isUse24Hour())}` : day;
   }
   function fmtScore(n: number | null): string {
@@ -155,7 +161,7 @@
   // swaps the readout from the average to that day's value. Hidden while
   // searching or when nothing was logged in the window.
   const TREND_DAYS = 14;
-  const trendAll = $derived(dailyMetricSeries(sortedEntries, TREND_DAYS));
+  const trendAll = $derived(dailyMetricSeries(sortedEntries, TREND_DAYS, getDayCutoff()));
   let trendMetric = $state("Mood");
   const trend = $derived(trendAll.find((s) => s.label === trendMetric) ?? trendAll[0]);
   const showTrend = $derived(!searching && trend.values.some((v) => v !== null));

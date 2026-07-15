@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Tabs } from "bits-ui";
   import Sparkline from "../components/Sparkline.svelte";
-  import { getChecklists, getDateLocale, getVault } from "../state";
+  import { getChecklists, getDateLocale, getDayCutoff, getVault } from "../state";
   import {
     computeStats,
     loggingHeatmap,
@@ -19,7 +19,8 @@
   import { formatDuration } from "../lib/sleep";
 
   const entries = getVault().entries;
-  const stats = computeStats(entries, getChecklists());
+  const cutoff = getDayCutoff();
+  const stats = computeStats(entries, getChecklists(), cutoff);
 
   const PERIODS: { value: Period; label: string }[] = [
     { value: "week", label: "Week" },
@@ -27,12 +28,12 @@
     { value: "quarter", label: "Quarter" },
   ];
   let period = $state<Period>("week");
-  const series = $derived(metricSeries(entries, period));
+  const series = $derived(metricSeries(entries, period, cutoff));
   const caption = $derived(periodCaption(period));
 
-  const weekday = $derived(weekdayCounts(entries));
+  const weekday = $derived(weekdayCounts(entries, cutoff));
   const maxWeekday = $derived(Math.max(1, ...weekday.map((d) => d.count)));
-  const heatmapCols = $derived(loggingHeatmap(entries, 16));
+  const heatmapCols = $derived(loggingHeatmap(entries, 16, cutoff));
 
   const correlations = $derived(computeCorrelations(entries, { questions: getChecklists() }));
   const metricCorrelations = $derived(computeMetricCorrelations(entries));

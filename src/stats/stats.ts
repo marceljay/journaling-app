@@ -1,5 +1,6 @@
 import { CATEGORIES, questionLabelIndex, type CategoryId, type CategoryQuestions, type Entry } from "../models/types";
 import { inBedMinutes } from "../lib/sleep";
+import { journalDayOf } from "../lib/datetime";
 
 export interface MetricAvg {
   label: string;
@@ -80,11 +81,11 @@ const PERIOD_BUCKETS: Record<Period, { count: number; span: number }> = {
 };
 
 /** Group entries into ordered (oldest→newest) buckets of `span` days each. */
-function bucketize(entries: Entry[], count: number, span: number): Entry[][] {
+function bucketize(entries: Entry[], count: number, span: number, cutoff: string): Entry[][] {
   const today = midnight(new Date());
   const buckets: Entry[][] = Array.from({ length: count }, () => []);
   for (const e of entries) {
-    const diff = dayDiff(e.date, today);
+    const diff = dayDiff(journalDayOf(e, cutoff), today);
     if (diff < 0) continue;
     const idx = Math.floor(diff / span);
     if (idx < count) buckets[count - 1 - idx].push(e);
@@ -99,15 +100,15 @@ function seriesOf(buckets: Entry[][]): MetricSeries[] {
   });
 }
 
-export function metricSeries(entries: Entry[], period: Period): MetricSeries[] {
+export function metricSeries(entries: Entry[], period: Period, cutoff = "00:00"): MetricSeries[] {
   const { count, span } = PERIOD_BUCKETS[period];
-  return seriesOf(bucketize(entries, count, span));
+  return seriesOf(bucketize(entries, count, span, cutoff));
 }
 
 /** Daily means for all four metrics over the trailing `days` days (oldest →
  *  newest), for the home-page trend strip; null on days with nothing logged. */
-export function dailyMetricSeries(entries: Entry[], days: number): MetricSeries[] {
-  return seriesOf(bucketize(entries, days, 1));
+export function dailyMetricSeries(entries: Entry[], days: number, cutoff = "00:00"): MetricSeries[] {
+  return seriesOf(bucketize(entries, days, 1, cutoff));
 }
 
 export function periodCaption(period: Period): string {
@@ -119,10 +120,10 @@ export function periodCaption(period: Period): string {
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** Entry counts per weekday (Mon→Sun) so under-logged days stand out. */
-export function weekdayCounts(entries: Entry[]): { label: string; count: number }[] {
+export function weekdayCounts(entries: Entry[], cutoff = "00:00"): { label: string; count: number }[] {
   const counts = new Array(7).fill(0);
   for (const e of entries) {
-    const wd = (new Date(`${e.date}T00:00`).getDay() + 6) % 7; // 0 = Monday
+    const wd = (new Date(`${journalDayOf(e, cutoff)}T00:00`).getDay() + 6) % 7; // 0 = Monday
     counts[wd]++;
   }
   return WEEKDAYS.map((label, i) => ({ label, count: counts[i] }));
@@ -135,9 +136,12 @@ export interface HeatCell {
 }
 
 /** Contribution-style grid: `weeks` columns of 7 days (Mon→Sun), oldest first. */
-export function loggingHeatmap(entries: Entry[], weeks = 16): HeatCell[][] {
+export function loggingHeatmap(entries: Entry[], weeks = 16, cutoff = "00:00"): HeatCell[][] {
   const byDay = new Map<string, number>();
-  for (const e of entries) byDay.set(e.date, (byDay.get(e.date) ?? 0) + 1);
+  for (const e of entries) {
+    const day = journalDayOf(e, cutoff);
+    byDay.set(day, (byDay.get(day) ?? 0) + 1);
+  }
 
   const today = midnight(new Date());
   const monThisWeek = new Date(today);
@@ -167,8 +171,8 @@ export function loggingHeatmap(entries: Entry[], weeks = 16): HeatCell[][] {
  * renamed questions show their new label on old answers, deleted questions
  * are hidden. Without it, the labels stored on each entry are used as-is.
  */
-export function computeStats(entries: Entry[], questions?: CategoryQuestions): Stats {
-  const dates = entries.map((e) => e.date).sort();
+export function computeStats(entries: Entry[], questions?: CategoryQuestions, cutoff = "00:00"): Stats {
+  const dates = entries.map((e) => journalDayOf(e, cutoff)).sort();
 
   const metrics: MetricAvg[] = [
     { label: "Mood", avg: mean(entries.map((e) => e.metrics.mood)) },

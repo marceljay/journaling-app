@@ -5,13 +5,14 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
-- Journal-day cutoff: an entry started after midnight still counts for the day
-  it describes. New entries created before the cutoff time (Settings → Date &
-  time → "New day starts at", default 02:00) are dated the previous day;
-  `createdAt` keeps the real timestamp, so the list still orders them after
-  that day's evening entries. The editor notes when this happened — "Dated
-  yesterday…" — with a one-tap "Count it for today instead", and the When
-  picker can always override.
+- Journal-day cutoff: an entry made after midnight still counts for the day
+  it describes. The When field always holds the real wall-clock date/time; the
+  day an entry *counts for* is derived from it — any entry timed before the
+  cutoff (Settings → Date & time → "New day starts at", default 02:00) belongs
+  to the previous day, everywhere: list grouping and card labels, statistics,
+  the trend strip, and the heatmap. The editor shows "Counts for …" under the
+  When field whenever the cutoff applies. Changing the cutoff re-buckets
+  existing entries consistently, since nothing is stored twice.
 - Naps under the Sleep block: log each nap with the day it was taken (Today or
   Yesterday — the sleep section describes last night, so yesterday's naps are
   the ones that affected it), a start time, a duration in minutes, and a
