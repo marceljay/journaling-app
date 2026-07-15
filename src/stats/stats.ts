@@ -1,4 +1,4 @@
-import { CATEGORIES, type CategoryId, type Entry } from "../models/types";
+import { CATEGORIES, questionLabelIndex, type CategoryId, type CategoryQuestions, type Entry } from "../models/types";
 import { inBedMinutes } from "../lib/sleep";
 
 export interface MetricAvg {
@@ -8,6 +8,8 @@ export interface MetricAvg {
 }
 
 export interface ChecklistStat {
+  /** Stable question id — labels can collide (two questions, same wording). */
+  id: string;
   label: string;
   /** Which category this question belongs to. */
   category: CategoryId;
@@ -160,7 +162,12 @@ export function loggingHeatmap(entries: Entry[], weeks = 16): HeatCell[][] {
   return cols;
 }
 
-export function computeStats(entries: Entry[]): Stats {
+/**
+ * `questions` (the current definitions) enables read-time label resolution:
+ * renamed questions show their new label on old answers, deleted questions
+ * are hidden. Without it, the labels stored on each entry are used as-is.
+ */
+export function computeStats(entries: Entry[], questions?: CategoryQuestions): Stats {
   const dates = entries.map((e) => e.date).sort();
 
   const metrics: MetricAvg[] = [
@@ -179,19 +186,22 @@ export function computeStats(entries: Entry[]): Stats {
   // Aggregate checklist answers per question, ignoring "unknown". Keyed by
   // category + stable question id, so a rename doesn't split a question's
   // history and identical labels in different categories don't merge.
+  const index = questions && questionLabelIndex(questions);
   const order: string[] = [];
   const tally = new Map<
     string,
-    { label: string; category: CategoryId; categoryLabel: string; yes: number; no: number }
+    { qid: string; label: string; category: CategoryId; categoryLabel: string; yes: number; no: number }
   >();
   for (const e of entries) {
     for (const { id, label: categoryLabel } of CATEGORIES) {
+      const current = index?.[id];
       for (const item of e.checklists?.[id] ?? []) {
         if (item.state === "unknown") continue;
+        if (current && !current.has(item.id)) continue; // question since deleted — hidden, answer stays stored
         const key = `${id}:${item.id}`;
         let t = tally.get(key);
         if (!t) {
-          t = { label: item.label, category: id, categoryLabel, yes: 0, no: 0 };
+          t = { qid: item.id, label: current?.get(item.id) ?? item.label, category: id, categoryLabel, yes: 0, no: 0 };
           tally.set(key, t);
           order.push(key);
         }
@@ -201,9 +211,9 @@ export function computeStats(entries: Entry[]): Stats {
     }
   }
   const checklist: ChecklistStat[] = order.map((key) => {
-    const { label, category, categoryLabel, yes, no } = tally.get(key)!;
+    const { qid, label, category, categoryLabel, yes, no } = tally.get(key)!;
     const answered = yes + no;
-    return { label, category, categoryLabel, yes, no, pct: answered ? yes / answered : null };
+    return { id: qid, label, category, categoryLabel, yes, no, pct: answered ? yes / answered : null };
   });
 
   // Tag frequency across all tag fields.

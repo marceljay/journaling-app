@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Tabs } from "bits-ui";
   import Sparkline from "../components/Sparkline.svelte";
-  import { getDateLocale, getVault } from "../state";
+  import { getChecklists, getDateLocale, getVault } from "../state";
   import {
     computeStats,
     loggingHeatmap,
@@ -19,7 +19,7 @@
   import { formatDuration } from "../lib/sleep";
 
   const entries = getVault().entries;
-  const stats = computeStats(entries);
+  const stats = computeStats(entries, getChecklists());
 
   const PERIODS: { value: Period; label: string }[] = [
     { value: "week", label: "Week" },
@@ -34,7 +34,7 @@
   const maxWeekday = $derived(Math.max(1, ...weekday.map((d) => d.count)));
   const heatmapCols = $derived(loggingHeatmap(entries, 16));
 
-  const correlations = $derived(computeCorrelations(entries));
+  const correlations = $derived(computeCorrelations(entries, { questions: getChecklists() }));
   const metricCorrelations = $derived(computeMetricCorrelations(entries));
 
   // Checklist answers, most-answered first; collapsed to the top few with a
@@ -254,7 +254,7 @@
       {:else if correlations.groups.length === 0}
         <p class="muted">No notable correlations so far.</p>
       {:else}
-        {#each correlations.groups.slice(0, 8) as g (g.category + g.question)}
+        {#each correlations.groups.slice(0, 8) as g (g.category + ":" + g.qid)}
           {@render corrGroup(g)}
         {/each}
       {/if}
@@ -296,7 +296,7 @@
             ? ""
             : "[mask-image:linear-gradient(to_bottom,black_45%,transparent)]"}
         >
-          {#each checklistVisible as c (c.category + c.label)}
+          {#each checklistVisible as c (c.category + ":" + c.id)}
             {@render bar(
               `${c.label} · ${c.categoryLabel}`,
               c.pct === null ? "—" : `${Math.round(c.pct * 100)}% · ${c.yes}/${c.yes + c.no}`,

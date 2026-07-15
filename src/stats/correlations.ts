@@ -1,4 +1,4 @@
-import { CATEGORIES, type CategoryId, type Entry } from "../models/types";
+import { CATEGORIES, questionLabelIndex, type CategoryId, type CategoryQuestions, type Entry } from "../models/types";
 
 /**
  * Correlations between checklist questions (binary yes/no, across every
@@ -30,6 +30,8 @@ export interface MetricCell {
 /** All of one question's metric correlations, side by side. */
 export interface QuestionCorrelations {
   question: string;
+  /** Stable question id — labels can collide (two questions, same wording). */
+  qid: string;
   category: CategoryId;
   categoryLabel: string;
   /** One cell per metric, in a fixed order (Mood, Energy, Sleep, Health). */
@@ -145,12 +147,16 @@ export interface CorrelationOptions {
   minN?: number;
   /** Ignore correlations weaker than this to cut noise. */
   minAbsR?: number;
+  /** Current question definitions — resolves renamed labels and hides deleted
+   *  questions at read time. Stored entry labels are used as-is when absent. */
+  questions?: CategoryQuestions;
 }
 
 export function computeCorrelations(
   entries: Entry[],
-  { minN = 15, minAbsR = 0.2 }: CorrelationOptions = {},
+  { minN = 15, minAbsR = 0.2, questions: definitions }: CorrelationOptions = {},
 ): CorrelationResult {
+  const index = definitions && questionLabelIndex(definitions);
   // Every (category, question) pair that appears in any entry's checklists,
   // keyed by category + stable question id so a rename doesn't split a
   // question's history and identical labels in two categories stay distinct.
@@ -158,9 +164,12 @@ export function computeCorrelations(
   const questions = new Map<string, { category: CategoryId; qid: string; label: string }>();
   for (const e of entries) {
     for (const { id } of CATEGORIES) {
+      const current = index?.[id];
       for (const item of e.checklists?.[id] ?? []) {
+        if (current && !current.has(item.id)) continue; // question since deleted — hidden, answer stays stored
         const key = `${id}:${item.id}`;
-        if (!questions.has(key)) questions.set(key, { category: id, qid: item.id, label: item.label });
+        if (!questions.has(key))
+          questions.set(key, { category: id, qid: item.id, label: current?.get(item.id) ?? item.label });
       }
     }
   }
@@ -194,7 +203,7 @@ export function computeCorrelations(
     const maxAbsR = Math.max(0, ...cells.map((c) => (c.r === null ? 0 : Math.abs(c.r))));
     if (maxAbsR >= minAbsR) {
       const categoryLabel = CATEGORIES.find((c) => c.id === category)!.label;
-      groups.push({ question: label, category, categoryLabel, cells, maxAbsR });
+      groups.push({ question: label, qid, category, categoryLabel, cells, maxAbsR });
     }
   }
 

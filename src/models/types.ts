@@ -42,6 +42,18 @@ export type CategoryId = (typeof CATEGORIES)[number]["id"];
 /** Question definitions per category, the user-editable source of truth. */
 export type CategoryQuestions = Record<CategoryId, Question[]>;
 
+/**
+ * Per-category id -> current label lookup. Aggregators (stats, correlations,
+ * search) resolve labels through this at read time, so a rename in Settings
+ * shows everywhere immediately and a deleted question disappears — entries
+ * keep their stored answers untouched (the soft-delete contract).
+ */
+export function questionLabelIndex(questions: CategoryQuestions): Record<CategoryId, Map<string, string>> {
+  return Object.fromEntries(
+    CATEGORIES.map(({ id }) => [id, new Map((questions[id] ?? []).map((q) => [q.id, q.label]))]),
+  ) as Record<CategoryId, Map<string, string>>;
+}
+
 /** Answered checklist per category, stored on each entry. */
 export type CategoryChecklists = Record<CategoryId, ChecklistItem[]>;
 

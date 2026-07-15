@@ -57,6 +57,20 @@ All notable changes to this project are documented here.
   defaulting to 00:00.
 
 ### Fixed
+- Renaming or deleting a checklist question now shows up in Stats, Habit
+  correlations, and search immediately: those readers resolve labels from the
+  current question definitions at read time instead of the per-entry snapshot,
+  which only reconciled on the next unlock. Deleting still leaves stored
+  answers untouched (re-adding the same wording recovers them), and searching
+  the new wording finds old entries.
+- Importing a backup made before the custom-questions feature now normalizes
+  its entries during the merge (previously their sleep-checklist history was
+  invisible in Stats/search until the next unlock), and the backup's question
+  definitions are folded in by id so answers to questions you don't have yet
+  stay visible.
+- Two checklist questions with the same wording no longer crash the Stats
+  page: the "Checklist answers" and "Habit correlations" lists are keyed by
+  the stable question id instead of the (collidable) label.
 - Restoring a backup during onboarding no longer forces choosing a new
   password: the password that decrypted the backup is kept for this device by
   default, with a "Use a different one" opt-out (and a way back). Unencrypted

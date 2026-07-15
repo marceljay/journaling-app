@@ -247,9 +247,11 @@ export function getCategoryQuestions(id: CategoryId): Question[] {
 
 /**
  * Replace one category's question set. Answers are keyed by question id, so
- * editing a label here preserves history; adding/removing questions reconciles
- * lazily on next load (see normalizeEntry) and live drafts re-read via
- * getChecklists(). Only the definitions are persisted — no bulk entry rewrite.
+ * editing a label here preserves history. Entry-side snapshots reconcile
+ * lazily on next load (see normalizeEntry), but readers don't wait for that:
+ * stats/correlations/search resolve labels from these definitions at read
+ * time (questionLabelIndex), so renames and deletes show immediately. Only
+ * the definitions are persisted — no bulk entry rewrite.
  */
 export async function setCategoryQuestions(id: CategoryId, questions: Question[]): Promise<void> {
   getVault().settings.checklists[id] = questions;
@@ -341,6 +343,20 @@ export async function changePassword(newPassword: string): Promise<void> {
 /** Merge imported entries into the current vault (imported wins on id clash). */
 export function importVault(incoming: Vault): { added: number; updated: number } {
   const v = getVault();
+  // Normalize the backup to the current schema before merging (mirrors
+  // restoreVaultFromImport) — legacy entries would otherwise carry their
+  // checklist answers in the old shape, invisible to stats/search until the
+  // next unlock re-normalizes the vault.
+  ensureShape(incoming);
+  // Fold the backup's question definitions in (union by id, ours win) so
+  // answers to questions we don't have yet stay visible instead of being
+  // treated as deleted.
+  for (const { id } of CATEGORIES) {
+    const have = new Set(v.settings.checklists[id].map((q) => q.id));
+    for (const q of incoming.settings.checklists[id]) {
+      if (!have.has(q.id)) v.settings.checklists[id].push(q);
+    }
+  }
   const byId = new Map(v.entries.map((e) => [e.id, e]));
   let added = 0;
   let updated = 0;

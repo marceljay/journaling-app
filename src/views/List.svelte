@@ -5,7 +5,7 @@
   import HeartIcon from "../components/icons/HeartIcon.svelte";
   import BedIcon from "../components/icons/BedIcon.svelte";
   import Sparkline from "../components/Sparkline.svelte";
-  import { getDateLocale, getTimezone, getVault, isUse24Hour } from "../state";
+  import { getChecklists, getDateLocale, getTimezone, getVault, isUse24Hour } from "../state";
   import { searchEntries } from "../search/search";
   import { dailyMetricSeries } from "../stats/stats";
   import { formatDuration, inBedMinutes } from "../lib/sleep";
@@ -129,7 +129,7 @@
 
   let query = $state("");
   const searching = $derived(query.trim() !== "");
-  const filtered = $derived(searchEntries(sortedEntries, query));
+  const filtered = $derived(searchEntries(sortedEntries, query, getChecklists()));
 
   const rows = $derived.by((): Row[] => {
     if (searching) return filtered.map((entry) => ({ kind: "entry", entry }) as const);
