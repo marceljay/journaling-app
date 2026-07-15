@@ -38,10 +38,16 @@ Offline-first PWA, all client-side. No server, no network dependency.
 
 - **`Vault`** — `entries: Entry[]`, a saved `tags` vocabulary, and settings.
 - **`Entry`** — date/time, markdown `body`, free `tags`, a `location`
-  (name + tags), and `metrics`:
+  (name), and `metrics`. `date` is the **journal day** the entry is about, not
+  the wall-clock date it was written: a new entry started before the
+  configurable day cutoff (Settings → Date & time, default 02:00) is dated the
+  previous day, so a past-midnight write-up counts for the day it describes.
+  `createdAt`/`updatedAt` keep the real timestamps, and all date-bucketed
+  features (list grouping, stats, heatmap) key off the journal day. Metrics:
   - `mood`, `energy`: 0–10 sliders (decimals allowed).
   - `sleep` (`SleepBlock`): 0–10 score, tags, note, `lightsOff`/`gotUp` times,
-    free-text `dreams`, and a **tri-state checklist** of yes/no questions.
+    free-text `dreams`, `naps` (day, start, minutes, fell-asleep), and a
+    **tri-state checklist** of yes/no questions.
   - `health`: 0–10 score, tags, note.
 - **`Envelope`** — the on-disk / exported wire format. The IndexedDB record and
   the export file share this shape, so "export" is just writing the stored blob

@@ -5,6 +5,13 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- Journal-day cutoff: an entry started after midnight still counts for the day
+  it describes. New entries created before the cutoff time (Settings → Date &
+  time → "New day starts at", default 02:00) are dated the previous day;
+  `createdAt` keeps the real timestamp, so the list still orders them after
+  that day's evening entries. The editor notes when this happened — "Dated
+  yesterday…" — with a one-tap "Count it for today instead", and the When
+  picker can always override.
 - Naps under the Sleep block: log each nap with the day it was taken (Today or
   Yesterday — the sleep section describes last night, so yesterday's naps are
   the ones that affected it), a start time, a duration in minutes, and a

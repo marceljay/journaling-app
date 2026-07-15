@@ -248,6 +248,12 @@ export interface VaultSettings {
   timezone: string;
   /** BCP-47 locale for date display/entry order. "en-GB" => DD/MM/YYYY (European, default), "en-US" => MM/DD/YYYY. */
   dateLocale: string;
+  /**
+   * "HH:MM" the new journal day starts. A new entry created before this time
+   * is dated the previous day — a 00:30 write-up still counts for the day it
+   * describes. entry.date is the *journal day*; createdAt keeps the real time.
+   */
+  dayCutoff: string;
   /** User-defined yes/no questions per category. Labels only; answers live on entries. */
   checklists: CategoryQuestions;
 }
@@ -307,6 +313,7 @@ export function emptyVault(): Vault {
       use24Hour: true,
       timezone: "auto",
       dateLocale: "en-GB",
+      dayCutoff: "02:00",
       checklists: defaultCategoryQuestions(),
     },
     entries: [],

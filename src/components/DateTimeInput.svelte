@@ -29,6 +29,17 @@
   let dateValue = $state<DateValue | undefined>(parseDate(date));
   let timeValue = $state<Time | undefined>(timeFromString(time));
 
+  // Follow external writes to the bound props (e.g. the editor's "count it
+  // for today instead" link). Guarded so edits coming *from* the segments
+  // (which already match) don't churn the internal value mid-typing.
+  $effect(() => {
+    if (date !== (dateValue?.toString() ?? "")) dateValue = parseDate(date);
+  });
+  $effect(() => {
+    const current = timeValue ? `${pad2(timeValue.hour)}:${pad2(timeValue.minute)}` : "";
+    if (time !== current) timeValue = timeFromString(time);
+  });
+
   function onDateChange(v: DateValue | undefined): void {
     dateValue = v;
     if (v) date = v.toString();

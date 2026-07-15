@@ -55,6 +55,7 @@ function ensureShape(v: Vault): Vault {
   if (typeof v.settings.use24Hour !== "boolean") v.settings.use24Hour = true;
   if (typeof v.settings.timezone !== "string") v.settings.timezone = "auto";
   if (typeof v.settings.dateLocale !== "string") v.settings.dateLocale = "en-GB";
+  if (typeof v.settings.dayCutoff !== "string") v.settings.dayCutoff = "02:00";
   v.settings.checklists = ensureQuestions(v.settings.checklists);
   if (Array.isArray(v.entries)) {
     v.entries.forEach((e) => normalizeEntry(e, v.settings.checklists));
@@ -249,6 +250,17 @@ export async function setDateLocale(locale: string): Promise<void> {
 }
 
 /** The user's per-category yes/no question definitions (labels only). */
+/** "HH:MM" the new journal day starts; entries created earlier are dated the previous day. */
+export function getDayCutoff(): string {
+  return vault?.settings.dayCutoff ?? "02:00";
+}
+
+export async function setDayCutoff(cutoff: string): Promise<void> {
+  getVault().settings.dayCutoff = cutoff;
+  await flush();
+  emit();
+}
+
 export function getChecklists(): CategoryQuestions {
   return vault?.settings.checklists ?? defaultCategoryQuestions();
 }

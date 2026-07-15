@@ -32,6 +32,18 @@ export function nowParts(timezone: string): { date: string; time: string } {
   };
 }
 
+/**
+ * Like nowParts, but the date is the *journal day*: before the cutoff
+ * ("HH:MM", e.g. "02:00") the previous day is still running, so a 00:30
+ * write-up is dated yesterday. The time stays the real wall clock; `shifted`
+ * reports whether the cutoff moved the date (so the UI can say so).
+ */
+export function journalNowParts(timezone: string, cutoff: string): { date: string; time: string; shifted: boolean } {
+  const { date, time } = nowParts(timezone);
+  const shifted = time < cutoff; // "HH:MM" compares correctly as strings
+  return { date: shifted ? shiftDate(date, -1) : date, time, shifted };
+}
+
 /** Render a stored "HH:MM" (24h) time string per the 12h/24h display setting. */
 export function formatClockTime(time: string, use24Hour: boolean): string {
   if (use24Hour) return time;

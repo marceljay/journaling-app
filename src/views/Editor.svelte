@@ -10,9 +10,9 @@
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
   import { renderMarkdown } from "../ui/markdown";
   import Naps from "../components/Naps.svelte";
-  import { deleteEntry, getChecklists, getDateLocale, getTimezone, getVault, isAutosave, isUse24Hour, knownTags, upsertEntry } from "../state";
+  import { deleteEntry, getChecklists, getDateLocale, getDayCutoff, getTimezone, getVault, isAutosave, isUse24Hour, knownTags, upsertEntry } from "../state";
   import { inBedMinutes, formatDuration } from "../lib/sleep";
-  import { nowParts, shiftDate } from "../lib/datetime";
+  import { formatClockTime, journalNowParts, shiftDate } from "../lib/datetime";
   import { newEntry, normalizeEntry, SLEEP_TAG_SUGGESTIONS, type Entry } from "../models/types";
 
   interface Props {
@@ -27,11 +27,16 @@
   // normalized on vault load, but normalize the clone too for safety. Uses
   // untrack() since this is an intentional one-time snapshot -- it must NOT
   // reactively reset the draft if `existing` were ever to change identity.
+  // Set when the day cutoff dated a fresh entry to yesterday (a 00:30
+  // write-up still counts for the day it describes) — drives an inline
+  // notice with a one-tap opt-out. Cleared implicitly once the date differs.
+  let autoDatedYesterday = $state<string | null>(null);
   const draft: Entry = $state(
     untrack(() => {
       const questions = getChecklists();
       if (existing) return normalizeEntry(structuredClone(existing), questions);
-      const { date, time } = nowParts(getTimezone());
+      const { date, time, shifted } = journalNowParts(getTimezone(), getDayCutoff());
+      if (shifted) autoDatedYesterday = date;
       return newEntry(date, time, questions);
     }),
   );
@@ -124,6 +129,14 @@
         <input id="{uid}-location" type="text" placeholder="Where are you?" bind:value={draft.location.name} />
       </div>
     </div>
+    {#if autoDatedYesterday && draft.date === autoDatedYesterday}
+      <p class="muted small mb-0 mt-1.5">
+        Dated yesterday — it's before your {formatClockTime(getDayCutoff(), use24Hour)} day cutoff.
+        <button type="button" class="link small" onclick={() => (draft.date = shiftDate(draft.date, 1))}>
+          Count it for today instead
+        </button>
+      </p>
+    {/if}
 
     <div class="field-label">Entry</div>
     <div class="mt-1.5">

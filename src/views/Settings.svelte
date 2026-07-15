@@ -2,10 +2,12 @@
   import {
     changePassword,
     getDateLocale,
+    getDayCutoff,
     getJournalName,
     getMasterKey,
     getTimezone,
     getVault,
+    setDayCutoff,
     setJournalName,
     importVault,
     isAutosave,
@@ -30,6 +32,7 @@
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
   import ImportMergeDialog from "../components/ImportMergeDialog.svelte";
   import ChecklistEditor from "../components/ChecklistEditor.svelte";
+  import TimeInput from "../components/TimeInput.svelte";
 
   const encrypted = $derived.by(() => {
     stateVersion();
@@ -75,6 +78,18 @@
     themeMode = mode;
     setThemeMode(mode);
   }
+
+  // Day cutoff: bound to the TimeInput, persisted whenever it lands on a new
+  // valid value (segment edits update the binding directly; there's no
+  // change event to hook instead).
+  let dayCutoff = $state(getDayCutoff());
+  $effect(() => {
+    const v = dayCutoff;
+    if (v && v !== getDayCutoff()) {
+      void setDayCutoff(v);
+      flash(`Entries before ${v} now count for the previous day.`);
+    }
+  });
 
   let journalName = $state(getJournalName());
   async function renameJournal() {
@@ -318,6 +333,13 @@
     <button class="secondary" onclick={toggleDateFormat}>
       {dateEuropean ? "Switch to US dates (MM/DD/YYYY)" : "Switch to European dates (DD/MM/YYYY)"}
     </button>
+    <div class="max-w-[180px] [&_.field-label]:mt-[18px]">
+      <TimeInput label="New day starts at" bind:time={dayCutoff} {use24Hour} locale={getDateLocale()} />
+    </div>
+    <p class="muted small mt-1.5">
+      An entry you start before this time is dated the previous day — a past-midnight write-up still counts for the
+      day it describes.
+    </p>
     <label class="field-label" for="timezone-select">Timezone</label>
     <div class="row mt-1.5">
       <select id="timezone-select" class="mt-0 w-auto max-w-[220px]" value={timezone} onchange={onTimezoneChange}>
