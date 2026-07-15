@@ -1,6 +1,16 @@
 import { buildEnvelope, getJournalName } from "../state";
 import { decryptVault, type WrongPasswordError } from "../crypto/envelope";
-import { slugify, type Envelope, type Vault } from "../models/types";
+import { slugify, VAULT_SCHEMA_VERSION, type Envelope, type Vault } from "../models/types";
+
+/** The file's plaintext schemaVersion is newer than this app understands. */
+export class SchemaTooNewError extends Error {
+  constructor(found: number) {
+    super(
+      `This backup uses data schema v${found}, but this app only knows v${VAULT_SCHEMA_VERSION} — update the app, then import.`,
+    );
+    this.name = "SchemaTooNewError";
+  }
+}
 
 function exportFilename(): string {
   const d = new Date().toISOString().slice(0, 10);
@@ -51,6 +61,12 @@ export function pickImportFile(): Promise<Envelope | null> {
         const env = JSON.parse(await file.text()) as Envelope;
         if (env.format !== "journal-vault") {
           throw new Error("Not a Journal export file.");
+        }
+        // Plaintext mirror of the payload's schemaVersion — reject a
+        // newer-schema file up front instead of failing mid-merge (absent on
+        // files from before the mirror existed, which are all v1).
+        if (typeof env.schemaVersion === "number" && env.schemaVersion > VAULT_SCHEMA_VERSION) {
+          throw new SchemaTooNewError(env.schemaVersion);
         }
         resolve(env);
       } catch (e) {

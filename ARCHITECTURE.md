@@ -45,7 +45,17 @@ Offline-first PWA, all client-side. No server, no network dependency.
   - `health`: 0–10 score, tags, note.
 - **`Envelope`** — the on-disk / exported wire format. The IndexedDB record and
   the export file share this shape, so "export" is just writing the stored blob
-  to a file.
+  to a file. Its plaintext header carries `version` (the envelope/crypto
+  wrapper format), a mirror of the payload's `schemaVersion`, and the optional
+  journal `name` — all readable without decrypting, so "which journal is this
+  and can this app read it?" is answerable from the file alone (imports reject
+  newer-schema files up front with a clear error).
+
+The canonical schema **is** the TypeScript types in `src/models/types.ts`,
+versioned by `VAULT_SCHEMA_VERSION` (stored as `schemaVersion` in the vault).
+Additive/renaming changes are absorbed lazily by `ensureShape`/`normalizeEntry`
+on load without a version bump; the version is bumped only for breaking shape
+changes a lazy upgrade can't express.
 
 ## Encryption
 

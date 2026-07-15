@@ -1,6 +1,6 @@
 <script lang="ts">
   import { createVault, restoreVaultFromImport, setJournalName, VaultExistsError } from "../state";
-  import { decryptImport, pickImportFile } from "../sync/file";
+  import { decryptImport, pickImportFile, SchemaTooNewError } from "../sync/file";
   import { WrongPasswordError } from "../crypto/envelope";
   import PromptDialog from "../components/PromptDialog.svelte";
   import type { Envelope, Vault } from "../models/types";
@@ -49,8 +49,8 @@
       importPassword = null;
       useNewPassword = false;
       name = importedVault.settings.name ?? "";
-    } catch {
-      error = "Could not read that file — is it a Journal export?";
+    } catch (e) {
+      error = e instanceof SchemaTooNewError ? e.message : "Could not read that file — is it a Journal export?";
     }
   }
 

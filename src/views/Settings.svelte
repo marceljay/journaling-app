@@ -18,7 +18,7 @@
     setUse24Hour,
     wipeAll,
   } from "../state";
-  import { decryptImport, exportVault, pickImportFile } from "../sync/file";
+  import { decryptImport, exportVault, pickImportFile, SchemaTooNewError } from "../sync/file";
   import { WrongPasswordError } from "../crypto/envelope";
   import { bindFolder, isFolderBound, isFolderSyncSupported, unbindFolder } from "../sync/fsaccess";
   import { clearSessionPin, hasSessionPin, setSessionPin } from "../crypto/pin";
@@ -166,8 +166,8 @@
         return;
       }
       openMergeDialog(await decryptImport(env, ""), null);
-    } catch {
-      flash("Import failed.", true);
+    } catch (e) {
+      flash(e instanceof SchemaTooNewError ? e.message : "Import failed.", true);
     }
   }
   async function submitImportPassword(pw: string) {

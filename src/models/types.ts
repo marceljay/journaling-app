@@ -231,8 +231,16 @@ export interface VaultSettings {
   checklists: CategoryQuestions;
 }
 
+/**
+ * Version of the vault payload schema (the shapes in this file). Bump when a
+ * change can't be absorbed by the lazy upgrades in ensureShape/normalizeEntry.
+ * Mirrored in plaintext on the envelope so a version conflict is debuggable
+ * without decrypting the file.
+ */
+export const VAULT_SCHEMA_VERSION = 1;
+
 export interface Vault {
-  schemaVersion: 1;
+  schemaVersion: number;
   settings: VaultSettings;
   entries: Entry[];
   /** Saved tag vocabulary the user has built, for reuse/autocomplete. */
@@ -245,7 +253,11 @@ export interface Vault {
  */
 export interface Envelope {
   format: "journal-vault";
+  /** Envelope (wrapper/crypto) format version — not the payload schema. */
   version: 1;
+  /** The payload vault's schemaVersion, mirrored in plaintext so version
+   *  conflicts can be diagnosed without decrypting. */
+  schemaVersion: number;
   /** Journal name, in plaintext by design: shown on the lock screen and in
    *  import prompts before the payload can be decrypted. */
   name?: string;
@@ -266,7 +278,7 @@ export interface Envelope {
 
 export function emptyVault(): Vault {
   return {
-    schemaVersion: 1,
+    schemaVersion: VAULT_SCHEMA_VERSION,
     settings: {
       name: "",
       encryptionEnabled: true,

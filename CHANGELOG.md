@@ -5,6 +5,11 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- The vault's data-schema version is now mirrored in the plaintext header of
+  every stored/exported file (next to the envelope-format version and journal
+  name), so schema conflicts are debuggable without decrypting. Importing a
+  file with a newer schema than the app understands fails up front with a
+  clear "update the app" message instead of a generic import error.
 - Journals can be named (optionally, at onboarding or under Settings →
   Journal). The name greets you on the lock screen, titles the home view,
   prefixes export filenames, and identifies backups in the import password
