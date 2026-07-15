@@ -57,6 +57,25 @@ export function questionLabelIndex(questions: CategoryQuestions): Record<Categor
 /** Answered checklist per category, stored on each entry. */
 export type CategoryChecklists = Record<CategoryId, ChecklistItem[]>;
 
+/** Whether a nap attempt actually became sleep. */
+export type NapSleepState = "yes" | "almost" | "no";
+
+/** A daytime nap (or attempt), logged under the Sleep block. */
+export interface Nap {
+  id: string;
+  /** "YYYY-MM-DD" the nap was taken — the entry's own day or the day before. */
+  date: string;
+  /** HH:MM start time, "" when unset. */
+  time: string;
+  /** Length in minutes; null when unset. */
+  minutes: number | null;
+  fellAsleep: NapSleepState;
+}
+
+export function newNap(date: string): Nap {
+  return { id: crypto.randomUUID(), date, time: "", minutes: null, fellAsleep: "yes" };
+}
+
 /** Sleep adds time-of-day fields and a dream note on top of the base metric. */
 export interface SleepBlock extends MetricBlock {
   /** HH:MM the light went off. */
@@ -65,6 +84,8 @@ export interface SleepBlock extends MetricBlock {
   gotUp: string;
   /** Free-text recollection of dreams. */
   dreams: string;
+  /** Daytime naps (today or the day before). */
+  naps: Nap[];
 }
 
 export interface LocationBlock {
@@ -327,6 +348,7 @@ export function newEntry(
         lightsOff: "",
         gotUp: "",
         dreams: "",
+        naps: [],
       },
       health: { score: null, tags: [], note: "" },
     },
@@ -362,6 +384,7 @@ export function normalizeEntry(
   if (sleep.lightsOff === undefined) sleep.lightsOff = "";
   if (sleep.gotUp === undefined) sleep.gotUp = "";
   if (sleep.dreams === undefined) sleep.dreams = "";
+  if (!Array.isArray(sleep.naps)) sleep.naps = [];
 
   // Migrate the legacy single Sleep checklist (metrics.sleep.checklist) into the
   // generic per-category store, then drop it. Existing answers win over any that

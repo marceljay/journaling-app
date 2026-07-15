@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- Naps under the Sleep block: log each nap with the day it was taken (Today or
+  Yesterday — the sleep section describes last night, so yesterday's naps are
+  the ones that affected it), a start time, a duration in minutes, and a
+  "Fell asleep?" answer (Yes / Almost / No). Naps already logged in the
+  previous day's entry are shown as a read-only line when you open today's
+  nap section, so they don't need re-entering.
 - The vault's data-schema version is now mirrored in the plaintext header of
   every stored/exported file (next to the envelope-format version and journal
   name), so schema conflicts are debuggable without decrypting. Importing a

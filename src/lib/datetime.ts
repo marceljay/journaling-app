@@ -11,6 +11,13 @@ export function formatDate(isoDate: string, locale: string, options: Intl.DateTi
   return new Date(`${isoDate}T00:00`).toLocaleDateString(locale, options);
 }
 
+/** Shift a "YYYY-MM-DD" date by whole days (DST-safe: computed at UTC noon). */
+export function shiftDate(isoDate: string, days: number): string {
+  const d = new Date(`${isoDate}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 /** "auto" follows the device's current timezone; anything else is an IANA name. */
 export function resolveTimeZone(timezone: string): string {
   return timezone === "auto" ? getLocalTimeZone() : timezone;

@@ -9,9 +9,10 @@
   import TimeInput from "../components/TimeInput.svelte";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
   import { renderMarkdown } from "../ui/markdown";
-  import { deleteEntry, getChecklists, getDateLocale, getTimezone, isAutosave, isUse24Hour, knownTags, upsertEntry } from "../state";
+  import Naps from "../components/Naps.svelte";
+  import { deleteEntry, getChecklists, getDateLocale, getTimezone, getVault, isAutosave, isUse24Hour, knownTags, upsertEntry } from "../state";
   import { inBedMinutes, formatDuration } from "../lib/sleep";
-  import { nowParts } from "../lib/datetime";
+  import { nowParts, shiftDate } from "../lib/datetime";
   import { newEntry, normalizeEntry, SLEEP_TAG_SUGGESTIONS, type Entry } from "../models/types";
 
   interface Props {
@@ -41,6 +42,15 @@
 
   let mode = $state<"write" | "split" | "preview">("write");
   const sleepDuration = $derived(inBedMinutes(draft.metrics.sleep.lightsOff, draft.metrics.sleep.gotUp));
+
+  // Naps already logged in the previous day's entry, linked read-only in the
+  // nap section (they're the naps that affected last night's sleep).
+  const prevNaps = $derived.by(() => {
+    const prev = shiftDate(draft.date, -1);
+    return getVault()
+      .entries.filter((e) => e.date === prev && e.id !== draft.id)
+      .flatMap((e) => (e.metrics.sleep.naps ?? []).filter((n) => n.date === prev));
+  });
 
   let closed = false;
   let showDeleteConfirm = $state(false);
@@ -161,6 +171,13 @@
     <span class="mt-2 block min-h-[1.1em] font-mono text-[0.82rem] text-ember">
       {sleepDuration === null ? "" : `≈ ${formatDuration(sleepDuration)} in bed`}
     </span>
+    <Naps
+      bind:naps={draft.metrics.sleep.naps}
+      entryDate={draft.date}
+      previous={prevNaps}
+      {use24Hour}
+      locale={dateLocale}
+    />
     {#if draft.checklists.sleep.length > 0}
       <div class="field-label">Last night</div>
       <Checklist items={draft.checklists.sleep} collapseAfter={3} />
