@@ -48,8 +48,11 @@ export async function encryptVault(
   meta?: { salt: Uint8Array<ArrayBuffer>; iterations: number },
 ): Promise<Envelope> {
   const json = JSON.stringify(vault);
+  // The name rides in plaintext (even on encrypted envelopes) so the lock
+  // screen and import prompts can say which journal this is before unlock.
+  const name = vault.settings.name?.trim();
   if (!key) {
-    return { format: "journal-vault", version: 1, encrypted: false, payload: json };
+    return { format: "journal-vault", version: 1, ...(name ? { name } : {}), encrypted: false, payload: json };
   }
   if (!meta) throw new Error("encryptVault: meta (salt, iterations) required when encrypting");
   const iv = randomBytes(12);
@@ -59,6 +62,7 @@ export async function encryptVault(
   return {
     format: "journal-vault",
     version: 1,
+    ...(name ? { name } : {}),
     encrypted: true,
     kdf: {
       name: "PBKDF2",

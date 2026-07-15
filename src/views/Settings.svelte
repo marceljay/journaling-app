@@ -2,9 +2,11 @@
   import {
     changePassword,
     getDateLocale,
+    getJournalName,
     getMasterKey,
     getTimezone,
     getVault,
+    setJournalName,
     importVault,
     isAutosave,
     isEncrypted,
@@ -74,6 +76,14 @@
     setThemeMode(mode);
   }
 
+  let journalName = $state(getJournalName());
+  async function renameJournal() {
+    if (journalName.trim() === getJournalName()) return;
+    await setJournalName(journalName);
+    journalName = getJournalName();
+    flash(journalName ? `Journal renamed to “${journalName}”.` : "Journal name removed.");
+  }
+
   let status = $state("");
   let statusOk = $state(true);
   function flash(msg: string, isError = false) {
@@ -95,6 +105,7 @@
   let showWipeAll = $state(false);
   let pendingImportEnvelope: Awaited<ReturnType<typeof pickImportFile>> = null;
   let importPasswordError = $state("");
+  let importSourceName = $state("");
 
   async function toggleEncryption() {
     if (encrypted) showDisableEncryption = true;
@@ -147,6 +158,7 @@
     try {
       const env = await pickImportFile();
       if (!env) return;
+      importSourceName = env.name ?? "";
       if (env.encrypted) {
         pendingImportEnvelope = env;
         importPasswordError = "";
@@ -224,6 +236,23 @@
 
 <div>
   <p class="status" class:ok={statusOk} class:error={!statusOk}>{status}</p>
+
+  <section class="settings-section">
+    <h3>Journal</h3>
+    <p class="muted">
+      Shown on the lock screen and in backup files, so you can tell journals apart. Stored unencrypted — don't put
+      anything sensitive here.
+    </p>
+    <label class="field-label" for="journal-name">Name</label>
+    <input
+      id="journal-name"
+      type="text"
+      placeholder="Journal"
+      class="max-w-[280px]"
+      bind:value={journalName}
+      onchange={renameJournal}
+    />
+  </section>
 
   <section class="settings-section">
     <h3>Appearance</h3>
@@ -388,6 +417,7 @@
 <PromptDialog
   bind:open={showImportPassword}
   title="Password required"
+  description={importSourceName ? `This backup is “${importSourceName}”.` : undefined}
   label="Password for this backup file"
   type="password"
   confirmLabel="Continue"
@@ -396,6 +426,7 @@
 />
 <ImportMergeDialog
   bind:open={showMergeDialog}
+  sourceName={importSourceName}
   added={mergePreview.added}
   updated={mergePreview.updated}
   {encrypted}

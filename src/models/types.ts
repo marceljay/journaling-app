@@ -214,6 +214,10 @@ export interface Entry {
 }
 
 export interface VaultSettings {
+  /** User-chosen journal name; "" means unnamed (UI shows "Journal"). Also
+   *  stamped in plaintext on the envelope so the lock screen and import
+   *  prompts can show which journal they're about — don't put secrets in it. */
+  name: string;
   encryptionEnabled: boolean;
   /** Persist edits as you type. When false, the editor shows a Save button. */
   autosave: boolean;
@@ -242,6 +246,9 @@ export interface Vault {
 export interface Envelope {
   format: "journal-vault";
   version: 1;
+  /** Journal name, in plaintext by design: shown on the lock screen and in
+   *  import prompts before the payload can be decrypted. */
+  name?: string;
   encrypted: boolean;
   kdf?: {
     name: "PBKDF2";
@@ -261,6 +268,7 @@ export function emptyVault(): Vault {
   return {
     schemaVersion: 1,
     settings: {
+      name: "",
       encryptionEnabled: true,
       autosave: true,
       use24Hour: true,

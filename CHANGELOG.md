@@ -5,6 +5,13 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- Journals can be named (optionally, at onboarding or under Settings →
+  Journal). The name greets you on the lock screen, titles the home view,
+  prefixes export filenames, and identifies backups in the import password
+  prompt and merge dialog ("Merge “Work” into your journal?"). It rides in
+  plaintext on the envelope by design — the lock screen shows it before
+  decryption — so don't put secrets in it (noted in SECURITY.md); restoring a
+  backup during onboarding prefills its name.
 - Importing a backup into an already-open journal now confirms the merge first:
   a dialog previews how many entries are new vs. updates (entries are matched
   by their unique id — imported wins, nothing is deleted) and, when the journal

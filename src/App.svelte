@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { flush, getVault, init, isEncrypted, isUnlocked, lock, wipeAll, type InitStatus } from "./state";
+  import { flush, getJournalName, getVault, init, isEncrypted, isUnlocked, lock, wipeAll, type InitStatus } from "./state";
   import { hasSessionPin } from "./crypto/pin";
   import { entryHash, listHash, newHash, parseRoute, settingsHash, statsHash, type Route } from "./router";
   import { stateVersion } from "./lib/store.svelte";
@@ -28,6 +28,11 @@
   const showLock = $derived.by(() => {
     stateVersion();
     return status === "locked" && !isUnlocked();
+  });
+
+  const journalTitle = $derived.by(() => {
+    stateVersion();
+    return getJournalName() || "Journal";
   });
 
   const currentEntry = $derived.by(() => {
@@ -172,7 +177,7 @@
 {:else}
   {#key routeKey}
     {#if route.name === "list"}
-      <TopBar title="Journal" onStats={() => go(statsHash)} onSettings={() => go(settingsHash)} />
+      <TopBar title={journalTitle} onStats={() => go(statsHash)} onSettings={() => go(settingsHash)} />
       <List onOpen={(e) => go(entryHash(e.id))} onNew={() => go(newHash)} />
     {:else if route.name === "editor"}
       <TopBar

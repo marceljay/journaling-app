@@ -10,6 +10,8 @@
    */
   interface Props {
     open: boolean;
+    /** The backup's journal name (from the envelope), "" when unnamed. */
+    sourceName?: string;
     added: number;
     updated: number;
     /** Whether the open vault is encrypted — offers the password choice. */
@@ -18,7 +20,7 @@
     hasBackupPassword: boolean;
     onConfirm: (passwordChoice: "keep" | "backup" | "new", newPassword?: string) => void;
   }
-  let { open = $bindable(), added, updated, encrypted, hasBackupPassword, onConfirm }: Props = $props();
+  let { open = $bindable(), sourceName = "", added, updated, encrypted, hasBackupPassword, onConfirm }: Props = $props();
 
   let choice = $state<"keep" | "backup" | "new">("keep");
   let newPassword = $state("");
@@ -58,7 +60,9 @@
       class="fixed left-1/2 top-1/2 z-50 w-[calc(100%-40px)] max-w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-md border border-haze bg-dusk p-6 shadow-(--shadow-pop)"
     >
       <form onsubmit={submit}>
-        <Dialog.Title class="font-serif text-[1.3rem] text-ivory">Merge backup into your journal?</Dialog.Title>
+        <Dialog.Title class="font-serif text-[1.3rem] text-ivory">
+          Merge {sourceName ? `“${sourceName}”` : "backup"} into your journal?
+        </Dialog.Title>
         <Dialog.Description class="mt-1 text-[0.9rem] text-muted">
           {added} new entr{added === 1 ? "y" : "ies"}, {updated} update{updated === 1 ? "" : "s"} to existing ones.
           Nothing is deleted.

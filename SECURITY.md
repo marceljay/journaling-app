@@ -72,6 +72,10 @@ rich extension load-out.
 - **Plaintext mode** — encryption can be disabled in settings; the envelope is
   then stored as plaintext and *all* bets above are off, including the
   at-rest ones.
+- **The journal name** — the optional name (Settings → Journal) is stored and
+  exported in plaintext *by design*, even on encrypted envelopes, so the lock
+  screen and import prompts can identify the journal before decryption. Don't
+  put anything sensitive in it.
 
 ## Practical guidance
 

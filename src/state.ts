@@ -50,6 +50,7 @@ export class VaultExistsError extends Error {
 /** Backfill vault-level fields and normalize every entry to the current schema. */
 function ensureShape(v: Vault): Vault {
   if (!Array.isArray(v.tags)) v.tags = [];
+  if (typeof v.settings.name !== "string") v.settings.name = "";
   if (typeof v.settings.autosave !== "boolean") v.settings.autosave = true;
   if (typeof v.settings.use24Hour !== "boolean") v.settings.use24Hour = true;
   if (typeof v.settings.timezone !== "string") v.settings.timezone = "auto";
@@ -194,6 +195,17 @@ export function getVault(): Vault {
 
 export function isEncrypted(): boolean {
   return vault?.settings.encryptionEnabled ?? false;
+}
+
+/** The user-chosen journal name; "" when unnamed (display "Journal" then). */
+export function getJournalName(): string {
+  return vault?.settings.name ?? "";
+}
+
+export async function setJournalName(name: string): Promise<void> {
+  getVault().settings.name = name.trim();
+  await flush();
+  emit();
 }
 
 export function isAutosave(): boolean {

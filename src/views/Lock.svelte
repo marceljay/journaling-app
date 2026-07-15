@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { unlockWithKey, unlockWithPassword } from "../state";
+  import { peekEnvelope, unlockWithKey, unlockWithPassword } from "../state";
   import { WrongPasswordError } from "../crypto/envelope";
   import {
     hasSessionPin,
@@ -16,6 +16,12 @@
   let { onUnlocked }: Props = $props();
 
   let pinMode = $state(hasSessionPin());
+  // The journal's name rides in plaintext on the envelope so it can greet the
+  // user before decryption is possible.
+  let journalName = $state("Journal");
+  void peekEnvelope().then((env) => {
+    if (env?.name) journalName = env.name;
+  });
   let error = $state("");
   let passwordValue = $state("");
   let pinValue = $state("");
@@ -56,7 +62,7 @@
 <div class="lock-card">
   {#if pinMode}
     <form onsubmit={submitPin}>
-      <h1>Journal</h1>
+      <h1>{journalName}</h1>
       <p class="muted">Enter PIN ({pinAttemptsLeft()} attempts left).</p>
       <input type="password" inputmode="numeric" placeholder="PIN" use:autofocus bind:value={pinValue} />
       <button type="submit" class="primary">Unlock</button>
@@ -74,7 +80,7 @@
     </form>
   {:else}
     <form onsubmit={submitPassword}>
-      <h1>Journal</h1>
+      <h1>{journalName}</h1>
       <p class="muted">Enter your password to unlock.</p>
       <input
         type="password"

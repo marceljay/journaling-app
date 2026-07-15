@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { createVault, restoreVaultFromImport, VaultExistsError } from "../state";
+  import { createVault, restoreVaultFromImport, setJournalName, VaultExistsError } from "../state";
   import { decryptImport, pickImportFile } from "../sync/file";
   import { WrongPasswordError } from "../crypto/envelope";
   import PromptDialog from "../components/PromptDialog.svelte";
@@ -13,6 +13,7 @@
   let password = $state("");
   let confirm = $state("");
   let encrypt = $state(true);
+  let name = $state("");
   let error = $state("");
 
   // Set once a backup file has been picked and successfully decrypted --
@@ -28,6 +29,7 @@
   const keepImportPassword = $derived(importedVault !== null && importPassword !== null && !useNewPassword);
 
   let pendingEnvelope: Envelope | null = null;
+  let pendingName = $state("");
   let showImportPassword = $state(false);
   let importPasswordError = $state("");
 
@@ -38,6 +40,7 @@
       if (!env) return;
       if (env.encrypted) {
         pendingEnvelope = env;
+        pendingName = env.name ?? "";
         importPasswordError = "";
         showImportPassword = true;
         return;
@@ -45,6 +48,7 @@
       importedVault = await decryptImport(env, "");
       importPassword = null;
       useNewPassword = false;
+      name = importedVault.settings.name ?? "";
     } catch {
       error = "Could not read that file — is it a Journal export?";
     }
@@ -56,6 +60,7 @@
       importedVault = await decryptImport(pendingEnvelope, pw);
       importPassword = pw;
       useNewPassword = false;
+      name = importedVault.settings.name ?? "";
       pendingEnvelope = null;
     } catch (e) {
       if (e instanceof WrongPasswordError) {
@@ -92,8 +97,13 @@
     }
     const pw = encrypt ? (keepImportPassword ? importPassword : password) : null;
     try {
-      if (importedVault) await restoreVaultFromImport(importedVault, pw);
-      else await createVault(pw);
+      if (importedVault) {
+        importedVault.settings.name = name.trim();
+        await restoreVaultFromImport(importedVault, pw);
+      } else {
+        await createVault(pw);
+        if (name.trim()) await setJournalName(name);
+      }
       onDone();
     } catch (e2) {
       // Belt-and-suspenders: createVault/restoreVaultFromImport refuse to run
@@ -118,6 +128,7 @@
       <h1>Welcome to Journal</h1>
       <p class="muted">Your entries stay on this device. Set up encryption below.</p>
     {/if}
+    <input type="text" placeholder="Journal name (optional)" bind:value={name} />
     <label class="row">
       <input type="checkbox" bind:checked={encrypt} />
       <span>Encrypt my journal (recommended)</span>
@@ -164,6 +175,7 @@
 <PromptDialog
   bind:open={showImportPassword}
   title="Password required"
+  description={pendingName ? `This backup is “${pendingName}”.` : undefined}
   label="Password for this backup file"
   type="password"
   confirmLabel="Continue"

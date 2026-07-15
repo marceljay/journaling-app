@@ -1,10 +1,11 @@
-import { buildEnvelope } from "../state";
+import { buildEnvelope, getJournalName } from "../state";
 import { decryptVault, type WrongPasswordError } from "../crypto/envelope";
-import type { Envelope, Vault } from "../models/types";
+import { slugify, type Envelope, type Vault } from "../models/types";
 
 function exportFilename(): string {
   const d = new Date().toISOString().slice(0, 10);
-  return `journal-${d}.journal`;
+  const slug = slugify(getJournalName()) || "journal";
+  return `${slug}-${d}.journal`;
 }
 
 /** Export the current vault as a file: native share sheet on mobile, else download. */
