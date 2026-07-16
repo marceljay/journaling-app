@@ -309,7 +309,8 @@
       <span class="setting-label">
         Autosave
         <InfoTip label="About autosave">
-          On: entries save automatically as you type. Off: entries are kept only when you tap the Save button.
+          <span class="block"><b class="font-semibold text-ivory">On</b> — entries save automatically as you type.</span>
+          <span class="mt-1 block"><b class="font-semibold text-ivory">Off</b> — kept only when you tap the Save button.</span>
         </InfoTip>
       </span>
       <Toggle checked={autosave} onchange={toggleAutosave} label="Autosave" />
@@ -346,14 +347,20 @@
     <div class="setting-row">
       <span class="setting-label">
         24-hour time
-        <InfoTip label="About the time format">On: 24-hour (14:30). Off: 12-hour (2:30 PM).</InfoTip>
+        <InfoTip label="About the time format">
+          <span class="block"><b class="font-semibold text-ivory">On</b> — 24-hour (14:30).</span>
+          <span class="mt-1 block"><b class="font-semibold text-ivory">Off</b> — 12-hour (2:30 PM).</span>
+        </InfoTip>
       </span>
       <Toggle checked={use24Hour} onchange={toggleUse24Hour} label="24-hour time" />
     </div>
     <div class="setting-row">
       <span class="setting-label">
         European dates
-        <InfoTip label="About the date order">On: day first (DD/MM/YYYY). Off: US order (MM/DD/YYYY).</InfoTip>
+        <InfoTip label="About the date order">
+          <span class="block"><b class="font-semibold text-ivory">On</b> — day first (DD/MM/YYYY).</span>
+          <span class="mt-1 block"><b class="font-semibold text-ivory">Off</b> — US order (MM/DD/YYYY).</span>
+        </InfoTip>
       </span>
       <Toggle checked={dateEuropean} onchange={toggleDateFormat} label="European dates" />
     </div>
@@ -387,7 +394,8 @@
       <span class="setting-label">
         Encrypt this journal
         <InfoTip label="About encryption">
-          On: your journal is encrypted at rest and on export. Off: stored unencrypted on this device.
+          <span class="block"><b class="font-semibold text-ivory">On</b> — encrypted at rest and on export.</span>
+          <span class="mt-1 block"><b class="font-semibold text-ivory">Off</b> — stored unencrypted on this device.</span>
         </InfoTip>
       </span>
       <Toggle checked={encrypted} onchange={toggleEncryption} label="Encrypt this journal" />

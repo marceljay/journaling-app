@@ -19,7 +19,8 @@ All notable changes to this project are documented here.
   are now switches instead of "Switch to …" buttons, the journal name is a single
   inline box, and the long explanatory paragraphs moved behind an info (ⓘ)
   tooltip on each row so the page reads at a glance. Password & PIN folded into
-  the Encryption section.
+  the Encryption section. Every toggle/button row is a fixed, equal height with
+  its control centred, and on/off tooltips put each state on its own line.
 - Consistent group framing across screens: Settings and Statistics now use the
   same fieldset-with-legend group box as the entry editor — the heading sits in
   the box's top border in the same serif style everywhere, instead of Stats

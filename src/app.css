@@ -277,9 +277,12 @@
   }
 
   /* One setting per line: label (+ optional info tooltip) on the left, its
-     control on the right. Rows within a section are split by a hairline. */
+     control on the right. Every row is the same fixed height with its control
+     vertically centred, and rows are split by a hairline — so toggle, button,
+     select and input rows all read as one evenly-spaced stack regardless of how
+     tall their individual control is. */
   .setting-row {
-    @apply flex items-center justify-between gap-3 py-2;
+    @apply flex min-h-[44px] items-center justify-between gap-3;
   }
   .setting-row + .setting-row {
     @apply border-t border-haze-soft;
