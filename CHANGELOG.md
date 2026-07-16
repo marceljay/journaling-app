@@ -5,6 +5,10 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Changed
+- Trend sparklines (home strip and Statistics) auto-fit their vertical scale
+  to the plotted values instead of always spanning 0–10, so a metric that
+  hovers near the top of the range no longer reads as a flat line. A minimum
+  span keeps small day-to-day variation from being exaggerated.
 - Checklist question editor (Settings): the up/down arrow buttons are replaced
   by a drag grabber — drag a question to any position (touch works too), or
   focus the grabber and use the arrow keys. Rows animate as they make room.
