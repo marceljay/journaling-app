@@ -190,7 +190,10 @@
     return trend.avg === null ? "14 days" : `14 days · avg ${trend.avg.toFixed(1)}`;
   });
   function onTrendMove(e: PointerEvent) {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    // Measure the svg, not the wrapper: the sparkline insets its plot from the
+    // left edge to clear its y-axis, so point 0 is not at the wrapper's left.
+    const el = e.currentTarget as HTMLElement;
+    const r = (el.querySelector("svg") ?? el).getBoundingClientRect();
     const frac = (e.clientX - r.left) / r.width;
     const raw = Math.min(TREND_DAYS - 1, Math.max(0, Math.round(frac * (TREND_DAYS - 1))));
     let nearest: number | null = null;

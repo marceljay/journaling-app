@@ -20,6 +20,8 @@
 
   const W = 100;
   const padY = 5;
+  /** px inset of the data plot from the left edge, clearing the axis and its labels' start. */
+  const PAD_LEFT = 10;
 
   /**
    * Y domain auto-fits the logged values (whole-number bounds) so a series
@@ -92,12 +94,14 @@
 
 <div class="relative">
   <!-- Scale indication: a hairline y-axis with a tick mark and number at each
-       domain bound. Drawn as HTML overlays, not SVG — horizontal geometry
-       inside the non-uniform viewBox would stretch with the container, and an
-       overlay (not a gutter) keeps point x-positions mapping across the full
-       width, which the List view's pointer scrub relies on. The label halo is
-       the card surface, same assumption the scrub-marker ring already makes. -->
+       domain bound, plus the baseline. All drawn as HTML overlays, not SVG —
+       horizontal geometry inside the non-uniform viewBox would stretch with
+       the container. The svg holding the data marks is inset by PAD_LEFT so
+       the trendline never touches the axis; scrub consumers must therefore
+       measure the svg, not this wrapper. The label halo is the card surface,
+       same assumption the scrub-marker ring already makes. -->
   <span class="sparkline-axis" style:top="{padY}px" style:bottom="{padY}px"></span>
+  <span class="sparkline-baseline" style:bottom="{padY - 0.5}px"></span>
   <span class="sparkline-tickmark" style:top="{padY - 0.5}px"></span>
   <span class="sparkline-tickmark" style:bottom="{padY - 0.5}px"></span>
   <span class="sparkline-tick" style:top="0">{domain.hi}</span>
@@ -106,17 +110,10 @@
     viewBox="0 0 {W} {height}"
     preserveAspectRatio="none"
     role="img"
-    class="block h-11 w-full overflow-visible"
+    class="block h-11 overflow-visible"
+    style:margin-left="{PAD_LEFT}px"
+    style:width="calc(100% - {PAD_LEFT}px)"
   >
-    <line
-      x1="0"
-      y1={height - padY}
-      x2={W}
-      y2={height - padY}
-      class="stroke-haze"
-      stroke-width="1"
-      vector-effect="non-scaling-stroke"
-    />
     {#each gaps as g, i (i)}
       <line
         x1={g.x1}
@@ -183,6 +180,7 @@
 
 <style>
   .sparkline-axis,
+  .sparkline-baseline,
   .sparkline-tickmark {
     position: absolute;
     left: 0;
@@ -191,6 +189,10 @@
   }
   .sparkline-axis {
     width: 1px;
+  }
+  .sparkline-baseline {
+    right: 0;
+    height: 1px;
   }
   .sparkline-tickmark {
     width: 4px;
