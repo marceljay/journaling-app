@@ -75,6 +75,24 @@
     }
   }
 
+  // Dev builds only: skip onboarding with a deterministic 100-entry vault
+  // (unencrypted) so UI, stats and correlations have data to chew on. Imported
+  // dynamically inside the DEV guard so the sample stays out of prod bundles.
+  async function loadSample(): Promise<void> {
+    if (!import.meta.env.DEV) return;
+    error = "";
+    try {
+      const { sampleVault } = await import("../dev/sample");
+      await restoreVaultFromImport(sampleVault(), null);
+      onDone();
+    } catch (e) {
+      error =
+        e instanceof VaultExistsError
+          ? "A journal already exists on this device — reload the app instead of creating a new one."
+          : "Something went wrong. Please try again.";
+    }
+  }
+
   function cancelImport(): void {
     importedVault = null;
     importPassword = null;
@@ -167,6 +185,9 @@
       <button type="button" class="link" onclick={cancelImport}>Cancel, start blank instead</button>
     {:else}
       <button type="button" class="link" onclick={pickFile}>Import a backup file instead</button>
+      {#if import.meta.env.DEV}
+        <button type="button" class="link" onclick={loadSample}>Dev: load sample journal (100 entries)</button>
+      {/if}
     {/if}
     <p class="error">{error}</p>
   </form>
