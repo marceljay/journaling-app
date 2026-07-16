@@ -110,7 +110,8 @@
     viewBox="0 0 {W} {height}"
     preserveAspectRatio="none"
     role="img"
-    class="block h-11 overflow-visible"
+    class="block overflow-visible"
+    style:height="{height}px"
     style:margin-left="{PAD_LEFT}px"
     style:width="calc(100% - {PAD_LEFT}px)"
   >

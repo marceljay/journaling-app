@@ -323,7 +323,7 @@
     </button>
 
     <!-- Collapsible search: magnifying glass expands into a field on click. -->
-    <div class="ml-auto flex min-w-0 items-center {searchOpen ? 'flex-1' : ''}">
+    <div class="flex min-w-0 items-center {searchOpen ? 'flex-1' : ''}">
       {#if searchOpen}
         <input
           type="search"
@@ -348,30 +348,34 @@
   </div>
 
   {#if showTrend}
-    <div class="mb-5 rounded-sm border border-haze-soft bg-night-2 px-3.5 pb-2 pt-2.5 text-ember">
-      <div class="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <div class="seg !bg-night" role="group" aria-label="Trend metric">
-          {#each trendAll as s (s.label)}
-            <button
-              type="button"
-              class="seg-item !px-2.5 aria-pressed:bg-ember-dim aria-pressed:font-semibold aria-pressed:text-ember-2"
-              aria-pressed={trendMetric === s.label}
-              onclick={() => (trendMetric = s.label)}
-            >
-              {s.label}
-            </button>
-          {/each}
-        </div>
-        <span class="font-mono text-[0.78rem] text-ember">{trendReadout}</span>
+    <div class="mb-5 flex items-stretch gap-3 rounded-sm border border-haze-soft bg-night-2 px-3.5 py-2.5 text-ember">
+      <!-- Metric selector: vertically stacked on the left so the chart can sit
+           beside it rather than below, keeping the strip short. -->
+      <div class="flex shrink-0 flex-col gap-0.5" role="group" aria-label="Trend metric">
+        {#each trendAll as s (s.label)}
+          <button
+            type="button"
+            class="rounded-md border-none bg-transparent px-2.5 py-1 text-left text-[0.8rem] text-muted hover:bg-dusk-2 hover:text-ivory active:translate-y-0 aria-pressed:bg-ember-dim aria-pressed:font-semibold aria-pressed:text-ember-2"
+            aria-pressed={trendMetric === s.label}
+            onclick={() => (trendMetric = s.label)}
+          >
+            {s.label}
+          </button>
+        {/each}
       </div>
-      <div
-        class="cursor-crosshair"
-        role="img"
-        aria-label="{trend.label} over the last 14 days"
-        onpointermove={onTrendMove}
-        onpointerleave={() => (trendHover = null)}
-      >
-        <Sparkline values={trend.values} highlight={trendHover} />
+      <div class="flex min-w-0 flex-1 flex-col">
+        <div class="mb-1 text-right font-mono text-[0.78rem] text-ember">{trendReadout}</div>
+        <div
+          class="flex flex-1 cursor-crosshair items-center"
+          role="img"
+          aria-label="{trend.label} over the last 14 days"
+          onpointermove={onTrendMove}
+          onpointerleave={() => (trendHover = null)}
+        >
+          <div class="w-full">
+            <Sparkline values={trend.values} highlight={trendHover} height={72} />
+          </div>
+        </div>
       </div>
     </div>
   {/if}

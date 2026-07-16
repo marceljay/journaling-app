@@ -6,9 +6,12 @@ All notable changes to this project are documented here.
 
 ### Changed
 - List toolbar: the "+ New entry" button is shorter and now sits beside an
-  "All stats" button (jumps straight to Statistics). Search collapses to a
-  magnifying-glass button that expands into a field on click and folds back
-  when left empty, reclaiming the row's width for the two actions.
+  "All stats" button (jumps straight to Statistics) and a search control.
+  Search collapses to a magnifying-glass button that expands into a field on
+  click and folds back when left empty.
+- Home trend strip: the metric selector (Mood / Energy / Sleep / Health) is now
+  a vertical column on the left with the sparkline beside it, so the strip takes
+  less vertical space than the old selector-row-above-chart layout.
 - Trend sparklines (home strip and Statistics) auto-fit their vertical scale
   to the plotted values instead of always spanning 0–10, so a metric that
   hovers near the top of the range no longer reads as a flat line. A minimum
