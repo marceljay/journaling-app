@@ -15,7 +15,7 @@
 
 <Popover.Root>
   <Popover.Trigger
-    class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:text-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-ember focus-visible:outline-offset-2 data-[state=open]:text-ember"
+    class="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-none bg-transparent p-0 text-muted transition-colors hover:text-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-ember focus-visible:outline-offset-2 data-[state=open]:text-ember"
     aria-label={label}
     title={label}
   >

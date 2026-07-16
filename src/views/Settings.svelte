@@ -317,7 +317,7 @@
   </section>
 
   <section class="settings-section">
-    <div class="mb-3.5 flex items-center gap-1.5">
+    <div class="mb-2.5 flex items-center gap-1.5">
       <h3 class="!m-0">Checklist questions</h3>
       <InfoTip label="About checklist questions">
         Your own yes/no questions for each category. They appear under that category when you write an entry; answers
@@ -410,7 +410,7 @@
   </section>
 
   <section class="settings-section">
-    <div class="mb-3.5 flex items-center gap-1.5">
+    <div class="mb-2.5 flex items-center gap-1.5">
       <h3 class="!m-0">Backup &amp; transfer</h3>
       <InfoTip label="About backup & transfer">
         Export a single file you can save to iCloud, Dropbox or Files. The file is encrypted if encryption is on.
