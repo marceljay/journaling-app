@@ -10,7 +10,8 @@
    * (the segments show their placeholder rather than snapping to 00:00).
    */
   interface Props {
-    label: string;
+    /** Field label above the input; omit to render just the segmented input (e.g. inline in a row). */
+    label?: string;
     time: string; // "HH:MM", or "" when unset
     use24Hour?: boolean;
     locale?: string; // BCP-47; drives hour cycle / segment format
@@ -42,9 +43,13 @@
   granularity="minute"
   {locale}
 >
-  <TimeField.Label class="field-label">{label}</TimeField.Label>
+  {#if label}
+    <TimeField.Label class="field-label">{label}</TimeField.Label>
+  {/if}
   <div
-    class="mt-1.5 flex items-center rounded-sm border border-haze bg-night-2 px-[13px] py-[11px] focus-within:border-ember-line focus-within:shadow-[0_0_0_3px_var(--color-ember-dim)]"
+    class="flex items-center rounded-sm border border-haze bg-night-2 px-[13px] py-[11px] focus-within:border-ember-line focus-within:shadow-[0_0_0_3px_var(--color-ember-dim)] {label
+      ? 'mt-1.5'
+      : ''}"
   >
     <TimeField.Input>
       {#snippet children({ segments })}

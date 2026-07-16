@@ -33,6 +33,8 @@
   import ImportMergeDialog from "../components/ImportMergeDialog.svelte";
   import ChecklistEditor from "../components/ChecklistEditor.svelte";
   import TimeInput from "../components/TimeInput.svelte";
+  import Toggle from "../components/Toggle.svelte";
+  import InfoTip from "../components/InfoTip.svelte";
 
   const encrypted = $derived.by(() => {
     stateVersion();
@@ -144,6 +146,10 @@
     clearSessionPin();
     flash("Session PIN removed.");
   }
+  function toggleSessionPin() {
+    if (pinSet) removeSessionPin();
+    else showSetPin = true;
+  }
   async function submitSetPin(pin: string) {
     const key = getMasterKey();
     if (!key) return flash("Unlock first.", true);
@@ -254,54 +260,70 @@
 
   <section class="settings-section">
     <h3>Journal</h3>
-    <p class="muted">
-      Shown on the lock screen and in backup files, so you can tell journals apart. Stored unencrypted — don't put
-      anything sensitive here.
-    </p>
-    <label class="field-label" for="journal-name">Name</label>
-    <input
-      id="journal-name"
-      type="text"
-      placeholder="Journal"
-      class="max-w-[280px]"
-      bind:value={journalName}
-      onchange={renameJournal}
-    />
+    <div class="setting-row">
+      <span class="setting-label">
+        <label for="journal-name">Name</label>
+        <InfoTip label="About the journal name">
+          Shown on the lock screen and in backup files, so you can tell journals apart. Stored unencrypted — don't put
+          anything sensitive here.
+        </InfoTip>
+      </span>
+      <input
+        id="journal-name"
+        type="text"
+        placeholder="Journal"
+        class="mt-0 w-full max-w-[220px]"
+        bind:value={journalName}
+        onchange={renameJournal}
+      />
+    </div>
   </section>
 
   <section class="settings-section">
     <h3>Appearance</h3>
-    <p class="muted">Night is the classic dusk look; Day is the same logbook on paper. System follows your device.</p>
-    <div class="seg" role="group" aria-label="Theme">
-      {#each THEME_MODES as m (m.id)}
-        <button
-          type="button"
-          class="seg-item aria-pressed:bg-ember-dim aria-pressed:font-semibold aria-pressed:text-ember-2"
-          aria-pressed={themeMode === m.id}
-          onclick={() => pickTheme(m.id)}
-        >
-          {m.label}
-        </button>
-      {/each}
+    <div class="setting-row">
+      <span class="setting-label">
+        Theme
+        <InfoTip label="About themes">
+          Night is the classic dusk look; Day is the same logbook on paper. System follows your device.
+        </InfoTip>
+      </span>
+      <div class="seg" role="group" aria-label="Theme">
+        {#each THEME_MODES as m (m.id)}
+          <button
+            type="button"
+            class="seg-item aria-pressed:bg-ember-dim aria-pressed:font-semibold aria-pressed:text-ember-2"
+            aria-pressed={themeMode === m.id}
+            onclick={() => pickTheme(m.id)}
+          >
+            {m.label}
+          </button>
+        {/each}
+      </div>
     </div>
   </section>
 
   <section class="settings-section">
     <h3>Editing</h3>
-    <p class="muted">
-      {autosave ? "Entries save automatically as you type." : "Entries are saved only when you tap the Save button."}
-    </p>
-    <button class="secondary" onclick={toggleAutosave}>
-      {autosave ? "Switch to manual save" : "Switch to autosave"}
-    </button>
+    <div class="setting-row">
+      <span class="setting-label">
+        Autosave
+        <InfoTip label="About autosave">
+          On: entries save automatically as you type. Off: entries are kept only when you tap the Save button.
+        </InfoTip>
+      </span>
+      <Toggle checked={autosave} onchange={toggleAutosave} label="Autosave" />
+    </div>
   </section>
 
   <section class="settings-section">
-    <h3>Checklist questions</h3>
-    <p class="muted">
-      Your own yes/no questions for each category. They appear under that category when you write an entry; answers
-      feed the stats and habit correlations. Renaming a question keeps its answer history.
-    </p>
+    <div class="mb-3.5 flex items-center gap-1.5">
+      <h3 class="!m-0">Checklist questions</h3>
+      <InfoTip label="About checklist questions">
+        Your own yes/no questions for each category. They appear under that category when you write an entry; answers
+        feed the stats and habit correlations. Renaming a question keeps its answer history.
+      </InfoTip>
+    </div>
     <div class="seg" role="group" aria-label="Question category">
       {#each CATEGORIES as cat (cat.id)}
         <button
@@ -321,65 +343,80 @@
 
   <section class="settings-section">
     <h3>Date &amp; time</h3>
-    <p class="muted">
-      {use24Hour ? "Times are shown in 24-hour format (14:30)." : "Times are shown in 12-hour format (2:30 PM)."}
-    </p>
-    <button class="secondary" onclick={toggleUse24Hour}>
-      {use24Hour ? "Switch to 12-hour time" : "Switch to 24-hour time"}
-    </button>
-    <p class="muted mt-3.5">
-      {dateEuropean ? "Dates use the European order (DD/MM/YYYY)." : "Dates use the US order (MM/DD/YYYY)."}
-    </p>
-    <button class="secondary" onclick={toggleDateFormat}>
-      {dateEuropean ? "Switch to US dates (MM/DD/YYYY)" : "Switch to European dates (DD/MM/YYYY)"}
-    </button>
-    <div class="max-w-[180px] [&_.field-label]:mt-[18px]">
-      <TimeInput label="New day starts at" bind:time={dayCutoff} {use24Hour} locale={getDateLocale()} />
+    <div class="setting-row">
+      <span class="setting-label">
+        24-hour time
+        <InfoTip label="About the time format">On: 24-hour (14:30). Off: 12-hour (2:30 PM).</InfoTip>
+      </span>
+      <Toggle checked={use24Hour} onchange={toggleUse24Hour} label="24-hour time" />
     </div>
-    <p class="muted small mt-1.5">
-      An entry you start before this time is dated the previous day — a past-midnight write-up still counts for the
-      day it describes.
-    </p>
-    <label class="field-label" for="timezone-select">Timezone</label>
-    <div class="row mt-1.5">
-      <select id="timezone-select" class="mt-0 w-auto max-w-[220px]" value={timezone} onchange={onTimezoneChange}>
-        <option value="auto">Automatic (device)</option>
-        {#each tzOptions as tz (tz)}
-          <option value={tz}>{tz}</option>
-        {/each}
-      </select>
-      <span class="muted small">{zoneClock}</span>
+    <div class="setting-row">
+      <span class="setting-label">
+        European dates
+        <InfoTip label="About the date order">On: day first (DD/MM/YYYY). Off: US order (MM/DD/YYYY).</InfoTip>
+      </span>
+      <Toggle checked={dateEuropean} onchange={toggleDateFormat} label="European dates" />
+    </div>
+    <div class="setting-row">
+      <span class="setting-label">
+        New day starts at
+        <InfoTip label="About the day cutoff">
+          An entry you start before this time is dated the previous day — a past-midnight write-up still counts for the
+          day it describes.
+        </InfoTip>
+      </span>
+      <TimeInput bind:time={dayCutoff} {use24Hour} locale={getDateLocale()} />
+    </div>
+    <div class="setting-row">
+      <span class="setting-label"><label for="timezone-select">Timezone</label></span>
+      <div class="flex min-w-0 items-center gap-2">
+        <span class="muted small !m-0 shrink-0">{zoneClock}</span>
+        <select id="timezone-select" class="mt-0 w-auto max-w-[180px]" value={timezone} onchange={onTimezoneChange}>
+          <option value="auto">Automatic (device)</option>
+          {#each tzOptions as tz (tz)}
+            <option value={tz}>{tz}</option>
+          {/each}
+        </select>
+      </div>
     </div>
   </section>
 
   <section class="settings-section">
     <h3>Encryption</h3>
-    <p class="muted">
-      {encrypted ? "Your journal is encrypted at rest and on export." : "Your journal is stored unencrypted on this device."}
-    </p>
-    <button class="primary" onclick={toggleEncryption}>
-      {encrypted ? "Disable encryption" : "Enable encryption"}
-    </button>
+    <div class="setting-row">
+      <span class="setting-label">
+        Encrypt this journal
+        <InfoTip label="About encryption">
+          On: your journal is encrypted at rest and on export. Off: stored unencrypted on this device.
+        </InfoTip>
+      </span>
+      <Toggle checked={encrypted} onchange={toggleEncryption} label="Encrypt this journal" />
+    </div>
+    {#if encrypted}
+      <div class="setting-row">
+        <span class="setting-label">
+          Session PIN
+          <InfoTip label="About the session PIN">
+            A short digit PIN for quick unlock. It lasts until you fully close the app.
+          </InfoTip>
+        </span>
+        <Toggle checked={pinSet} onchange={toggleSessionPin} label="Session PIN" />
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Password</span>
+        <button class="secondary !my-0" onclick={() => (showChangePassword = true)}>Change password</button>
+      </div>
+    {/if}
   </section>
 
-  {#if encrypted}
-    <section class="settings-section">
-      <h3>Password &amp; PIN</h3>
-      <button class="secondary" onclick={() => (showChangePassword = true)}>Change password</button>
-      {#if pinSet}
-        <button class="secondary" onclick={removeSessionPin}>Remove session PIN</button>
-      {:else}
-        <button class="secondary" onclick={() => (showSetPin = true)}>Set session PIN</button>
-      {/if}
-    </section>
-  {/if}
-
   <section class="settings-section">
-    <h3>Backup &amp; transfer</h3>
-    <p class="muted">
-      Export a single file you can save to iCloud, Dropbox or Files. The file is encrypted if encryption is on.
-      Importing merges into this journal — entries are matched by their unique id, nothing is deleted.
-    </p>
+    <div class="mb-3.5 flex items-center gap-1.5">
+      <h3 class="!m-0">Backup &amp; transfer</h3>
+      <InfoTip label="About backup & transfer">
+        Export a single file you can save to iCloud, Dropbox or Files. The file is encrypted if encryption is on.
+        Importing merges into this journal — entries are matched by their unique id, nothing is deleted.
+      </InfoTip>
+    </div>
     <button class="primary" onclick={() => void exportVault()}>Export…</button>
     <button class="secondary" onclick={startImport}>Import…</button>
   </section>
@@ -387,10 +424,15 @@
   <section class="settings-section">
     <h3>Folder sync</h3>
     {#if isFolderSyncSupported()}
-      <p class="muted">Auto-write your journal into a chosen folder (e.g. an iCloud/Dropbox synced folder) on every save.</p>
-      <button class="secondary" onclick={toggleFolderSync}>
-        {folderBound ? "Stop folder sync" : "Choose sync folder…"}
-      </button>
+      <div class="setting-row">
+        <span class="setting-label">
+          Auto-write to a folder
+          <InfoTip label="About folder sync">
+            Write your journal into a chosen folder (e.g. an iCloud/Dropbox synced folder) on every save.
+          </InfoTip>
+        </span>
+        <Toggle checked={folderBound} onchange={toggleFolderSync} label="Folder sync" />
+      </div>
     {:else}
       <p class="muted">Folder auto-sync isn't supported in this browser. Use Export/Import instead.</p>
     {/if}

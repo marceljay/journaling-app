@@ -14,6 +14,12 @@ All notable changes to this project are documented here.
   less vertical space than the old selector-row-above-chart layout.
 - Today's date now sits directly under the journal title in the app bar as a
   masthead, instead of on its own full-width line below the toolbar.
+- Settings redesigned as compact one-setting-per-line rows: on/off preferences
+  (autosave, 24-hour time, European dates, encryption, session PIN, folder sync)
+  are now switches instead of "Switch to …" buttons, the journal name is a single
+  inline box, and the long explanatory paragraphs moved behind an info (ⓘ)
+  tooltip on each row so the page reads at a glance. Password & PIN folded into
+  the Encryption section.
 - Trend sparklines (home strip and Statistics) auto-fit their vertical scale
   to the plotted values instead of always spanning 0–10, so a metric that
   hovers near the top of the range no longer reads as a flat line. A minimum
