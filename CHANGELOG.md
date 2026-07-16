@@ -11,8 +11,10 @@ All notable changes to this project are documented here.
   cutoff (Settings → Date & time → "New day starts at", default 02:00) belongs
   to the previous day, everywhere: list grouping and card labels, statistics,
   the trend strip, and the heatmap. The editor shows "Counts for …" under the
-  When field whenever the cutoff applies. Changing the cutoff re-buckets
-  existing entries consistently, since nothing is stored twice.
+  When field whenever the cutoff applies, and the entry card marks the time
+  flight-timetable style ("Wed 15 Jul · 01:00 +1") since the clock time falls
+  on the next calendar day. Changing the cutoff re-buckets existing entries
+  consistently, since nothing is stored twice.
 - Naps under the Sleep block: log each nap with the day it was taken (Today or
   Yesterday — the sleep section describes last night, so yesterday's naps are
   the ones that affected it), a start time, a duration in minutes, and a

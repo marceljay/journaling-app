@@ -38,12 +38,17 @@
   }
   function cardDate(e: Entry): string {
     stateVersion();
-    const day = parseDay(journalDayOf(e, getDayCutoff())).toLocaleDateString(getDateLocale(), {
+    const journalDay = journalDayOf(e, getDayCutoff());
+    const day = parseDay(journalDay).toLocaleDateString(getDateLocale(), {
       weekday: "short",
       day: "numeric",
       month: "short",
     });
-    return e.time ? `${day} · ${formatClockTime(e.time, isUse24Hour())}` : day;
+    if (!e.time) return day;
+    // Flight-timetable "+1": the clock time falls on the calendar day after
+    // the journal day this entry counts for (a past-midnight write-up).
+    const nextDay = journalDay !== e.date ? " +1" : "";
+    return `${day} · ${formatClockTime(e.time, isUse24Hour())}${nextDay}`;
   }
   function fmtScore(n: number | null): string {
     if (n === null) return "–";
