@@ -15,8 +15,10 @@
     time: string; // "HH:MM", or "" when unset
     use24Hour?: boolean;
     locale?: string; // BCP-47; drives hour cycle / segment format
+    /** Denser padding/type, to sit inline in a compact settings row. */
+    compact?: boolean;
   }
-  let { label, time = $bindable(), use24Hour = true, locale = "en-GB" }: Props = $props();
+  let { label, time = $bindable(), use24Hour = true, locale = "en-GB", compact = false }: Props = $props();
 
   const pad2 = (n: number) => String(n).padStart(2, "0");
   function timeFromString(t: string): Time | undefined {
@@ -47,9 +49,9 @@
     <TimeField.Label class="field-label">{label}</TimeField.Label>
   {/if}
   <div
-    class="flex items-center rounded-sm border border-haze bg-night-2 px-[13px] py-[11px] focus-within:border-ember-line focus-within:shadow-[0_0_0_3px_var(--color-ember-dim)] {label
-      ? 'mt-1.5'
-      : ''}"
+    class="flex items-center rounded-sm border border-haze bg-night-2 focus-within:border-ember-line focus-within:shadow-[0_0_0_3px_var(--color-ember-dim)] {compact
+      ? 'px-2.5 py-1.5 text-[0.9rem]'
+      : 'px-[13px] py-[11px]'} {label ? 'mt-1.5' : ''}"
   >
     <TimeField.Input>
       {#snippet children({ segments })}

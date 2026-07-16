@@ -372,7 +372,7 @@
           day it describes.
         </InfoTip>
       </span>
-      <TimeInput bind:time={dayCutoff} {use24Hour} locale={getDateLocale()} />
+      <TimeInput bind:time={dayCutoff} {use24Hour} locale={getDateLocale()} compact />
     </div>
     <div class="setting-row">
       <span class="setting-label"><label for="timezone-select">Timezone</label></span>

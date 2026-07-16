@@ -260,7 +260,7 @@
      defuses the classic fieldset intrinsic-min-width blowout when a child (a
      select, the heatmap, an editor) is wide. */
   .settings-section {
-    @apply my-4 rounded-md border border-haze bg-dusk px-[18px] pb-[18px] pt-1.5;
+    @apply my-4 rounded-md border border-haze bg-dusk px-[18px] py-2.5;
     min-inline-size: 0;
 
     > legend {
