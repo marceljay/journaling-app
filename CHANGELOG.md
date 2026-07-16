@@ -5,6 +5,10 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Changed
+- List toolbar: the "+ New entry" button is shorter and now sits beside an
+  "All stats" button (jumps straight to Statistics). Search collapses to a
+  magnifying-glass button that expands into a field on click and folds back
+  when left empty, reclaiming the row's width for the two actions.
 - Trend sparklines (home strip and Statistics) auto-fit their vertical scale
   to the plotted values instead of always spanning 0–10, so a metric that
   hovers near the top of the range no longer reads as a flat line. A minimum

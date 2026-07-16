@@ -4,6 +4,8 @@
   import MoonIcon from "../components/icons/MoonIcon.svelte";
   import HeartIcon from "../components/icons/HeartIcon.svelte";
   import BedIcon from "../components/icons/BedIcon.svelte";
+  import ChartIcon from "../components/icons/ChartIcon.svelte";
+  import SearchIcon from "../components/icons/SearchIcon.svelte";
   import Sparkline from "../components/Sparkline.svelte";
   import { getDateLocale, getDayCutoff, getTimezone, getVault, isUse24Hour } from "../state";
   import { searchEntries } from "../search/search";
@@ -16,8 +18,9 @@
   interface Props {
     onOpen: (e: Entry) => void;
     onNew: () => void;
+    onStats: () => void;
   }
-  let { onOpen, onNew }: Props = $props();
+  let { onOpen, onNew, onStats }: Props = $props();
 
   interface Marker {
     ym: string;
@@ -140,6 +143,26 @@
 
   let query = $state("");
   const searching = $derived(query.trim() !== "");
+
+  // Collapsible search: a magnifying-glass button that expands into a field on
+  // click. Stays open while it holds a query; collapses again when blurred empty.
+  let searchOpen = $state(false);
+  let searchEl = $state<HTMLInputElement | null>(null);
+  function openSearch() {
+    searchOpen = true;
+    // Focus after the input renders.
+    requestAnimationFrame(() => searchEl?.focus());
+  }
+  function onSearchBlur() {
+    if (query.trim() === "") searchOpen = false;
+  }
+  function onSearchKeydown(e: KeyboardEvent) {
+    if (e.key === "Escape") {
+      query = "";
+      searchOpen = false;
+      searchEl?.blur();
+    }
+  }
   const filtered = $derived(searchEntries(sortedEntries, query));
 
   const rows = $derived.by((): Row[] => {
@@ -288,14 +311,40 @@
 <div>
   <div class="mb-3.5 font-mono text-[0.72rem] uppercase tracking-[0.18em] text-ember">{todayAlmanac}</div>
 
-  <div class="mb-5 flex items-stretch gap-2.5 max-[420px]:flex-col">
-    <button type="button" class="primary shrink-0 whitespace-nowrap max-[420px]:w-full" onclick={onNew}>+ New entry</button>
-    <input
-      type="search"
-      class="m-0 min-w-0 flex-1 rounded-full bg-night-2 px-[18px] py-3"
-      placeholder="Search entries, tags, notes…"
-      bind:value={query}
-    />
+  <div class="mb-5 flex items-center gap-2">
+    <button type="button" class="primary shrink-0 whitespace-nowrap !py-2" onclick={onNew}>+ New entry</button>
+    <button
+      type="button"
+      class="secondary inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap !py-2"
+      onclick={onStats}
+    >
+      <ChartIcon class="block h-[1.05rem] w-[1.05rem]" />
+      All stats
+    </button>
+
+    <!-- Collapsible search: magnifying glass expands into a field on click. -->
+    <div class="ml-auto flex min-w-0 items-center {searchOpen ? 'flex-1' : ''}">
+      {#if searchOpen}
+        <input
+          type="search"
+          bind:this={searchEl}
+          class="m-0 min-w-0 flex-1 rounded-full bg-night-2 px-[16px] py-2"
+          placeholder="Search entries, tags, notes…"
+          bind:value={query}
+          onblur={onSearchBlur}
+          onkeydown={onSearchKeydown}
+        />
+      {:else}
+        <button
+          type="button"
+          class="secondary inline-flex h-9 w-9 shrink-0 items-center justify-center !rounded-full !p-0"
+          aria-label="Search entries"
+          onclick={openSearch}
+        >
+          <SearchIcon class="block h-[1.1rem] w-[1.1rem]" />
+        </button>
+      {/if}
+    </div>
   </div>
 
   {#if showTrend}

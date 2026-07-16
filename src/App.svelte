@@ -178,7 +178,7 @@
   {#key routeKey}
     {#if route.name === "list"}
       <TopBar title={journalTitle} onStats={() => go(statsHash)} onSettings={() => go(settingsHash)} />
-      <List onOpen={(e) => go(entryHash(e.id))} onNew={() => go(newHash)} />
+      <List onOpen={(e) => go(entryHash(e.id))} onNew={() => go(newHash)} onStats={() => go(statsHash)} />
     {:else if route.name === "editor"}
       <TopBar
         title={currentEntry ? "Edit entry" : "New entry"}
