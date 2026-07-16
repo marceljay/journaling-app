@@ -258,8 +258,8 @@
 <div>
   <p class="status" class:ok={statusOk} class:error={!statusOk}>{status}</p>
 
-  <section class="settings-section">
-    <h3>Journal</h3>
+  <fieldset class="settings-section">
+    <legend>Journal</legend>
     <div class="setting-row">
       <span class="setting-label">
         <label for="journal-name">Name</label>
@@ -277,10 +277,10 @@
         onchange={renameJournal}
       />
     </div>
-  </section>
+  </fieldset>
 
-  <section class="settings-section">
-    <h3>Appearance</h3>
+  <fieldset class="settings-section">
+    <legend>Appearance</legend>
     <div class="setting-row">
       <span class="setting-label">
         Theme
@@ -301,10 +301,10 @@
         {/each}
       </div>
     </div>
-  </section>
+  </fieldset>
 
-  <section class="settings-section">
-    <h3>Editing</h3>
+  <fieldset class="settings-section">
+    <legend>Editing</legend>
     <div class="setting-row">
       <span class="setting-label">
         Autosave
@@ -314,16 +314,16 @@
       </span>
       <Toggle checked={autosave} onchange={toggleAutosave} label="Autosave" />
     </div>
-  </section>
+  </fieldset>
 
-  <section class="settings-section">
-    <div class="mb-2.5 flex items-center gap-1.5">
-      <h3 class="!m-0">Checklist questions</h3>
+  <fieldset class="settings-section">
+    <legend>
+      Checklist questions
       <InfoTip label="About checklist questions">
         Your own yes/no questions for each category. They appear under that category when you write an entry; answers
         feed the stats and habit correlations. Renaming a question keeps its answer history.
       </InfoTip>
-    </div>
+    </legend>
     <div class="seg" role="group" aria-label="Question category">
       {#each CATEGORIES as cat (cat.id)}
         <button
@@ -339,10 +339,10 @@
     {#key questionCategory}
       <ChecklistEditor category={questionCategory} />
     {/key}
-  </section>
+  </fieldset>
 
-  <section class="settings-section">
-    <h3>Date &amp; time</h3>
+  <fieldset class="settings-section">
+    <legend>Date &amp; time</legend>
     <div class="setting-row">
       <span class="setting-label">
         24-hour time
@@ -379,10 +379,10 @@
         </select>
       </div>
     </div>
-  </section>
+  </fieldset>
 
-  <section class="settings-section">
-    <h3>Encryption</h3>
+  <fieldset class="settings-section">
+    <legend>Encryption</legend>
     <div class="setting-row">
       <span class="setting-label">
         Encrypt this journal
@@ -407,22 +407,22 @@
         <button class="secondary !my-0" onclick={() => (showChangePassword = true)}>Change password</button>
       </div>
     {/if}
-  </section>
+  </fieldset>
 
-  <section class="settings-section">
-    <div class="mb-2.5 flex items-center gap-1.5">
-      <h3 class="!m-0">Backup &amp; transfer</h3>
+  <fieldset class="settings-section">
+    <legend>
+      Backup &amp; transfer
       <InfoTip label="About backup & transfer">
         Export a single file you can save to iCloud, Dropbox or Files. The file is encrypted if encryption is on.
         Importing merges into this journal — entries are matched by their unique id, nothing is deleted.
       </InfoTip>
-    </div>
+    </legend>
     <button class="primary" onclick={() => void exportVault()}>Export…</button>
     <button class="secondary" onclick={startImport}>Import…</button>
-  </section>
+  </fieldset>
 
-  <section class="settings-section">
-    <h3>Folder sync</h3>
+  <fieldset class="settings-section">
+    <legend>Folder sync</legend>
     {#if isFolderSyncSupported()}
       <div class="setting-row">
         <span class="setting-label">
@@ -436,12 +436,12 @@
     {:else}
       <p class="muted">Folder auto-sync isn't supported in this browser. Use Export/Import instead.</p>
     {/if}
-  </section>
+  </fieldset>
 
-  <section class="settings-section">
-    <h3>Danger zone</h3>
+  <fieldset class="settings-section">
+    <legend>Danger zone</legend>
     <button class="danger" onclick={() => (showWipeAll = true)}>Erase all data</button>
-  </section>
+  </fieldset>
 </div>
 
 <ConfirmDialog

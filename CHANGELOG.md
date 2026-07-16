@@ -19,7 +19,11 @@ All notable changes to this project are documented here.
   are now switches instead of "Switch to …" buttons, the journal name is a single
   inline box, and the long explanatory paragraphs moved behind an info (ⓘ)
   tooltip on each row so the page reads at a glance. Password & PIN folded into
-  the Encryption section.
+  the Encryption section. Each group is a fieldset whose heading sits in its top
+  border as a legend.
+- App icon redesigned in the ember palette (a dark journal card with an ember
+  header rule and bookmark), replacing the off-brand purple placeholder; the
+  192/512 PNGs were regenerated to match.
 - Trend sparklines (home strip and Statistics) auto-fit their vertical scale
   to the plotted values instead of always spanning 0–10, so a metric that
   hovers near the top of the range no longer reads as a flat line. A minimum

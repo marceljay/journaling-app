@@ -254,9 +254,16 @@
     @apply ml-0.5 rounded-md bg-night px-[5px] font-mono text-[0.72rem] text-ember;
   }
 
+  /* Grouped setting box: a fieldset whose legend sits in the top border, so the
+     heading reads as the group's label. min-inline-size:0 defuses the classic
+     fieldset intrinsic-min-width blowout when a child (select, editor) is wide. */
   .settings-section {
-    @apply mb-2.5 rounded-md border border-haze bg-dusk px-4 py-3;
+    @apply mb-2.5 rounded-md border border-haze bg-dusk px-4 pb-3.5 pt-2;
+    min-inline-size: 0;
 
+    > legend {
+      @apply ml-1.5 flex items-center gap-1.5 px-1.5 text-[1.05rem] font-medium text-ivory;
+    }
     .muted {
       @apply my-1 mb-2.5 text-[0.9rem];
     }
