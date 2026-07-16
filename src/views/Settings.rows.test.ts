@@ -37,7 +37,7 @@ describe("Settings: toggle/button rows are uniform", () => {
     // Encrypted vault so the Session PIN toggle and Change-password button rows
     // both render, covering every row kind.
     await createVault("test-password-123");
-    const { container } = render(Settings);
+    const { container } = render(Settings, { props: { onJournal: () => {}, onStats: () => {} } });
 
     const rows = Array.from(container.querySelectorAll<HTMLElement>(".setting-row"));
     expect(rows.length).toBeGreaterThan(4);
@@ -52,7 +52,7 @@ describe("Settings: toggle/button rows are uniform", () => {
   });
 
   it("covers toggle rows and a button row", async () => {
-    const { container } = render(Settings);
+    const { container } = render(Settings, { props: { onJournal: () => {}, onStats: () => {} } });
     const rows = Array.from(container.querySelectorAll<HTMLElement>(".setting-row"));
 
     // Toggle rows: autosave, 24-hour, European dates, encryption, session PIN,

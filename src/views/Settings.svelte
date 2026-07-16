@@ -35,6 +35,31 @@
   import TimeInput from "../components/TimeInput.svelte";
   import Toggle from "../components/Toggle.svelte";
   import InfoTip from "../components/InfoTip.svelte";
+  import PageNav from "../components/PageNav.svelte";
+
+  interface Props {
+    onJournal: () => void;
+    onStats: () => void;
+  }
+  let { onJournal, onStats }: Props = $props();
+
+  // In-page search: filter which setting groups show by keyword, using the same
+  // collapsible search as the list — scoped to this page.
+  let query = $state("");
+  const q = $derived(query.trim().toLowerCase());
+  const SEC = {
+    journal: "journal name lock screen backup",
+    appearance: "appearance theme night day system",
+    editing: "editing autosave save manual",
+    checklist: "checklist questions categories habits",
+    datetime: "date time 24-hour clock format timezone european us day cutoff new day starts",
+    encryption: "encryption encrypt password pin session security",
+    backup: "backup transfer export import file",
+    folder: "folder sync",
+    danger: "danger zone erase delete wipe reset",
+  };
+  const show = (kw: string) => q === "" || kw.includes(q);
+  const anyMatch = $derived(q === "" || Object.values(SEC).some((k) => k.includes(q)));
 
   const encrypted = $derived.by(() => {
     stateVersion();
@@ -256,9 +281,11 @@
 </script>
 
 <div>
+  <PageNav {onJournal} {onStats} bind:query placeholder="Search settings…" label="Search settings" />
+
   <p class="status" class:ok={statusOk} class:error={!statusOk}>{status}</p>
 
-  <fieldset class="settings-section">
+  <fieldset class="settings-section" class:hidden={!show(SEC.journal)}>
     <legend>Journal</legend>
     <div class="setting-row">
       <span class="setting-label">
@@ -279,7 +306,7 @@
     </div>
   </fieldset>
 
-  <fieldset class="settings-section">
+  <fieldset class="settings-section" class:hidden={!show(SEC.appearance)}>
     <legend>Appearance</legend>
     <div class="setting-row">
       <span class="setting-label">
@@ -303,7 +330,7 @@
     </div>
   </fieldset>
 
-  <fieldset class="settings-section">
+  <fieldset class="settings-section" class:hidden={!show(SEC.editing)}>
     <legend>Editing</legend>
     <div class="setting-row">
       <span class="setting-label">
@@ -317,7 +344,7 @@
     </div>
   </fieldset>
 
-  <fieldset class="settings-section">
+  <fieldset class="settings-section" class:hidden={!show(SEC.checklist)}>
     <legend>
       Checklist questions
       <InfoTip label="About checklist questions">
@@ -342,7 +369,7 @@
     {/key}
   </fieldset>
 
-  <fieldset class="settings-section">
+  <fieldset class="settings-section" class:hidden={!show(SEC.datetime)}>
     <legend>Date &amp; time</legend>
     <div class="setting-row">
       <span class="setting-label">
@@ -388,7 +415,7 @@
     </div>
   </fieldset>
 
-  <fieldset class="settings-section">
+  <fieldset class="settings-section" class:hidden={!show(SEC.encryption)}>
     <legend>Encryption</legend>
     <div class="setting-row">
       <span class="setting-label">
@@ -419,7 +446,7 @@
     {/if}
   </fieldset>
 
-  <fieldset class="settings-section">
+  <fieldset class="settings-section" class:hidden={!show(SEC.backup)}>
     <legend>
       Backup &amp; transfer
       <InfoTip label="About backup & transfer">
@@ -431,7 +458,7 @@
     <button class="secondary" onclick={startImport}>Import…</button>
   </fieldset>
 
-  <fieldset class="settings-section">
+  <fieldset class="settings-section" class:hidden={!show(SEC.folder)}>
     <legend>Folder sync</legend>
     {#if isFolderSyncSupported()}
       <div class="setting-row">
@@ -448,10 +475,14 @@
     {/if}
   </fieldset>
 
-  <fieldset class="settings-section">
+  <fieldset class="settings-section" class:hidden={!show(SEC.danger)}>
     <legend>Danger zone</legend>
     <button class="danger" onclick={() => (showWipeAll = true)}>Erase all data</button>
   </fieldset>
+
+  {#if !anyMatch}
+    <p class="p-8 text-center font-serif text-[1.05rem] text-muted">No settings match “{query}”.</p>
+  {/if}
 </div>
 
 <ConfirmDialog

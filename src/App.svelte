@@ -223,7 +223,7 @@
         onStats={() => go(statsHash)}
         onSettings={() => go(settingsHash)}
       />
-      <Settings />
+      <Settings onJournal={() => go(listHash)} onStats={() => go(statsHash)} />
     {:else if route.name === "stats"}
       <TopBar
         title="Statistics"
@@ -232,7 +232,7 @@
         onStats={() => go(statsHash)}
         onSettings={() => go(settingsHash)}
       />
-      <Stats />
+      <Stats onJournal={() => go(listHash)} onStats={() => go(statsHash)} />
     {/if}
   {/key}
 {/if}

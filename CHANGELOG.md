@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Changed
+- Statistics and Settings now carry a persistent nav toolbar — Journal and Stats
+  buttons plus the same collapsible search as the list — so you can move between
+  pages and search without going back first. On those pages the search filters
+  the page itself: Settings narrows to the matching setting groups, Statistics to
+  the matching sections. The list's search field was extracted into a shared
+  component so all three pages behave identically.
 - List toolbar: the "+ New entry" button is shorter and now sits beside an
   "All stats" button (jumps straight to Statistics) and a search control.
   Search collapses to a magnifying-glass button that expands into a field on

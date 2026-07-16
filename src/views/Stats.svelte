@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Tabs } from "bits-ui";
   import Sparkline from "../components/Sparkline.svelte";
+  import PageNav from "../components/PageNav.svelte";
   import { getChecklists, getDateLocale, getDayCutoff, getVault } from "../state";
   import {
     computeStats,
@@ -18,9 +19,32 @@
   } from "../stats/correlations";
   import { formatDuration } from "../lib/sleep";
 
+  interface Props {
+    onJournal: () => void;
+    onStats: () => void;
+  }
+  let { onJournal, onStats }: Props = $props();
+
   const entries = getVault().entries;
   const cutoff = getDayCutoff();
   const stats = computeStats(entries, getChecklists(), cutoff);
+
+  // In-page search: filter which sections show by keyword. Keeps the same
+  // collapsible search affordance as the list, scoped to this page.
+  let query = $state("");
+  const q = $derived(query.trim().toLowerCase());
+  const SEC = {
+    averages: "average readings mood energy sleep health scores",
+    sleep: "sleep bed nights duration",
+    tags: "most-used tags hashtags",
+    trends: "trends period week month quarter sparkline",
+    metricCorr: "reading correlations metric pairs mood energy sleep health",
+    habitCorr: "habit correlations questions checklist",
+    logging: "logging weekday heatmap frequency",
+    checklist: "checklist answers questions yes no",
+  };
+  const show = (kw: string) => q === "" || kw.includes(q);
+  const anyMatch = $derived(q === "" || Object.values(SEC).some((k) => k.includes(q)));
 
   const PERIODS: { value: Period; label: string }[] = [
     { value: "week", label: "Week" },
@@ -149,49 +173,60 @@
 {/snippet}
 
 <div>
+  <PageNav {onJournal} {onStats} active="stats" bind:query placeholder="Search stats…" label="Search stats" />
+
   {#if stats.count === 0}
     <p class="p-12 text-center font-serif text-[1.1rem] text-muted">
       No entries yet — your statistics will appear here.
     </p>
   {:else}
-    <p class="mb-4 font-serif text-[1.05rem]">
-      <b class="text-ember">{stats.count}</b> entr{stats.count === 1 ? "y" : "ies"} · {span}
-    </p>
+    {#if q === ""}
+      <p class="mb-4 font-serif text-[1.05rem]">
+        <b class="text-ember">{stats.count}</b> entr{stats.count === 1 ? "y" : "ies"} · {span}
+      </p>
+    {/if}
 
-    <fieldset class="settings-section">
-      <legend>Average readings</legend>
-      {#each stats.metrics as m (m.label)}
-        {@render bar(m.label, m.avg === null ? "—" : m.avg.toFixed(1), m.avg === null ? null : m.avg / 10)}
-      {/each}
-    </fieldset>
+    {#if show(SEC.averages)}
+      <fieldset class="settings-section">
+        <legend>Average readings</legend>
+        {#each stats.metrics as m (m.label)}
+          {@render bar(m.label, m.avg === null ? "—" : m.avg.toFixed(1), m.avg === null ? null : m.avg / 10)}
+        {/each}
+      </fieldset>
+    {/if}
 
-    <fieldset class="settings-section">
-      <legend>Sleep</legend>
-      {#if stats.avgInBedMins === null}
-        <p class="muted">No nights with both times logged yet.</p>
-      {:else}
-        <p class="font-serif text-[1.05rem]">
-          <b class="text-ember">{formatDuration(stats.avgInBedMins)}</b> average in bed · {stats.nightsLogged} night{stats.nightsLogged ===
-          1
-            ? ""
-            : "s"} logged
-        </p>
-      {/if}
-    </fieldset>
+    {#if show(SEC.sleep)}
+      <fieldset class="settings-section">
+        <legend>Sleep</legend>
+        {#if stats.avgInBedMins === null}
+          <p class="muted">No nights with both times logged yet.</p>
+        {:else}
+          <p class="font-serif text-[1.05rem]">
+            <b class="text-ember">{formatDuration(stats.avgInBedMins)}</b> average in bed · {stats.nightsLogged} night{stats.nightsLogged ===
+            1
+              ? ""
+              : "s"} logged
+          </p>
+        {/if}
+      </fieldset>
+    {/if}
 
-    <fieldset class="settings-section">
-      <legend>Most-used tags</legend>
-      {#if stats.topTags.length === 0}
-        <p class="muted">No tags yet.</p>
-      {:else}
-        <div class="chips">
-          {#each stats.topTags as t (t.tag)}
-            <span class="chip">#{t.tag}<b class="chip-count">{t.count}</b></span>
-          {/each}
-        </div>
-      {/if}
-    </fieldset>
+    {#if show(SEC.tags)}
+      <fieldset class="settings-section">
+        <legend>Most-used tags</legend>
+        {#if stats.topTags.length === 0}
+          <p class="muted">No tags yet.</p>
+        {:else}
+          <div class="chips">
+            {#each stats.topTags as t (t.tag)}
+              <span class="chip">#{t.tag}<b class="chip-count">{t.count}</b></span>
+            {/each}
+          </div>
+        {/if}
+      </fieldset>
+    {/if}
 
+    {#if show(SEC.trends)}
     <fieldset class="settings-section">
       <legend>Trends</legend>
       <div class="flex items-center justify-between gap-3">
@@ -221,7 +256,9 @@
         {/each}
       </div>
     </fieldset>
+    {/if}
 
+    {#if show(SEC.metricCorr)}
     <fieldset class="settings-section">
       <legend>Reading correlations</legend>
       <p class="muted">
@@ -239,7 +276,9 @@
         {/each}
       {/if}
     </fieldset>
+    {/if}
 
+    {#if show(SEC.habitCorr)}
     <fieldset class="settings-section">
       <legend>Habit correlations</legend>
       <p class="muted">
@@ -260,7 +299,9 @@
         {/each}
       {/if}
     </fieldset>
+    {/if}
 
+    {#if show(SEC.logging)}
     <fieldset class="settings-section">
       <legend>Logging</legend>
       <p class="muted">Entries by weekday — shorter bars are the days you log least.</p>
@@ -286,7 +327,9 @@
         </div>
       </div>
     </fieldset>
+    {/if}
 
+    {#if show(SEC.checklist)}
     <fieldset class="settings-section">
       <legend>Checklist answers</legend>
       {#if stats.checklist.length === 0}
@@ -316,5 +359,10 @@
         {/if}
       {/if}
     </fieldset>
+    {/if}
+
+    {#if !anyMatch}
+      <p class="p-8 text-center font-serif text-[1.05rem] text-muted">No sections match “{query}”.</p>
+    {/if}
   {/if}
 </div>
