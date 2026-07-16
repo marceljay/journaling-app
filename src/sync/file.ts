@@ -53,7 +53,9 @@ export function pickImportFile(): Promise<Envelope | null> {
   return new Promise((resolve, reject) => {
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = ".journal,application/json";
+    // No `accept` filter: iOS maps it to UTIs and greys out files whose
+    // extension it doesn't recognize (like .journal), making our own exports
+    // unselectable there. Wrong files are rejected after parsing instead.
     input.onchange = async () => {
       const file = input.files?.[0];
       if (!file) return resolve(null);
