@@ -9,6 +9,7 @@ import {
 } from "./crypto/envelope";
 import { base64ToBytes } from "./crypto/base64";
 import { clearSessionPin } from "./crypto/pin";
+import { journalDayOf } from "./lib/datetime";
 import {
   CATEGORIES,
   defaultCategoryQuestions,
@@ -310,12 +311,30 @@ export function knownTags(): string[] {
   return vault ? [...vault.tags] : [];
 }
 
+/**
+ * Checklist answers and the sleep block describe the *journal day* (the day's
+ * habits, last night's sleep), not the moment of writing — mirror them from
+ * the saved entry onto every other entry of the same day, so a second entry
+ * updates the day's facts instead of forking them. Last write wins; only the
+ * per-moment fields (body, scores, tags, location) stay per-entry.
+ */
+function syncDayFacts(v: Vault, source: Entry): void {
+  const cutoff = v.settings.dayCutoff;
+  const day = journalDayOf(source, cutoff);
+  for (const e of v.entries) {
+    if (e.id === source.id || journalDayOf(e, cutoff) !== day) continue;
+    e.checklists = structuredClone(source.checklists);
+    e.metrics.sleep = structuredClone(source.metrics.sleep);
+  }
+}
+
 export function upsertEntry(entry: Entry): void {
   const v = getVault();
   entry.updatedAt = new Date().toISOString();
   const i = v.entries.findIndex((e) => e.id === entry.id);
   if (i >= 0) v.entries[i] = entry;
   else v.entries.push(entry);
+  syncDayFacts(v, entry);
   rememberTags(v, entryTags(entry));
   schedulePersist();
   emit();

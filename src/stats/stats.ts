@@ -174,15 +174,26 @@ export function loggingHeatmap(entries: Entry[], weeks = 16, cutoff = "00:00"): 
 export function computeStats(entries: Entry[], questions?: CategoryQuestions, cutoff = "00:00"): Stats {
   const dates = entries.map((e) => journalDayOf(e, cutoff)).sort();
 
+  // Day-scoped facts (sleep block, checklist answers) are mirrored across all
+  // of a day's entries (state.ts syncDayFacts), so aggregate them over one
+  // entry per journal day — otherwise a two-entry day would count its night
+  // and habits twice. Per-moment scores (mood/energy/health) stay per-entry.
+  const firstOfDay = new Map<string, Entry>();
+  for (const e of entries) {
+    const d = journalDayOf(e, cutoff);
+    if (!firstOfDay.has(d)) firstOfDay.set(d, e);
+  }
+  const daily = [...firstOfDay.values()];
+
   const metrics: MetricAvg[] = [
     { label: "Mood", avg: mean(entries.map((e) => e.metrics.mood)) },
     { label: "Energy", avg: mean(entries.map((e) => e.metrics.energy)) },
-    { label: "Sleep", avg: mean(entries.map((e) => e.metrics.sleep.score)) },
+    { label: "Sleep", avg: mean(daily.map((e) => e.metrics.sleep.score)) },
     { label: "Health", avg: mean(entries.map((e) => e.metrics.health.score)) },
   ];
 
   const inBed: number[] = [];
-  for (const e of entries) {
+  for (const e of daily) {
     const m = inBedMinutes(e.metrics.sleep.lightsOff, e.metrics.sleep.gotUp);
     if (m !== null) inBed.push(m);
   }
@@ -196,7 +207,7 @@ export function computeStats(entries: Entry[], questions?: CategoryQuestions, cu
     string,
     { qid: string; label: string; category: CategoryId; categoryLabel: string; yes: number; no: number }
   >();
-  for (const e of entries) {
+  for (const e of daily) {
     for (const { id, label: categoryLabel } of CATEGORIES) {
       const current = index?.[id];
       for (const item of e.checklists?.[id] ?? []) {

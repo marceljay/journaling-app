@@ -32,7 +32,22 @@
       const questions = getChecklists();
       if (existing) return normalizeEntry(structuredClone(existing), questions);
       const { date, time } = nowParts(getTimezone());
-      return newEntry(date, time, questions);
+      const fresh = newEntry(date, time, questions);
+      // A later entry for a day that already has one starts from the day's
+      // facts (habit answers + sleep) instead of blank — editable, and kept
+      // linked across the day's entries by state.ts on save. Scores stay
+      // unrated: re-scoring the moment is what a second entry is for.
+      const cutoff = getDayCutoff();
+      const day = journalDayOf(fresh, cutoff);
+      const sibling = getVault()
+        .entries.filter((e) => journalDayOf(e, cutoff) === day)
+        .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
+        .at(-1);
+      if (sibling) {
+        fresh.checklists = structuredClone(sibling.checklists);
+        fresh.metrics.sleep = structuredClone(sibling.metrics.sleep);
+      }
+      return fresh;
     }),
   );
 
