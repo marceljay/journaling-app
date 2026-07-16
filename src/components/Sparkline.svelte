@@ -91,10 +91,15 @@
 </script>
 
 <div class="relative">
-  <!-- Scale indication: domain bounds pinned to the top/bottom gridline heights.
-       Overlaid (not a gutter) so point x-positions keep mapping across the full
-       width — the List view's pointer scrub relies on that. The halo is the
-       card surface, same assumption the scrub-marker ring already makes. -->
+  <!-- Scale indication: a hairline y-axis with a tick mark and number at each
+       domain bound. Drawn as HTML overlays, not SVG — horizontal geometry
+       inside the non-uniform viewBox would stretch with the container, and an
+       overlay (not a gutter) keeps point x-positions mapping across the full
+       width, which the List view's pointer scrub relies on. The label halo is
+       the card surface, same assumption the scrub-marker ring already makes. -->
+  <span class="sparkline-axis" style:top="{padY}px" style:bottom="{padY}px"></span>
+  <span class="sparkline-tickmark" style:top="{padY - 0.5}px"></span>
+  <span class="sparkline-tickmark" style:bottom="{padY - 0.5}px"></span>
   <span class="sparkline-tick" style:top="0">{domain.hi}</span>
   <span class="sparkline-tick" style:bottom="0">{domain.lo}</span>
   <svg
@@ -177,9 +182,23 @@
 </div>
 
 <style>
-  .sparkline-tick {
+  .sparkline-axis,
+  .sparkline-tickmark {
     position: absolute;
     left: 0;
+    background: var(--color-haze);
+    pointer-events: none;
+  }
+  .sparkline-axis {
+    width: 1px;
+  }
+  .sparkline-tickmark {
+    width: 4px;
+    height: 1px;
+  }
+  .sparkline-tick {
+    position: absolute;
+    left: 6px;
     pointer-events: none;
     user-select: none;
     font-family: var(--font-mono);
