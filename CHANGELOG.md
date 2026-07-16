@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+- Checklist question editor (Settings): the up/down arrow buttons are replaced
+  by a drag grabber — drag a question to any position (touch works too), or
+  focus the grabber and use the arrow keys. Rows animate as they make room.
+
 ### Added
 - Journal-day cutoff: an entry made after midnight still counts for the day
   it describes. The When field always holds the real wall-clock date/time; the
