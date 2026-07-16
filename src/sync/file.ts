@@ -45,7 +45,10 @@ export async function exportVault(): Promise<void> {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  // Revoke only after the download has surely started: revoking synchronously
+  // races the browser's read of the blob and can truncate the exported file
+  // to 0 bytes (Safari, headless Chromium).
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 /** Prompt for a file and parse it as an envelope. */
@@ -56,8 +59,15 @@ export function pickImportFile(): Promise<Envelope | null> {
     // No `accept` filter: iOS maps it to UTIs and greys out files whose
     // extension it doesn't recognize (like .journal), making our own exports
     // unselectable there. Wrong files are rejected after parsing instead.
+    //
+    // The input must be attached (hidden) to the document: iOS Safari can
+    // garbage-collect a detached input while the picker is open, so the
+    // change event never fires and picking a file silently does nothing.
+    input.hidden = true;
+    document.body.appendChild(input);
     input.onchange = async () => {
       const file = input.files?.[0];
+      input.remove();
       if (!file) return resolve(null);
       try {
         const env = JSON.parse(await file.text()) as Envelope;
@@ -74,6 +84,12 @@ export function pickImportFile(): Promise<Envelope | null> {
       } catch (e) {
         reject(e);
       }
+    };
+    // Settle instead of hanging forever when the picker is dismissed
+    // (Safari/iOS 16.4+ and current Chrome/Firefox fire "cancel").
+    input.oncancel = () => {
+      input.remove();
+      resolve(null);
     };
     input.click();
   });
