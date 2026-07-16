@@ -22,7 +22,6 @@
   } from "../state";
   import { decryptImport, exportVault, pickImportFile, SchemaTooNewError } from "../sync/file";
   import { WrongPasswordError } from "../crypto/envelope";
-  import { bindFolder, isFolderBound, isFolderSyncSupported, unbindFolder } from "../sync/fsaccess";
   import { clearSessionPin, hasSessionPin, setSessionPin } from "../crypto/pin";
   import { stateVersion } from "../lib/store.svelte";
   import { getThemeMode, setThemeMode, THEME_MODES, type ThemeMode } from "../lib/theme";
@@ -55,7 +54,6 @@
     datetime: "date time 24-hour clock format timezone european us day cutoff new day starts",
     encryption: "encryption encrypt password pin session security",
     backup: "backup transfer export import file",
-    folder: "folder sync",
     danger: "danger zone erase delete wipe reset",
   };
   const show = (kw: string) => q === "" || kw.includes(q);
@@ -139,11 +137,6 @@
     status = msg;
     statusOk = !isError;
   }
-
-  let folderBound = $state(false);
-  $effect(() => {
-    if (isFolderSyncSupported()) void isFolderBound().then((b) => (folderBound = b));
-  });
 
   // --- Dialog open state, one per prompt/confirm ---
   let showDisableEncryption = $state(false);
@@ -256,16 +249,6 @@
       msg += hadPin ? " Password changed; session PIN cleared." : " Password changed.";
     }
     flash(msg);
-  }
-  async function toggleFolderSync() {
-    if (folderBound) {
-      await unbindFolder();
-      flash("Folder sync stopped.");
-    } else {
-      const ok = await bindFolder();
-      flash(ok ? "Folder sync on." : "Folder not selected.", !ok);
-    }
-    folderBound = await isFolderBound();
   }
   async function toggleAutosave() {
     await setAutosave(!autosave);
@@ -465,23 +448,6 @@
     </legend>
     <button class="primary" onclick={() => void exportVault()}>Export…</button>
     <button class="secondary" onclick={startImport}>Import…</button>
-  </fieldset>
-
-  <fieldset class="settings-section" class:hidden={!show(SEC.folder)}>
-    <legend>Folder sync</legend>
-    {#if isFolderSyncSupported()}
-      <div class="setting-row">
-        <span class="setting-label">
-          Auto-write to a folder
-          <InfoTip label="About folder sync">
-            Write your journal into a chosen folder (e.g. an iCloud/Dropbox synced folder) on every save.
-          </InfoTip>
-        </span>
-        <Toggle checked={folderBound} onchange={toggleFolderSync} label="Folder sync" />
-      </div>
-    {:else}
-      <p class="muted">Folder auto-sync isn't supported in this browser. Use Export/Import instead.</p>
-    {/if}
   </fieldset>
 
   <fieldset class="settings-section" class:hidden={!show(SEC.danger)}>

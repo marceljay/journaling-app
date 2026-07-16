@@ -5,20 +5,12 @@ import { render } from "@testing-library/svelte";
 
 // In-memory persistence so the REAL state.ts runs (real emit/subscribe,
 // real upsertEntry, real stateVersion bridge). We only stub the IndexedDB
-// and filesystem edges.
+// edge.
 let stored: unknown;
 vi.mock("../db/idb", () => ({
   loadEnvelope: async () => stored,
   saveEnvelope: async (e: unknown) => { stored = e; },
   clearEnvelope: async () => { stored = undefined; },
-}));
-vi.mock("../sync/fsaccess", () => ({
-  isFolderSyncSupported: () => false,
-  getBoundFolderHandle: async () => undefined,
-  isFolderBound: async () => false,
-  bindFolder: async () => false,
-  unbindFolder: async () => {},
-  syncToFolder: async () => {},
 }));
 
 import { createVault, upsertEntry, getVault } from "../state";

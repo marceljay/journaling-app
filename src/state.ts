@@ -22,7 +22,6 @@ import {
   type Question,
   type Vault,
 } from "./models/types";
-import { syncToFolder } from "./sync/fsaccess";
 
 type Listener = () => void;
 
@@ -422,7 +421,6 @@ export async function buildEnvelope(): Promise<Envelope> {
 async function persistNow(): Promise<void> {
   const env = await buildEnvelope();
   await saveEnvelope(env);
-  void syncToFolder(env).catch((e) => console.warn("Folder sync failed:", e));
 }
 
 function schedulePersist(): void {

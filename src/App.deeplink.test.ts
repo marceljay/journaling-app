@@ -9,14 +9,6 @@ vi.mock("./db/idb", () => ({
   saveEnvelope: async (e: unknown) => { stored = e; },
   clearEnvelope: async () => { stored = undefined; },
 }));
-vi.mock("./sync/fsaccess", () => ({
-  isFolderSyncSupported: () => false,
-  getBoundFolderHandle: async () => undefined,
-  isFolderBound: async () => false,
-  bindFolder: async () => false,
-  unbindFolder: async () => {},
-  syncToFolder: async () => {},
-}));
 
 import { createVault, upsertEntry, flush, lock, getVault } from "./state";
 import { newEntry } from "./models/types";

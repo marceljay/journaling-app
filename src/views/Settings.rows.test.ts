@@ -3,8 +3,7 @@ import { describe, it, expect, beforeAll, vi } from "vitest";
 import { render } from "@testing-library/svelte";
 
 // In-memory persistence so the REAL state module runs; stub only the IndexedDB
-// and filesystem edges. Folder sync is reported supported so its toggle row
-// renders alongside the others.
+// edge.
 let stored: unknown;
 vi.mock("../db/idb", () => ({
   loadEnvelope: async () => stored,
@@ -14,14 +13,6 @@ vi.mock("../db/idb", () => ({
   clearEnvelope: async () => {
     stored = undefined;
   },
-}));
-vi.mock("../sync/fsaccess", () => ({
-  isFolderSyncSupported: () => true,
-  getBoundFolderHandle: async () => undefined,
-  isFolderBound: async () => false,
-  bindFolder: async () => false,
-  unbindFolder: async () => {},
-  syncToFolder: async () => {},
 }));
 
 import { createVault } from "../state";
@@ -55,8 +46,7 @@ describe("Settings: toggle/button rows are uniform", () => {
     const { container } = render(Settings, { props: { onJournal: () => {}, onStats: () => {} } });
     const rows = Array.from(container.querySelectorAll<HTMLElement>(".setting-row"));
 
-    // Toggle rows: autosave, 24-hour, European dates, encryption, session PIN,
-    // folder sync.
+    // Toggle rows: autosave, 24-hour, European dates, encryption, session PIN.
     const toggleRows = rows.filter((r) => r.querySelector('[role="switch"]'));
     expect(toggleRows.length).toBeGreaterThanOrEqual(5);
 

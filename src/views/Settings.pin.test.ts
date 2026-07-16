@@ -12,14 +12,6 @@ vi.mock("../db/idb", () => ({
     stored = undefined;
   },
 }));
-vi.mock("../sync/fsaccess", () => ({
-  isFolderSyncSupported: () => false,
-  getBoundFolderHandle: async () => undefined,
-  isFolderBound: async () => false,
-  bindFolder: async () => false,
-  unbindFolder: async () => {},
-  syncToFolder: async () => {},
-}));
 
 import { createVault } from "../state";
 import { hasSessionPin, clearSessionPin } from "../crypto/pin";
