@@ -5,6 +5,8 @@
 
   interface Props {
     title: string;
+    /** Small line rendered directly under the wordmark (e.g. today's date). */
+    subtitle?: string;
     /** When set, the left slot is a Back button instead of the wordmark. */
     onBack?: () => void;
     onStats: () => void;
@@ -12,7 +14,7 @@
     /** Which nav destination is currently active (for highlighting). */
     active?: "stats" | "settings";
   }
-  let { title, onBack, onStats, onSettings, active }: Props = $props();
+  let { title, subtitle, onBack, onStats, onSettings, active }: Props = $props();
 
   const iconBtn =
     "inline-flex h-[38px] w-[38px] items-center justify-center rounded-[10px] p-0 text-muted transition-colors hover:bg-dusk-2 hover:text-ivory";
@@ -32,7 +34,12 @@
       <span class="truncate font-serif text-[1.15rem] text-ivory">{title}</span>
     </div>
   {:else}
-    <span class="font-serif text-[1.4rem] font-medium text-ivory">{title}</span>
+    <div class="flex min-w-0 flex-col gap-0.5">
+      <span class="font-serif text-[1.4rem] font-medium leading-none text-ivory">{title}</span>
+      {#if subtitle}
+        <span class="font-mono text-[0.68rem] uppercase tracking-[0.16em] text-ember">{subtitle}</span>
+      {/if}
+    </div>
   {/if}
 
   <div class="flex shrink-0 gap-0.5">

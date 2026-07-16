@@ -1,6 +1,19 @@
 <script lang="ts">
-  import { flush, getJournalName, getVault, init, isEncrypted, isUnlocked, lock, wipeAll, type InitStatus } from "./state";
+  import {
+    flush,
+    getDateLocale,
+    getJournalName,
+    getTimezone,
+    getVault,
+    init,
+    isEncrypted,
+    isUnlocked,
+    lock,
+    wipeAll,
+    type InitStatus,
+  } from "./state";
   import { hasSessionPin } from "./crypto/pin";
+  import { resolveTimeZone } from "./lib/datetime";
   import { entryHash, listHash, newHash, parseRoute, settingsHash, statsHash, type Route } from "./router";
   import { stateVersion } from "./lib/store.svelte";
 
@@ -33,6 +46,21 @@
   const journalTitle = $derived.by(() => {
     stateVersion();
     return getJournalName() || "Journal";
+  });
+
+  // Today's date, shown under the wordmark on the list. Cutoff-agnostic — this
+  // is the actual calendar day, an almanac header, not a journal-day label.
+  const todayAlmanac = $derived.by(() => {
+    stateVersion();
+    return new Date()
+      .toLocaleDateString(getDateLocale(), {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: resolveTimeZone(getTimezone()),
+      })
+      .toUpperCase();
   });
 
   const currentEntry = $derived.by(() => {
@@ -177,7 +205,7 @@
 {:else}
   {#key routeKey}
     {#if route.name === "list"}
-      <TopBar title={journalTitle} onStats={() => go(statsHash)} onSettings={() => go(settingsHash)} />
+      <TopBar title={journalTitle} subtitle={todayAlmanac} onStats={() => go(statsHash)} onSettings={() => go(settingsHash)} />
       <List onOpen={(e) => go(entryHash(e.id))} onNew={() => go(newHash)} onStats={() => go(statsHash)} />
     {:else if route.name === "editor"}
       <TopBar

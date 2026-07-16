@@ -12,6 +12,8 @@ All notable changes to this project are documented here.
 - Home trend strip: the metric selector (Mood / Energy / Sleep / Health) is now
   a vertical column on the left with the sparkline beside it, so the strip takes
   less vertical space than the old selector-row-above-chart layout.
+- Today's date now sits directly under the journal title in the app bar as a
+  masthead, instead of on its own full-width line below the toolbar.
 - Trend sparklines (home strip and Statistics) auto-fit their vertical scale
   to the plotted values instead of always spanning 0–10, so a metric that
   hovers near the top of the range no longer reads as a flat line. A minimum

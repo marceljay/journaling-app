@@ -7,11 +7,11 @@
   import ChartIcon from "../components/icons/ChartIcon.svelte";
   import SearchIcon from "../components/icons/SearchIcon.svelte";
   import Sparkline from "../components/Sparkline.svelte";
-  import { getDateLocale, getDayCutoff, getTimezone, getVault, isUse24Hour } from "../state";
+  import { getDateLocale, getDayCutoff, getVault, isUse24Hour } from "../state";
   import { searchEntries } from "../search/search";
   import { dailyMetricSeries } from "../stats/stats";
   import { formatDuration, inBedMinutes } from "../lib/sleep";
-  import { formatClockTime, journalDayOf, resolveTimeZone } from "../lib/datetime";
+  import { formatClockTime, journalDayOf } from "../lib/datetime";
   import { stateVersion } from "../lib/store.svelte";
   import type { Entry } from "../models/types";
 
@@ -57,19 +57,6 @@
     if (n === null) return "–";
     return Number.isInteger(n) ? String(n) : n.toFixed(1);
   }
-  const todayAlmanac = $derived.by(() => {
-    stateVersion();
-    return new Date()
-      .toLocaleDateString(getDateLocale(), {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        timeZone: resolveTimeZone(getTimezone()),
-      })
-      .toUpperCase();
-  });
-
   function scrollToYm(ym: string): void {
     document.getElementById(`ym-${ym}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -309,8 +296,6 @@
 <svelte:window onscroll={onWindowScroll} />
 
 <div>
-  <div class="mb-3.5 font-mono text-[0.72rem] uppercase tracking-[0.18em] text-ember">{todayAlmanac}</div>
-
   <div class="mb-5 flex items-center gap-2">
     <button type="button" class="primary shrink-0 whitespace-nowrap !py-2" onclick={onNew}>+ New entry</button>
     <button
