@@ -112,6 +112,12 @@ All notable changes to this project are documented here.
   mistyped password can't silently lock you out. All password fields also gained
   a show/hide (eye) toggle to reveal what you typed.
 
+### Fixed
+- Session PIN toggle (Settings) now reflects reality — setting a PIN via the
+  prompt flips it on, removing one flips it off. Previously the switch never
+  moved: the PIN lives in sessionStorage, whose writes bypass the app's reactive
+  state bump, so the toggle read stale and a set PIN looked like it hadn't taken.
+
 ### Changed
 - Search now matches only text you wrote — body, tags, location, notes,
   dreams, and the date — and no longer matches checklist answers. Answering

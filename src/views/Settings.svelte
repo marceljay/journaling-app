@@ -93,8 +93,15 @@
     clockTick;
     return zoneNowLabel(timezone, use24Hour);
   });
+  // The session PIN lives in sessionStorage, written by crypto/pin.ts WITHOUT
+  // going through state.ts's emit() — so stateVersion() alone never re-reads it.
+  // `pinTick` is bumped by the set/remove handlers to force this re-evaluation;
+  // stateVersion() still covers the paths that do emit (changePassword, disabling
+  // encryption, both of which clear the PIN).
+  let pinTick = $state(0);
   const pinSet = $derived.by(() => {
     stateVersion();
+    pinTick;
     return hasSessionPin();
   });
 
@@ -169,6 +176,7 @@
   }
   function removeSessionPin() {
     clearSessionPin();
+    pinTick++;
     flash("Session PIN removed.");
   }
   function toggleSessionPin() {
@@ -180,6 +188,7 @@
     if (!key) return flash("Unlock first.", true);
     if (!/^\d{4,}$/.test(pin)) return flash("PIN must be at least 4 digits.", true);
     await setSessionPin(key, pin);
+    pinTick++;
     flash("Session PIN set. It lasts until you fully close the app.");
   }
   // Decrypted backup waiting on the merge dialog, plus the password that
