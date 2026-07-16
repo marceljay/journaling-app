@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import { flip } from "svelte/animate";
   import { CATEGORIES, DEFAULT_QUESTIONS, makeQuestionId, type CategoryId, type Question } from "../models/types";
   import { getCategoryQuestions, setCategoryQuestions } from "../state";
 
@@ -12,9 +13,14 @@
    * controls without a save on each keystroke.
    *
    * Rows mirror the entry-view Checklist (hairline-separated list), but where
-   * the entry shows Yes/No/— the editor shows reorder/delete controls. Labels
+   * the entry shows Yes/No/— the editor shows a drag grabber and delete. Labels
    * edit in place through borderless inputs that only look like fields on
    * hover/focus.
+   *
+   * Dragging reorders the array live (the pointer position maps to a slot by
+   * index arithmetic, so the FLIP animation can't feed back into hit-testing)
+   * and commits once on release. The grabber also takes ArrowUp/ArrowDown for
+   * keyboard reordering.
    */
   interface Props {
     category: CategoryId;
@@ -62,6 +68,42 @@
     commit();
   }
 
+  let listEl = $state<HTMLDivElement>();
+  let dragIndex = $state<number | null>(null);
+  let dragRowH = 0;
+
+  function onGrabDown(e: PointerEvent, i: number) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault(); // no text selection / input blur while dragging
+    dragIndex = i;
+    const handle = e.currentTarget as HTMLElement;
+    dragRowH = handle.closest<HTMLElement>("[data-row]")!.offsetHeight;
+    handle.setPointerCapture(e.pointerId);
+  }
+
+  function onGrabMove(e: PointerEvent) {
+    if (dragIndex === null || !listEl) return;
+    const y = e.clientY - listEl.getBoundingClientRect().top;
+    const target = Math.max(0, Math.min(items.length - 1, Math.floor(y / dragRowH)));
+    if (target !== dragIndex) {
+      const [moved] = items.splice(dragIndex, 1);
+      items.splice(target, 0, moved);
+      dragIndex = target;
+    }
+  }
+
+  function onGrabEnd() {
+    if (dragIndex === null) return;
+    dragIndex = null;
+    commit();
+  }
+
+  function onGrabKey(e: KeyboardEvent, i: number) {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    move(i, e.key === "ArrowUp" ? -1 : 1);
+  }
+
   function restoreDefaults() {
     if (!defaults) return;
     items = defaults.map((q) => ({ ...q }));
@@ -93,41 +135,40 @@
   {/if}
 
   <div class="flex flex-col">
-    {#each items as item, i (item.id)}
-      <div class="group flex items-center gap-0.5 border-b border-haze-soft py-[3px]">
-        <input
-          class={rowInput}
-          type="text"
-          aria-label="Question {i + 1}"
-          bind:value={items[i].label}
-          onblur={() => onRenameBlur(i)}
-        />
+    <div class="flex flex-col" bind:this={listEl}>
+      {#each items as item, i (item.id)}
         <div
-          class="flex shrink-0 items-center opacity-50 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100"
+          data-row
+          animate:flip={{ duration: 150 }}
+          class="group flex items-center gap-0.5 border-b border-haze-soft py-[3px] {dragIndex === i
+            ? 'relative z-10 bg-night-2'
+            : ''}"
         >
           <button
             type="button"
-            class="link !p-1.5 disabled:opacity-25"
-            title="Move up"
-            aria-label="Move “{item.label}” up"
-            disabled={i === 0}
-            onclick={() => move(i, -1)}
+            class="link shrink-0 cursor-grab touch-none !p-1.5 {dragIndex === i
+              ? 'cursor-grabbing opacity-100'
+              : 'opacity-50 group-focus-within:opacity-100 group-hover:opacity-100'} transition-opacity duration-150"
+            title="Drag to reorder"
+            aria-label="Reorder “{item.label}” (drag, or arrow keys)"
+            onpointerdown={(e) => onGrabDown(e, i)}
+            onpointermove={onGrabMove}
+            onpointerup={onGrabEnd}
+            onpointercancel={onGrabEnd}
+            onkeydown={(e) => onGrabKey(e, i)}
           >
-            {@render glyph("m18 15-6-6-6 6")}
+            {@render glyph("M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01")}
           </button>
+          <input
+            class={rowInput}
+            type="text"
+            aria-label="Question {i + 1}"
+            bind:value={items[i].label}
+            onblur={() => onRenameBlur(i)}
+          />
           <button
             type="button"
-            class="link !p-1.5 disabled:opacity-25"
-            title="Move down"
-            aria-label="Move “{item.label}” down"
-            disabled={i === items.length - 1}
-            onclick={() => move(i, 1)}
-          >
-            {@render glyph("m6 9 6 6 6-6")}
-          </button>
-          <button
-            type="button"
-            class="link !p-1.5 hover:!text-danger"
+            class="link shrink-0 !p-1.5 opacity-50 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 hover:!text-danger"
             title="Delete question"
             aria-label="Delete “{item.label}”"
             onclick={() => remove(i)}
@@ -135,8 +176,8 @@
             {@render glyph("M18 6 6 18M6 6l12 12")}
           </button>
         </div>
-      </div>
-    {/each}
+      {/each}
+    </div>
 
     <div class="flex items-center gap-1 py-[3px]">
       <input
