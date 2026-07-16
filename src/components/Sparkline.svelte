@@ -12,17 +12,37 @@
 
   interface Props {
     values: (number | null)[];
-    max?: number;
     height?: number;
     /** Index of the point to emphasize (pointer scrub); no-op where null / unlogged. */
     highlight?: number | null;
   }
-  let { values, max = 10, height = 44, highlight = null }: Props = $props();
+  let { values, height = 44, highlight = null }: Props = $props();
 
   const W = 100;
   const padY = 5;
+
+  /**
+   * Y domain auto-fits the logged values (whole-number bounds) so a series
+   * hovering at 9–10 doesn't render as a flat line, but keeps a minimum span
+   * so day-to-day noise isn't blown up into drama.
+   */
+  const MIN_SPAN = 2;
+  const domain = $derived.by(() => {
+    const logged = values.filter((v): v is number => v != null);
+    if (logged.length === 0) return { lo: 0, hi: 10 };
+    let lo = Math.floor(Math.min(...logged));
+    let hi = Math.ceil(Math.max(...logged));
+    while (hi - lo < MIN_SPAN) {
+      if (lo > 0) lo--;
+      else hi++;
+    }
+    return { lo, hi };
+  });
+
   const xOf = $derived((i: number) => (values.length <= 1 ? W / 2 : (i / (values.length - 1)) * W));
-  const yOf = $derived((v: number) => height - padY - (v / max) * (height - padY * 2));
+  const yOf = $derived(
+    (v: number) => height - padY - ((v - domain.lo) / (domain.hi - domain.lo)) * (height - padY * 2),
+  );
 
   const marker = $derived.by(() => {
     const v = highlight === null ? null : values[highlight];

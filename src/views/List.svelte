@@ -315,7 +315,7 @@
       <div
         class="cursor-crosshair"
         role="img"
-        aria-label="{trend.label} over the last 14 days, on a 0 to 10 scale"
+        aria-label="{trend.label} over the last 14 days"
         onpointermove={onTrendMove}
         onpointerleave={() => (trendHover = null)}
       >
