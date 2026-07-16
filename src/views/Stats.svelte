@@ -158,15 +158,15 @@
       <b class="text-ember">{stats.count}</b> entr{stats.count === 1 ? "y" : "ies"} · {span}
     </p>
 
-    <section class="settings-section">
-      <h3>Average readings</h3>
+    <fieldset class="settings-section">
+      <legend>Average readings</legend>
       {#each stats.metrics as m (m.label)}
         {@render bar(m.label, m.avg === null ? "—" : m.avg.toFixed(1), m.avg === null ? null : m.avg / 10)}
       {/each}
-    </section>
+    </fieldset>
 
-    <section class="settings-section">
-      <h3>Sleep</h3>
+    <fieldset class="settings-section">
+      <legend>Sleep</legend>
       {#if stats.avgInBedMins === null}
         <p class="muted">No nights with both times logged yet.</p>
       {:else}
@@ -177,10 +177,10 @@
             : "s"} logged
         </p>
       {/if}
-    </section>
+    </fieldset>
 
-    <section class="settings-section">
-      <h3>Most-used tags</h3>
+    <fieldset class="settings-section">
+      <legend>Most-used tags</legend>
       {#if stats.topTags.length === 0}
         <p class="muted">No tags yet.</p>
       {:else}
@@ -190,11 +190,12 @@
           {/each}
         </div>
       {/if}
-    </section>
+    </fieldset>
 
-    <section class="settings-section">
-      <div class="mb-1.5 flex items-center justify-between gap-3">
-        <h3 class="!m-0">Trends</h3>
+    <fieldset class="settings-section">
+      <legend>Trends</legend>
+      <div class="flex items-center justify-between gap-3">
+        <div class="font-mono text-[0.7rem] uppercase tracking-[0.18em] text-faint">{caption}</div>
         <Tabs.Root bind:value={period}>
           <Tabs.List class="seg" aria-label="Period">
             {#each PERIODS as p (p.value)}
@@ -208,7 +209,6 @@
           </Tabs.List>
         </Tabs.Root>
       </div>
-      <div class="font-mono text-[0.7rem] uppercase tracking-[0.18em] text-faint">{caption}</div>
       <div class="mt-3 grid grid-cols-2 gap-3.5 max-[460px]:grid-cols-1">
         {#each series as s (s.label)}
           <div class="rounded-sm border border-haze-soft bg-night-2 px-3.5 pb-2 pt-3 text-ember">
@@ -220,10 +220,10 @@
           </div>
         {/each}
       </div>
-    </section>
+    </fieldset>
 
-    <section class="settings-section">
-      <h3>Reading correlations</h3>
+    <fieldset class="settings-section">
+      <legend>Reading correlations</legend>
       <p class="muted">
         How your four readings move together, every pairing. A positive value means the two tend to rise
         and fall on the same days; “–” means too few days rated both.
@@ -238,10 +238,10 @@
           {@render metricPairRow(p)}
         {/each}
       {/if}
-    </section>
+    </fieldset>
 
-    <section class="settings-section">
-      <h3>Habit correlations</h3>
+    <fieldset class="settings-section">
+      <legend>Habit correlations</legend>
       <p class="muted">
         How each habit relates to all four readings. A positive value means the habit tends to go with a
         higher score; “–” means too little data for that pair. Suggestive only — small samples and many
@@ -259,10 +259,10 @@
           {@render corrGroup(g)}
         {/each}
       {/if}
-    </section>
+    </fieldset>
 
-    <section class="settings-section">
-      <h3>Logging</h3>
+    <fieldset class="settings-section">
+      <legend>Logging</legend>
       <p class="muted">Entries by weekday — shorter bars are the days you log least.</p>
       {#each weekday as d (d.label)}
         {@render bar(d.label, String(d.count), d.count / maxWeekday)}
@@ -285,10 +285,10 @@
           {/each}
         </div>
       </div>
-    </section>
+    </fieldset>
 
-    <section class="settings-section">
-      <h3>Checklist answers</h3>
+    <fieldset class="settings-section">
+      <legend>Checklist answers</legend>
       {#if stats.checklist.length === 0}
         <p class="muted">Nothing answered yet.</p>
       {:else}
@@ -315,6 +315,6 @@
           </button>
         {/if}
       {/if}
-    </section>
+    </fieldset>
   {/if}
 </div>

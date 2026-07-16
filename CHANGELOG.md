@@ -19,8 +19,13 @@ All notable changes to this project are documented here.
   are now switches instead of "Switch to …" buttons, the journal name is a single
   inline box, and the long explanatory paragraphs moved behind an info (ⓘ)
   tooltip on each row so the page reads at a glance. Password & PIN folded into
-  the Encryption section. Each group is a fieldset whose heading sits in its top
-  border as a legend.
+  the Encryption section.
+- Consistent group framing across screens: Settings and Statistics now use the
+  same fieldset-with-legend group box as the entry editor — the heading sits in
+  the box's top border in the same serif style everywhere, instead of Stats
+  using plain sans headings inside the box. Settings name field, timezone
+  select, and action buttons shrunk to match the denser layout, and section
+  margins evened out.
 - App icon redesigned in the ember palette (a dark journal card with an ember
   header rule and bookmark), replacing the off-brand purple placeholder; the
   192/512 PNGs were regenerated to match.

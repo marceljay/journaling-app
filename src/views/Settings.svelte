@@ -272,7 +272,7 @@
         id="journal-name"
         type="text"
         placeholder="Journal"
-        class="mt-0 w-full max-w-[220px]"
+        class="mt-0 w-full max-w-[200px] px-3 py-1.5 text-[0.9rem]"
         bind:value={journalName}
         onchange={renameJournal}
       />
@@ -371,7 +371,7 @@
       <span class="setting-label"><label for="timezone-select">Timezone</label></span>
       <div class="flex min-w-0 items-center gap-2">
         <span class="muted small !m-0 shrink-0">{zoneClock}</span>
-        <select id="timezone-select" class="mt-0 w-auto max-w-[180px]" value={timezone} onchange={onTimezoneChange}>
+        <select id="timezone-select" class="mt-0 w-auto max-w-[180px] px-2.5 py-1.5 text-[0.9rem]" value={timezone} onchange={onTimezoneChange}>
           <option value="auto">Automatic (device)</option>
           {#each tzOptions as tz (tz)}
             <option value={tz}>{tz}</option>
@@ -404,7 +404,9 @@
       </div>
       <div class="setting-row">
         <span class="setting-label">Password</span>
-        <button class="secondary !my-0" onclick={() => (showChangePassword = true)}>Change password</button>
+        <button class="secondary !my-0 !px-3 !py-1.5 text-[0.9rem]" onclick={() => (showChangePassword = true)}
+          >Change password</button
+        >
       </div>
     {/if}
   </fieldset>
