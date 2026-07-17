@@ -46,6 +46,17 @@ All notable changes to this project are documented here.
   focus the grabber and use the arrow keys. Rows animate as they make room.
 
 ### Added
+- Previously used tags now appear as quick-pick chips under every tag field
+  (entry tags, sleep, health), alongside the curated suggestions — tap to
+  toggle, "+n more" to expand, and typing in the field filters the chips
+  (replacing the old native autocomplete dropdown). Tag fields also match the
+  app's standard input framing now.
+- Naps feed statistics: the Stats sleep box shows days napped, average nap
+  length and fell-asleep tallies (counted per journal day), and once any nap
+  is logged the habit correlations gain a "Napped" row correlating nap days
+  against all four readings. An editor notice under the When field
+  ("Updates <day> …") now flags when a date lands on a day that already has
+  an entry, and the day's sleep block and answers load into the draft.
 - Linked day-facts across a day's entries: creating a second entry for the same
   journal day starts it from the day's existing checklist answers and sleep
   block (score, lights-off/got-up, naps, dreams) instead of blank, and saving
@@ -127,6 +138,10 @@ All notable changes to this project are documented here.
   a show/hide (eye) toggle to reveal what you typed.
 
 ### Fixed
+- Habit×Sleep correlations no longer weight a multi-entry day once per entry:
+  both sides of those pairs are day-facts, so they now count one sample per
+  journal day (mood/energy/health pairs still count every entry — those are
+  rated per entry).
 - Import/export now survives iOS. Three separate bugs stacked: the file
   picker's `accept` filter maps to UTIs on iOS, greying out `.journal` files
   in the Files picker — removed (files are validated after parsing instead);
