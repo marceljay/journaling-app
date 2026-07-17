@@ -63,6 +63,29 @@
   let mode = $state<"write" | "split" | "preview">("write");
   const sleepDuration = $derived(inBedMinutes(draft.metrics.sleep.lightsOff, draft.metrics.sleep.gotUp));
 
+  // Other entries already on this journal day. Their day-facts (checklist
+  // answers + sleep) are shared with this draft: state.ts mirrors them across
+  // the day on save, and the notice under the When field says so.
+  const daySiblings = $derived.by(() => {
+    const cutoff = getDayCutoff();
+    return getVault().entries.filter((e) => e.id !== draft.id && journalDayOf(e, cutoff) === journalDate);
+  });
+
+  // Entering a date that lands on a day with existing entries adopts that
+  // day's facts into the draft — the day's data wins on arrival, then stays
+  // editable (and linked) like any second entry. Mount is excluded: a new
+  // entry was already seeded above, an existing one IS the day's data.
+  let lastDay = untrack(() => journalDate);
+  $effect(() => {
+    if (journalDate === lastDay) return;
+    lastDay = journalDate;
+    const src = [...daySiblings].sort((a, b) => a.updatedAt.localeCompare(b.updatedAt)).at(-1);
+    if (src) {
+      draft.checklists = structuredClone(src.checklists);
+      draft.metrics.sleep = structuredClone(src.metrics.sleep);
+    }
+  });
+
   // Naps already logged in the previous journal day's entry, linked read-only
   // in the nap section (they're the naps that affected last night's sleep).
   const prevNaps = $derived.by(() => {
@@ -149,6 +172,13 @@
       <p class="muted small mb-0 mt-1.5">
         Counts for {formatDate(journalDate, dateLocale, { weekday: "short", day: "numeric", month: "short" })} — the
         time is before your {formatClockTime(getDayCutoff(), use24Hour)} day cutoff.
+      </p>
+    {/if}
+    {#if daySiblings.length > 0}
+      <p class="small mb-0 mt-1.5 text-ember">
+        Updates {formatDate(journalDate, dateLocale, { weekday: "short", day: "numeric", month: "short" })} — sleep and
+        checklist answers are loaded from this day's existing entr{daySiblings.length === 1 ? "y" : "ies"}, and saving
+        updates them for the whole day. Scores stay per-entry.
       </p>
     {/if}
 
