@@ -46,6 +46,20 @@ All notable changes to this project are documented here.
   focus the grabber and use the arrow keys. Rows animate as they make room.
 
 ### Added
+- Linked day-facts across a day's entries: creating a second entry for the same
+  journal day starts it from the day's existing checklist answers and sleep
+  block (score, lights-off/got-up, naps, dreams) instead of blank, and saving
+  any entry mirrors those day-facts onto the day's other entries — so the
+  evening entry can revise the sleep score without re-entering the morning's
+  answers. Mood/energy/health stay per-entry (re-scoring the moment is what a
+  second entry is for), and day-scoped statistics (sleep average, nights
+  logged, checklist percentages) count each journal day once, not once per
+  entry.
+- Dev-only sample journal: dev builds show a "Dev: load sample journal
+  (100 entries)" link on the onboarding screen that seeds a deterministic
+  100-entry unencrypted vault (~4 months of entries whose habit answers
+  statistically drive the scores) for exercising the UI, stats and
+  correlations. Excluded from production bundles.
 - Journal-day cutoff: an entry made after midnight still counts for the day
   it describes. The When field always holds the real wall-clock date/time; the
   day an entry *counts for* is derived from it — any entry timed before the
@@ -113,10 +127,27 @@ All notable changes to this project are documented here.
   a show/hide (eye) toggle to reveal what you typed.
 
 ### Fixed
+- Import/export now survives iOS. Three separate bugs stacked: the file
+  picker's `accept` filter maps to UTIs on iOS, greying out `.journal` files
+  in the Files picker — removed (files are validated after parsing instead);
+  the picker's input element was never attached to the DOM, which iOS Safari
+  may garbage-collect mid-pick so choosing a file silently did nothing — now
+  attached hidden, and dismissing the picker settles cleanly instead of
+  leaving the import hanging; and desktop export revoked the download's
+  object URL synchronously, racing the browser's read of the blob and
+  truncating the exported file to 0 bytes (Safari-prone) — revocation is now
+  deferred.
 - Session PIN toggle (Settings) now reflects reality — setting a PIN via the
   prompt flips it on, removing one flips it off. Previously the switch never
   moved: the PIN lives in sessionStorage, whose writes bypass the app's reactive
   state bump, so the toggle read stale and a set PIN looked like it hadn't taken.
+
+### Removed
+- Folder auto-sync (File System Access API). It existed for multi-device use,
+  but the API never ships on iOS or Firefox and is disabled by default in
+  Brave, so it couldn't serve that purpose; Export/Import is the supported
+  transfer path. A previously bound folder handle left in IndexedDB is simply
+  ignored.
 
 ### Changed
 - Search now matches only text you wrote — body, tags, location, notes,
