@@ -26,6 +26,19 @@ export interface TagCount {
   count: number;
 }
 
+export interface NapStats {
+  /** Journal days with at least one nap logged. */
+  days: number;
+  /** Journal days in the data set (for the "x of y days" caption). */
+  totalDays: number;
+  /** Individual naps logged. */
+  count: number;
+  /** Mean nap length over naps with a duration; null when none have one. */
+  avgMinutes: number | null;
+  /** "Fell asleep?" tallies across all naps. */
+  fellAsleep: { yes: number; almost: number; no: number };
+}
+
 export interface Stats {
   count: number;
   firstDate?: string;
@@ -33,6 +46,7 @@ export interface Stats {
   metrics: MetricAvg[];
   avgInBedMins: number | null;
   nightsLogged: number;
+  naps: NapStats;
   checklist: ChecklistStat[];
   topTags: TagCount[];
 }
@@ -198,6 +212,26 @@ export function computeStats(entries: Entry[], questions?: CategoryQuestions, cu
     if (m !== null) inBed.push(m);
   }
 
+  // Naps are day-facts too — tally over one entry per day.
+  const naps: NapStats = {
+    days: 0,
+    totalDays: daily.length,
+    count: 0,
+    avgMinutes: null,
+    fellAsleep: { yes: 0, almost: 0, no: 0 },
+  };
+  const napMins: number[] = [];
+  for (const e of daily) {
+    const dayNaps = e.metrics.sleep.naps ?? [];
+    if (dayNaps.length > 0) naps.days++;
+    for (const n of dayNaps) {
+      naps.count++;
+      if (n.minutes !== null) napMins.push(n.minutes);
+      naps.fellAsleep[n.fellAsleep]++;
+    }
+  }
+  naps.avgMinutes = mean(napMins);
+
   // Aggregate checklist answers per question, ignoring "unknown". Keyed by
   // category + stable question id, so a rename doesn't split a question's
   // history and identical labels in different categories don't merge.
@@ -253,6 +287,7 @@ export function computeStats(entries: Entry[], questions?: CategoryQuestions, cu
     metrics,
     avgInBedMins: mean(inBed),
     nightsLogged: inBed.length,
+    naps,
     checklist,
     topTags,
   };

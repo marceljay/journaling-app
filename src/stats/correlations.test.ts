@@ -3,10 +3,13 @@ import { computeCorrelations } from "./correlations";
 import { entryOn } from "../../test/factories";
 import type { Entry, TriState } from "../models/types";
 
-/** n entries answering `question` with `state` and a fixed sleep score. */
+/** n entries answering `question` with `state` and a fixed sleep score.
+ *  Each night gets its own journal day — same-day entries share their sleep
+ *  block (day-facts), so the Sleep metric counts one pair per day. */
+let dayCounter = 0;
 function nights(n: number, question: string, state: TriState, sleep: number): Entry[] {
   return Array.from({ length: n }, () =>
-    entryOn("2026-01-01", (e) => {
+    entryOn(new Date(Date.UTC(2026, 0, 1) + dayCounter++ * 86400000).toISOString().slice(0, 10), (e) => {
       e.metrics.sleep.score = sleep;
       e.checklists.sleep.find((c) => c.label === question)!.state = state;
     }),

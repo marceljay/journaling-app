@@ -9,5 +9,7 @@ export function inBedMinutes(lightsOff: string, gotUp: string): number | null {
 }
 
 export function formatDuration(mins: number): string {
-  return `${Math.floor(mins / 60)}h ${String(Math.round(mins % 60)).padStart(2, "0")}m`;
+  const h = Math.floor(mins / 60);
+  if (h === 0) return `${Math.round(mins % 60)}m`;
+  return `${h}h ${String(Math.round(mins % 60)).padStart(2, "0")}m`;
 }

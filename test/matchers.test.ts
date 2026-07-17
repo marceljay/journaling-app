@@ -60,14 +60,17 @@ describe("numeric / correlation matchers", () => {
   });
 
   it("toBePositiveCorrelation / toBeNegativeCorrelation read the sign", () => {
-    // Build data where "Read a book" clearly goes with higher sleep.
+    // Build data where "Read a book" clearly goes with higher sleep. One
+    // entry per journal day — same-day entries share their sleep block, so
+    // the Sleep metric counts one pair per day.
     const entries = [];
+    const day = (i: number) => new Date(Date.UTC(2026, 0, 1) + i * 86400000).toISOString().slice(0, 10);
     for (let i = 0; i < 15; i++) {
-      entries.push(entryOn("2026-01-01", (e) => {
+      entries.push(entryOn(day(2 * i), (e) => {
         e.metrics.sleep.score = 8;
         e.checklists.sleep.find((c) => c.label === "Read a book")!.state = "yes";
       }));
-      entries.push(entryOn("2026-01-01", (e) => {
+      entries.push(entryOn(day(2 * i + 1), (e) => {
         e.metrics.sleep.score = 3;
         e.checklists.sleep.find((c) => c.label === "Read a book")!.state = "no";
       }));

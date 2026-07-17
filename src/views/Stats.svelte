@@ -59,7 +59,7 @@
   const maxWeekday = $derived(Math.max(1, ...weekday.map((d) => d.count)));
   const heatmapCols = $derived(loggingHeatmap(entries, 16, cutoff));
 
-  const correlations = $derived(computeCorrelations(entries, { questions: getChecklists() }));
+  const correlations = $derived(computeCorrelations(entries, { questions: getChecklists(), cutoff }));
   const metricCorrelations = $derived(computeMetricCorrelations(entries));
 
   // Checklist answers, most-answered first; collapsed to the top few with a
@@ -206,6 +206,17 @@
             1
               ? ""
               : "s"} logged
+          </p>
+        {/if}
+        {#if stats.naps.count > 0}
+          <p class="muted small mb-0 mt-1.5">
+            Napped on {stats.naps.days} of {stats.naps.totalDays} days{stats.naps.avgMinutes === null
+              ? ""
+              : ` · ${formatDuration(Math.round(stats.naps.avgMinutes))} average nap`} · fell asleep {stats.naps
+              .fellAsleep.yes}×{stats.naps.fellAsleep.almost > 0 ? `, almost ${stats.naps.fellAsleep.almost}×` : ""}{stats
+              .naps.fellAsleep.no > 0
+              ? `, not ${stats.naps.fellAsleep.no}×`
+              : ""}
           </p>
         {/if}
       </fieldset>

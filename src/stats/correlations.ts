@@ -1,4 +1,5 @@
 import { CATEGORIES, questionLabelIndex, type CategoryId, type CategoryQuestions, type Entry } from "../models/types";
+import { journalDayOf } from "../lib/datetime";
 
 /**
  * Correlations between checklist questions (binary yes/no, across every
@@ -150,13 +151,36 @@ export interface CorrelationOptions {
   /** Current question definitions — resolves renamed labels and hides deleted
    *  questions at read time. Stored entry labels are used as-is when absent. */
   questions?: CategoryQuestions;
+  /** Day-cutoff ("HH:MM") used to bucket entries into journal days. */
+  cutoff?: string;
 }
+
+/** Synthetic habit id for "napped this day" — double-underscore prefix so it
+ *  can never collide with a user question's slug id. */
+export const NAPPED_QID = "__napped";
 
 export function computeCorrelations(
   entries: Entry[],
-  { minN = 15, minAbsR = 0.2, questions: definitions }: CorrelationOptions = {},
+  { minN = 15, minAbsR = 0.2, questions: definitions, cutoff = "00:00" }: CorrelationOptions = {},
 ): CorrelationResult {
   const index = definitions && questionLabelIndex(definitions);
+
+  // Habit answers and the sleep block are day-facts, mirrored across a day's
+  // entries. For the Sleep metric both sides of a pair are day-facts, so a
+  // two-entry day would contribute the identical pair twice — collapse those
+  // to the day's first entry. Mood/energy/health are rated per entry, so
+  // each entry stays a genuine observation there.
+  const firstOfDay = new Set<string>();
+  {
+    const seen = new Set<string>();
+    for (const e of entries) {
+      const d = journalDayOf(e, cutoff);
+      if (!seen.has(d)) {
+        seen.add(d);
+        firstOfDay.add(e.id);
+      }
+    }
+  }
   // Every (category, question) pair that appears in any entry's checklists,
   // keyed by category + stable question id so a rename doesn't split a
   // question's history and identical labels in two categories stay distinct.
@@ -173,6 +197,11 @@ export function computeCorrelations(
       }
     }
   }
+  // Synthetic "Napped" habit from the sleep block's nap log: answered "yes"
+  // on days with a nap, "no" otherwise. Only offered once anyone logged one.
+  if (entries.some((e) => (e.metrics.sleep.naps ?? []).length > 0)) {
+    questions.set(`sleep:${NAPPED_QID}`, { category: "sleep", qid: NAPPED_QID, label: "Napped" });
+  }
 
   const results: Correlation[] = [];
   const groups: QuestionCorrelations[] = [];
@@ -183,11 +212,18 @@ export function computeCorrelations(
       const xs: number[] = [];
       const ys: number[] = [];
       for (const e of entries) {
-        const item = e.checklists?.[category]?.find((c) => c.id === qid);
-        if (!item || item.state === "unknown") continue;
+        if (metric.label === "Sleep" && !firstOfDay.has(e.id)) continue; // day-fact × day-fact: one pair per day
+        let yes: boolean;
+        if (qid === NAPPED_QID) {
+          yes = (e.metrics.sleep.naps ?? []).length > 0;
+        } else {
+          const item = e.checklists?.[category]?.find((c) => c.id === qid);
+          if (!item || item.state === "unknown") continue;
+          yes = item.state === "yes";
+        }
         const y = metric.get(e);
         if (y === null) continue; // unrated — no pair for this entry
-        xs.push(item.state === "yes" ? 1 : 0);
+        xs.push(yes ? 1 : 0);
         ys.push(y);
       }
       maxPairs = Math.max(maxPairs, xs.length);
