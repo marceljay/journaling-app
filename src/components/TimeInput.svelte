@@ -29,6 +29,14 @@
 
   let timeValue = $state<Time | undefined>(timeFromString(time));
 
+  // Follow external writes to the bound prop (e.g. the editor adopting a
+  // day's sleep block when the date lands on an existing day) — same guarded
+  // sync as DateTimeInput, so edits from the segments don't churn mid-typing.
+  $effect(() => {
+    const current = timeValue ? `${pad2(timeValue.hour)}:${pad2(timeValue.minute)}` : "";
+    if (time !== current) timeValue = timeFromString(time);
+  });
+
   function onTimeChange(v: Time | undefined): void {
     timeValue = v;
     time = v ? `${pad2(v.hour)}:${pad2(v.minute)}` : "";
