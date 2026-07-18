@@ -306,9 +306,28 @@ function rememberTags(v: Vault, tags: string[]): void {
   v.tags.sort((a, b) => a.localeCompare(b));
 }
 
-/** The user's saved tag vocabulary, for autocomplete. */
+/**
+ * The user's saved tag vocabulary, for autocomplete. Ordered for quick-pick
+ * chips: most-used first (entries using the tag), ties broken by most recent
+ * use, then alphabetical — so never-used imports sort last, stably. The
+ * persisted `vault.tags` stays alphabetical; ranking is computed here.
+ */
 export function knownTags(): string[] {
-  return vault ? [...vault.tags] : [];
+  if (!vault) return [];
+  const uses = new Map<string, number>();
+  const lastUsed = new Map<string, string>();
+  for (const e of vault.entries) {
+    for (const t of new Set(entryTags(e))) {
+      uses.set(t, (uses.get(t) ?? 0) + 1);
+      if (e.date > (lastUsed.get(t) ?? "")) lastUsed.set(t, e.date);
+    }
+  }
+  return [...vault.tags].sort(
+    (a, b) =>
+      (uses.get(b) ?? 0) - (uses.get(a) ?? 0) ||
+      (lastUsed.get(b) ?? "").localeCompare(lastUsed.get(a) ?? "") ||
+      a.localeCompare(b),
+  );
 }
 
 /**

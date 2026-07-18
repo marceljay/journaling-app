@@ -5,6 +5,10 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Changed
+- Tag quick-pick chips under tag fields are now ordered by use — tags on the
+  most entries first, ties broken by most recent use — instead of
+  alphabetically, so your go-to tags sit in the visible row before "+n more".
+  Never-used vocabulary tags (e.g. from imports) stay alphabetical at the end.
 - Statistics and Settings now carry a persistent nav toolbar — Journal and Stats
   buttons plus the same collapsible search as the list — so you can move between
   pages and search without going back first. On those pages the search filters
