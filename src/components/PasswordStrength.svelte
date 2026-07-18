@@ -16,15 +16,21 @@
 
   $effect(() => {
     let cancelled = false;
-    Promise.all([import("@zxcvbn-ts/core"), import("@zxcvbn-ts/language-common")]).then(
-      ([core, common]) => {
-        if (cancelled) return;
-        checker = new core.ZxcvbnFactory({
-          dictionary: common.dictionary,
-          graphs: common.adjacencyGraphs,
-        });
-      },
-    );
+    Promise.all([
+      import("@zxcvbn-ts/core"),
+      import("@zxcvbn-ts/language-common"),
+      // Deep import: just the feedback strings, not language-en's ~1 MB of
+      // English dictionaries (would double the PWA precache for little gain —
+      // language-common already carries the common-passwords list).
+      import("@zxcvbn-ts/language-en/dist/translations"),
+    ]).then(([core, common, en]) => {
+      if (cancelled) return;
+      checker = new core.ZxcvbnFactory({
+        dictionary: common.dictionary,
+        graphs: common.adjacencyGraphs,
+        translations: en.default,
+      });
+    });
     return () => {
       cancelled = true;
     };

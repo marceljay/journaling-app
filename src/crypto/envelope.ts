@@ -1,4 +1,5 @@
-import type { Envelope, Vault } from "../models/types";
+import { argon2id } from "hash-wasm";
+import type { Envelope, EnvelopeKdf, Vault } from "../models/types";
 import {
   base64ToBytes,
   bytesToBase64,
@@ -6,7 +7,22 @@ import {
   utf8ToBytes,
 } from "./base64";
 
-export const PBKDF2_ITERATIONS = 600_000;
+export interface Argon2idParams {
+  memoryKiB: number;
+  passes: number;
+  parallelism: number;
+}
+
+/**
+ * Memory-hard enough to blunt GPU cracking of a leaked export, while staying
+ * well under a second on a modern phone (WASM). RFC 9106's second recommended
+ * profile (64 MiB, t=3, p=1).
+ */
+export const ARGON2ID_PARAMS: Argon2idParams = {
+  memoryKiB: 64 * 1024,
+  passes: 3,
+  parallelism: 1,
+};
 
 export class WrongPasswordError extends Error {
   constructor() {
@@ -19,11 +35,35 @@ function randomBytes(len: number): Uint8Array<ArrayBuffer> {
   return crypto.getRandomValues(new Uint8Array(len));
 }
 
-/** Derive an AES-GCM key from a password via PBKDF2-HMAC-SHA256. */
+/** Wrap raw key bytes as an AES-GCM CryptoKey.
+ *  Extractable: the master key gets PIN-wrapped for the session. */
+function importAesKey(raw: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
+  return crypto.subtle.importKey("raw", raw, "AES-GCM", true, ["encrypt", "decrypt"]);
+}
+
+/** Derive an AES-GCM key from a password via Argon2id (the current KDF). */
 export async function deriveKey(
   password: string,
   salt: Uint8Array<ArrayBuffer>,
-  iterations = PBKDF2_ITERATIONS,
+  params: Argon2idParams = ARGON2ID_PARAMS,
+): Promise<CryptoKey> {
+  const raw = await argon2id({
+    password,
+    salt,
+    memorySize: params.memoryKiB,
+    iterations: params.passes,
+    parallelism: params.parallelism,
+    hashLength: 32,
+    outputType: "binary",
+  });
+  return importAesKey(raw as Uint8Array<ArrayBuffer>);
+}
+
+/** Legacy read path: PBKDF2-HMAC-SHA256, what pre-Argon2id envelopes used. */
+async function derivePbkdf2Key(
+  password: string,
+  salt: Uint8Array<ArrayBuffer>,
+  iterations: number,
 ): Promise<CryptoKey> {
   const baseKey = await crypto.subtle.importKey(
     "raw",
@@ -36,16 +76,32 @@ export async function deriveKey(
     { name: "PBKDF2", hash: "SHA-256", salt, iterations },
     baseKey,
     { name: "AES-GCM", length: 256 },
-    true, // extractable: needed so the master key can be PIN-wrapped for the session
+    true,
     ["encrypt", "decrypt"],
   );
+}
+
+/** The kdf block a freshly (re-)encrypted envelope should carry. */
+export function newKdf(
+  salt: Uint8Array<ArrayBuffer>,
+  params: Argon2idParams = ARGON2ID_PARAMS,
+): EnvelopeKdf {
+  return { name: "Argon2id", ...params, salt: bytesToBase64(salt) };
+}
+
+/** Derive with whatever KDF an envelope declares. */
+export function deriveKeyForKdf(password: string, kdf: EnvelopeKdf): Promise<CryptoKey> {
+  const salt = base64ToBytes(kdf.salt);
+  return kdf.name === "Argon2id"
+    ? deriveKey(password, salt, kdf)
+    : derivePbkdf2Key(password, salt, kdf.iterations);
 }
 
 /** Encrypt a vault into an envelope. Pass key=null to produce a plaintext envelope. */
 export async function encryptVault(
   vault: Vault,
   key: CryptoKey | null,
-  meta?: { salt: Uint8Array<ArrayBuffer>; iterations: number },
+  kdf?: EnvelopeKdf,
 ): Promise<Envelope> {
   const json = JSON.stringify(vault);
   // The name and schemaVersion ride in plaintext (even on encrypted envelopes):
@@ -63,7 +119,7 @@ export async function encryptVault(
       payload: json,
     };
   }
-  if (!meta) throw new Error("encryptVault: meta (salt, iterations) required when encrypting");
+  if (!kdf) throw new Error("encryptVault: kdf params required when encrypting");
   const iv = randomBytes(12);
   const ciphertext = new Uint8Array(
     await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, utf8ToBytes(json)),
@@ -74,12 +130,7 @@ export async function encryptVault(
     schemaVersion,
     ...(name ? { name } : {}),
     encrypted: true,
-    kdf: {
-      name: "PBKDF2",
-      hash: "SHA-256",
-      iterations: meta.iterations,
-      salt: bytesToBase64(meta.salt),
-    },
+    kdf,
     cipher: { name: "AES-GCM", iv: bytesToBase64(iv) },
     payload: bytesToBase64(ciphertext),
   };
@@ -111,16 +162,14 @@ export async function decryptWithKey(
 export async function decryptVault(
   envelope: Envelope,
   password: string,
-): Promise<{ vault: Vault; key: CryptoKey; salt: Uint8Array<ArrayBuffer>; iterations: number }> {
+): Promise<{ vault: Vault; key: CryptoKey; kdf: EnvelopeKdf }> {
   if (!envelope.encrypted) {
     throw new Error("decryptVault called on a plaintext envelope");
   }
   if (!envelope.kdf) throw new Error("Encrypted envelope missing KDF metadata");
-  const salt = base64ToBytes(envelope.kdf.salt);
-  const iterations = envelope.kdf.iterations;
-  const key = await deriveKey(password, salt, iterations);
+  const key = await deriveKeyForKdf(password, envelope.kdf);
   const vault = await decryptWithKey(envelope, key);
-  return { vault, key, salt, iterations };
+  return { vault, key, kdf: envelope.kdf };
 }
 
 export function newSalt(): Uint8Array<ArrayBuffer> {

@@ -9,7 +9,8 @@ import {
   PinLockedOutError,
   WrongPinError,
 } from "./pin";
-import { decryptWithKey, deriveKey, encryptVault, newSalt } from "./envelope";
+import { decryptWithKey, deriveKey, encryptVault, newKdf, newSalt } from "./envelope";
+import { FAST_ARGON2ID } from "../../test/factories";
 import { emptyVault, type Vault } from "../models/types";
 
 // pin.ts talks to sessionStorage; the vitest env is "node", which has none.
@@ -33,10 +34,10 @@ class MemoryStorage {
 /** A master key + an envelope only that exact key can decrypt. */
 async function keyAndVault(): Promise<{ key: CryptoKey; vault: Vault; envelope: Awaited<ReturnType<typeof encryptVault>> }> {
   const salt = newSalt();
-  const key = await deriveKey("master password", salt, 1000);
+  const key = await deriveKey("master password", salt, FAST_ARGON2ID);
   const vault = emptyVault();
   vault.entries = [];
-  const envelope = await encryptVault(vault, key, { salt, iterations: 1000 });
+  const envelope = await encryptVault(vault, key, newKdf(salt, FAST_ARGON2ID));
   return { key, vault, envelope };
 }
 

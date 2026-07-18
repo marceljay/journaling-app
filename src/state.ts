@@ -2,12 +2,11 @@ import { clearEnvelope, loadEnvelope, saveEnvelope } from "./db/idb";
 import {
   decryptVault,
   decryptWithKey,
-  encryptVault,
-  newSalt,
-  PBKDF2_ITERATIONS,
   deriveKey,
+  encryptVault,
+  newKdf,
+  newSalt,
 } from "./crypto/envelope";
-import { base64ToBytes } from "./crypto/base64";
 import { clearSessionPin } from "./crypto/pin";
 import { journalDayOf } from "./lib/datetime";
 import {
@@ -20,6 +19,7 @@ import {
   type CategoryQuestions,
   type Entry,
   type Envelope,
+  type EnvelopeKdf,
   type Question,
   type Vault,
 } from "./models/types";
@@ -28,8 +28,8 @@ type Listener = () => void;
 
 interface CryptoState {
   key: CryptoKey;
-  salt: Uint8Array<ArrayBuffer>;
-  iterations: number;
+  /** The kdf block flushes re-write into the envelope (params + salt). */
+  kdf: EnvelopeKdf;
 }
 
 let vault: Vault | null = null;
@@ -121,8 +121,7 @@ export async function createVault(password: string | null): Promise<void> {
   vault = v;
   if (password !== null) {
     const salt = newSalt();
-    const key = await deriveKey(password, salt, PBKDF2_ITERATIONS);
-    cryptoState = { key, salt, iterations: PBKDF2_ITERATIONS };
+    cryptoState = { key: await deriveKey(password, salt), kdf: newKdf(salt) };
   } else {
     cryptoState = null;
   }
@@ -143,8 +142,7 @@ export async function restoreVaultFromImport(incoming: Vault, password: string |
   vault = v;
   if (password !== null) {
     const salt = newSalt();
-    const key = await deriveKey(password, salt, PBKDF2_ITERATIONS);
-    cryptoState = { key, salt, iterations: PBKDF2_ITERATIONS };
+    cryptoState = { key: await deriveKey(password, salt), kdf: newKdf(salt) };
   } else {
     cryptoState = null;
   }
@@ -155,9 +153,16 @@ export async function restoreVaultFromImport(incoming: Vault, password: string |
 export async function unlockWithPassword(password: string): Promise<void> {
   const env = await loadEnvelope();
   if (!env || !env.encrypted) throw new Error("No encrypted vault to unlock");
-  const { vault: v, key, salt, iterations } = await decryptVault(env, password);
+  const { vault: v, key, kdf } = await decryptVault(env, password);
   vault = ensureShape(v);
-  cryptoState = { key, salt, iterations };
+  cryptoState = { key, kdf };
+  if (kdf.name !== "Argon2id") {
+    // Transparent KDF upgrade: this is the only moment we hold the password,
+    // so re-encrypt legacy PBKDF2 vaults under Argon2id right here.
+    const salt = newSalt();
+    cryptoState = { key: await deriveKey(password, salt), kdf: newKdf(salt) };
+    await persistNow();
+  }
   emit();
 }
 
@@ -166,11 +171,9 @@ export async function unlockWithKey(key: CryptoKey): Promise<void> {
   const env = await loadEnvelope();
   if (!env || !env.encrypted || !env.kdf) throw new Error("No encrypted vault to unlock");
   vault = ensureShape(await decryptWithKey(env, key));
-  cryptoState = {
-    key,
-    salt: base64ToBytes(env.kdf.salt),
-    iterations: env.kdf.iterations,
-  };
+  // Keep the envelope's own kdf block (whatever vintage) — without the
+  // password we can't upgrade it; the next password unlock will.
+  cryptoState = { key, kdf: env.kdf };
   emit();
 }
 
@@ -372,11 +375,7 @@ export async function setEncryption(enable: boolean, password?: string): Promise
   if (enable) {
     if (!password) throw new Error("Password required to enable encryption");
     const salt = newSalt();
-    cryptoState = {
-      key: await deriveKey(password, salt, PBKDF2_ITERATIONS),
-      salt,
-      iterations: PBKDF2_ITERATIONS,
-    };
+    cryptoState = { key: await deriveKey(password, salt), kdf: newKdf(salt) };
     v.settings.encryptionEnabled = true;
   } else {
     cryptoState = null;
@@ -391,11 +390,7 @@ export async function setEncryption(enable: boolean, password?: string): Promise
 export async function changePassword(newPassword: string): Promise<void> {
   getVault();
   const salt = newSalt();
-  cryptoState = {
-    key: await deriveKey(newPassword, salt, PBKDF2_ITERATIONS),
-    salt,
-    iterations: PBKDF2_ITERATIONS,
-  };
+  cryptoState = { key: await deriveKey(newPassword, salt), kdf: newKdf(salt) };
   clearSessionPin();
   await persistNow();
   emit();
@@ -448,10 +443,7 @@ export async function buildEnvelope(): Promise<Envelope> {
   const v = getVault();
   if (v.settings.encryptionEnabled) {
     if (!cryptoState) throw new Error("Encryption enabled but no key in memory");
-    return encryptVault(v, cryptoState.key, {
-      salt: cryptoState.salt,
-      iterations: cryptoState.iterations,
-    });
+    return encryptVault(v, cryptoState.key, cryptoState.kdf);
   }
   return encryptVault(v, null);
 }

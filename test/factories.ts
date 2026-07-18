@@ -1,17 +1,17 @@
-import { deriveKey, encryptVault, newSalt } from "../src/crypto/envelope";
+import { deriveKey, encryptVault, newKdf, newSalt, type Argon2idParams } from "../src/crypto/envelope";
 import { emptyVault, newEntry, type Entry, type Vault } from "../src/models/types";
 
-/** Low PBKDF2 count so crypto tests stay fast; round-trips read it from the envelope. */
-export const FAST_ITERATIONS = 1000;
+/** Tiny Argon2id cost so crypto tests stay fast; round-trips read it from the envelope. */
+export const FAST_ARGON2ID: Argon2idParams = { memoryKiB: 1024, passes: 1, parallelism: 1 };
 
 export async function encryptedEnvelope(
   vault: Vault,
   password = "correct horse battery",
-  iterations = FAST_ITERATIONS,
+  params = FAST_ARGON2ID,
 ) {
   const salt = newSalt();
-  const key = await deriveKey(password, salt, iterations);
-  return encryptVault(vault, key, { salt, iterations });
+  const key = await deriveKey(password, salt, params);
+  return encryptVault(vault, key, newKdf(salt, params));
 }
 
 export function vaultWith(...entries: Entry[]): Vault {

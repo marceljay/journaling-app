@@ -289,12 +289,26 @@ export interface Envelope {
    *  import prompts before the payload can be decrypted. */
   name?: string;
   encrypted: boolean;
-  kdf?: {
-    name: "PBKDF2";
-    hash: "SHA-256";
-    iterations: number;
-    salt: string; // base64
-  };
+  /** Self-describing KDF params — decrypt reads these, so the format stays
+   *  agile. New envelopes are always Argon2id; PBKDF2 is the legacy read path
+   *  (pre-release vaults/exports), upgraded in place on password unlock. */
+  kdf?:
+    | {
+        name: "PBKDF2";
+        hash: "SHA-256";
+        iterations: number;
+        salt: string; // base64
+      }
+    | {
+        name: "Argon2id";
+        /** Memory cost in KiB (Argon2 "m"). */
+        memoryKiB: number;
+        /** Time cost / passes over memory (Argon2 "t"). */
+        passes: number;
+        /** Lanes (Argon2 "p"). */
+        parallelism: number;
+        salt: string; // base64
+      };
   cipher?: {
     name: "AES-GCM";
     iv: string; // base64
@@ -302,6 +316,8 @@ export interface Envelope {
   /** base64 ciphertext when encrypted; JSON string when plaintext. */
   payload: string;
 }
+
+export type EnvelopeKdf = NonNullable<Envelope["kdf"]>;
 
 export function emptyVault(): Vault {
   return {
