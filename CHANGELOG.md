@@ -4,7 +4,20 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+- A live password strength meter under every field where a new password is
+  chosen (onboarding, enable encryption, change password, import's "set a new
+  password"). Scoring is zxcvbn (pattern and common-password analysis, not a
+  naive character-mix rule), with a one-line tip when the password is weak.
+  Advisory only — no password is ever rejected for being weak.
+
 ### Changed
+- Encryption keys are now derived with Argon2id (64 MiB memory-hard, via WASM)
+  instead of PBKDF2, making brute-force attacks on a leaked backup file vastly
+  more expensive — especially on GPUs. Existing PBKDF2-encrypted vaults and
+  exports still open, and are silently re-encrypted with Argon2id the next
+  time they're unlocked with the password. Unlock takes well under a second on
+  modern hardware.
 - Tag quick-pick chips under tag fields are now ordered by use — tags on the
   most entries first, ties broken by most recent use — instead of
   alphabetically, so your go-to tags sit in the visible row before "+n more".
