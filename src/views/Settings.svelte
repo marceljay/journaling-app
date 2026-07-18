@@ -474,6 +474,7 @@
   label="Set a password to enable encryption"
   type="password"
   confirm
+  showStrength
   confirmLabel="Enable"
   onSubmit={enableEncryption}
 />
@@ -483,6 +484,7 @@
   label="New password"
   type="password"
   confirm
+  showStrength
   confirmLabel="Change"
   onSubmit={submitChangePassword}
 />

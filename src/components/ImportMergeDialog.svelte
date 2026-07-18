@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Dialog } from "bits-ui";
+  import PasswordStrength from "./PasswordStrength.svelte";
 
   /**
    * Confirmation step for Settings -> Import: previews what the merge will do
@@ -91,6 +92,7 @@
               bind:value={newPassword}
               oninput={() => (error = "")}
             />
+            <PasswordStrength password={newPassword} />
             <input
               type="password"
               placeholder="Confirm password"

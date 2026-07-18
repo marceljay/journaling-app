@@ -3,6 +3,7 @@
   import { decryptImport, pickImportFile, SchemaTooNewError } from "../sync/file";
   import { WrongPasswordError } from "../crypto/envelope";
   import PromptDialog from "../components/PromptDialog.svelte";
+  import PasswordStrength from "../components/PasswordStrength.svelte";
   import type { Envelope, Vault } from "../models/types";
 
   interface Props {
@@ -164,6 +165,7 @@
           autocomplete="new-password"
           bind:value={password}
         />
+        <PasswordStrength {password} />
         <input
           type="password"
           placeholder="Confirm password"

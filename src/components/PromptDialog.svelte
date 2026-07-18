@@ -3,6 +3,7 @@
   import { autofocus } from "../lib/actions";
   import EyeIcon from "./icons/EyeIcon.svelte";
   import EyeOffIcon from "./icons/EyeOffIcon.svelte";
+  import PasswordStrength from "./PasswordStrength.svelte";
 
   /** A single-field text/password prompt, replacing window.prompt(). */
   interface Props {
@@ -13,6 +14,8 @@
     type?: "text" | "password";
     /** Require the value to be typed twice (second "confirm" field). */
     confirm?: boolean;
+    /** Show a live strength meter — only for prompts that *choose* a new password. */
+    showStrength?: boolean;
     confirmFieldLabel?: string;
     confirmLabel?: string;
     /** Error shown when the dialog opens (e.g. re-prompting after a wrong password). */
@@ -26,6 +29,7 @@
     label,
     type = "text",
     confirm = false,
+    showStrength = false,
     confirmFieldLabel = "Confirm password",
     confirmLabel = "Save",
     errorText = "",
@@ -96,6 +100,9 @@
             </button>
           {/if}
         </div>
+        {#if showStrength}
+          <PasswordStrength password={value} />
+        {/if}
         {#if confirm}
           <label class="field-label" for="prompt-dialog-confirm">{confirmFieldLabel}</label>
           <input
