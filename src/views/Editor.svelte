@@ -56,6 +56,8 @@
   // with what the notice below the field says.
   const journalDate = $derived(journalDayOf(draft, getDayCutoff()));
   const known = knownTags();
+  const knownSleep = knownTags("sleep");
+  const knownHealth = knownTags("health");
   const autosave = isAutosave();
   const use24Hour = isUse24Hour();
   const dateLocale = getDateLocale();
@@ -216,7 +218,7 @@
     <TagInput id="{uid}-tags" tags={draft.tags} placeholder="Add tag…" {known} />
   </fieldset>
 
-  <MetricBlock title="Sleep" block={draft.metrics.sleep} tagSuggestions={SLEEP_TAG_SUGGESTIONS} {known}>
+  <MetricBlock title="Sleep" block={draft.metrics.sleep} tagSuggestions={SLEEP_TAG_SUGGESTIONS} known={knownSleep}>
     <div class="flex gap-4 max-[420px]:flex-col max-[420px]:gap-0">
       <div class="min-w-0 flex-1">
         <TimeInput label="Lights off" bind:time={draft.metrics.sleep.lightsOff} {use24Hour} locale={dateLocale} />
@@ -244,7 +246,7 @@
     ></textarea>
   </MetricBlock>
 
-  <MetricBlock title="Health" block={draft.metrics.health} tagPlaceholder="e.g. headache, workout" {known}>
+  <MetricBlock title="Health" block={draft.metrics.health} tagPlaceholder="e.g. headache, workout" known={knownHealth}>
     {#if draft.checklists.health.length > 0}
       <div class="field-label">Questions</div>
       <Checklist items={draft.checklists.health} collapseAfter={3} />

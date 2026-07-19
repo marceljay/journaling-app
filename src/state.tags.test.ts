@@ -1,0 +1,48 @@
+// In-memory persistence so the REAL state.ts runs; we only stub the
+// IndexedDB edge (same pattern as Editor.realstate.test.ts).
+let stored: unknown;
+vi.mock("./db/idb", () => ({
+  loadEnvelope: async () => stored,
+  saveEnvelope: async (e: unknown) => { stored = e; },
+  clearEnvelope: async () => { stored = undefined; },
+}));
+
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { createVault, getVault, knownTags, upsertEntry, lock } from "./state";
+import { newEntry } from "./models/types";
+
+describe("knownTags per-category scoping", () => {
+  beforeEach(async () => {
+    stored = undefined;
+    lock();
+    await createVault(null);
+    const e = newEntry("2026-07-01", "09:00");
+    e.tags.push("work");
+    e.metrics.sleep.tags.push("melatonin");
+    e.metrics.health.tags.push("headache");
+    upsertEntry(e);
+  });
+
+  it("scopes quick-picks to the category the tag was used in", () => {
+    expect(knownTags("sleep")).toEqual(["melatonin"]);
+    expect(knownTags("health")).toEqual(["headache"]);
+    expect(knownTags()).toEqual(["work"]);
+  });
+
+  it("keeps never-used vocabulary (imports) reachable from the general field only", () => {
+    getVault().tags.push("imported");
+    expect(knownTags()).toContain("imported");
+    expect(knownTags("sleep")).not.toContain("imported");
+    expect(knownTags("health")).not.toContain("imported");
+  });
+
+  it("ranks within a scope by use count in that scope", () => {
+    const e2 = newEntry("2026-07-02", "09:00");
+    e2.metrics.sleep.tags.push("earplugs");
+    upsertEntry(e2);
+    const e3 = newEntry("2026-07-03", "09:00");
+    e3.metrics.sleep.tags.push("earplugs");
+    upsertEntry(e3);
+    expect(knownTags("sleep")).toEqual(["earplugs", "melatonin"]);
+  });
+});

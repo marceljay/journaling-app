@@ -288,6 +288,17 @@ export async function setCategoryQuestions(id: CategoryId, questions: Question[]
 
 // --- Mutations -------------------------------------------------------------
 
+/** Where a tag can live on an entry; each TagInput draws from one scope. */
+export type TagScope = "entry" | "sleep" | "health";
+
+function scopeTags(entry: Entry, scope: TagScope): string[] {
+  switch (scope) {
+    case "entry": return entry.tags;
+    case "sleep": return entry.metrics.sleep.tags;
+    case "health": return entry.metrics.health.tags;
+  }
+}
+
 function entryTags(entry: Entry): string[] {
   return [
     ...entry.tags,
@@ -310,27 +321,34 @@ function rememberTags(v: Vault, tags: string[]): void {
 }
 
 /**
- * The user's saved tag vocabulary, for autocomplete. Ordered for quick-pick
- * chips: most-used first (entries using the tag), ties broken by most recent
- * use, then alphabetical — so never-used imports sort last, stably. The
- * persisted `vault.tags` stays alphabetical; ranking is computed here.
+ * The user's saved tag vocabulary, for autocomplete, limited to tags used in
+ * `scope` — a tag only ever used under Health must not be quick-picked under
+ * Sleep. Never-used tags (e.g. imported vocabulary) belong to no scope, so
+ * only the general "entry" field offers them. Ordered for quick-pick chips:
+ * most-used first (entries using the tag in this scope), ties broken by most
+ * recent use, then alphabetical — so never-used imports sort last, stably.
+ * The persisted `vault.tags` stays alphabetical; ranking is computed here.
  */
-export function knownTags(): string[] {
+export function knownTags(scope: TagScope = "entry"): string[] {
   if (!vault) return [];
   const uses = new Map<string, number>();
   const lastUsed = new Map<string, string>();
+  const usedAnywhere = new Set<string>();
   for (const e of vault.entries) {
-    for (const t of new Set(entryTags(e))) {
+    for (const t of entryTags(e)) usedAnywhere.add(t);
+    for (const t of new Set(scopeTags(e, scope))) {
       uses.set(t, (uses.get(t) ?? 0) + 1);
       if (e.date > (lastUsed.get(t) ?? "")) lastUsed.set(t, e.date);
     }
   }
-  return [...vault.tags].sort(
-    (a, b) =>
-      (uses.get(b) ?? 0) - (uses.get(a) ?? 0) ||
-      (lastUsed.get(b) ?? "").localeCompare(lastUsed.get(a) ?? "") ||
-      a.localeCompare(b),
-  );
+  return vault.tags
+    .filter((t) => uses.has(t) || (scope === "entry" && !usedAnywhere.has(t)))
+    .sort(
+      (a, b) =>
+        (uses.get(b) ?? 0) - (uses.get(a) ?? 0) ||
+        (lastUsed.get(b) ?? "").localeCompare(lastUsed.get(a) ?? "") ||
+        a.localeCompare(b),
+    );
 }
 
 /**

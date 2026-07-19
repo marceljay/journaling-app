@@ -18,6 +18,11 @@ All notable changes to this project are documented here.
   exports still open, and are silently re-encrypted with Argon2id the next
   time they're unlocked with the password. Unlock takes well under a second on
   modern hardware.
+- Tag quick-pick chips are now scoped to where a tag has actually been used:
+  a tag applied only under Health no longer shows up as a suggestion under
+  Sleep (or vice versa), and the general Tags field only offers general tags.
+  Never-used vocabulary tags (e.g. from imports) appear under the general
+  Tags field only.
 - Tag quick-pick chips under tag fields are now ordered by use — tags on the
   most entries first, ties broken by most recent use — instead of
   alphabetically, so your go-to tags sit in the visible row before "+n more".
