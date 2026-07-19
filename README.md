@@ -15,26 +15,30 @@ data lives encrypted in your browser and, optionally, in a single portable
 - **Encrypted at rest** — AES-256-GCM in IndexedDB, key derived from your
   password via Argon2id (64 MiB memory-hard, WASM). Full password required on
   cold start; an optional session PIN allows quick re-unlock without ever
-  storing the key durably. Idle/visibility soft-lock re-locks the vault.
+  storing the key durably. Idle/visibility soft-lock re-locks the vault. New
+  passwords get a live strength meter (zxcvbn), advisory only.
   What this does and doesn't protect against: [SECURITY.md](./SECURITY.md).
 - **Structured daily entries** — Markdown body (Write / Split / Preview
-  toggle), tags, date/time, location, and mood/energy sliders (0–10, decimals
+  toggle), tags (with usage-ranked quick-pick chips of tags you've used
+  before), date/time, location, and mood/energy sliders (0–10, decimals
   allowed).
 - **Sleep & Health blocks** — 0–10 score + tags + note each. Sleep
-  adds "lights off" / "got up" times with a live in-bed duration and a free-text
-  dreams field.
+  adds "lights off" / "got up" times with a live in-bed duration, naps (day,
+  start, length, fell-asleep), and a free-text dreams field.
 - **Custom checklist questions** — your own tri-state (Yes / No / — unknown)
   yes/no questions per category (Mood, Energy, Sleep, Health), managed under
   Settings → "Checklist questions" (add / rename / reorder / delete, plus
   "Restore defaults" for Sleep, which is seeded with a starter set). Answers are
   stored per entry and reconciled to your current questions on load.
 - **Statistics** — entry counts, date range, average metrics and time in bed,
-  checklist answer rates, most-used tags, per-metric trend sparklines (Week /
-  Month / Quarter), logging-cadence bars, and a 16-week contribution heatmap.
+  nap stats (days napped, average length, fell-asleep tally), checklist answer
+  rates, most-used tags, per-metric trend sparklines (Week / Month /
+  Quarter), logging-cadence bars, and a 16-week contribution heatmap.
 - **Habit correlations** — point-biserial correlation between each checklist
-  question and each metric, with minimum-sample and effect-size guardrails,
-  surfaced as *suggestive only*. See [ARCHITECTURE.md](./ARCHITECTURE.md) for
-  the reasoning behind questions-vs-tags.
+  question (plus a derived "Napped" habit once any nap is logged) and each
+  metric, with minimum-sample and effect-size guardrails, surfaced as
+  *suggestive only*. See [ARCHITECTURE.md](./ARCHITECTURE.md) for the
+  reasoning behind questions-vs-tags.
 - **Timeline navigation** — entry list grouped by month/year with a vertical
   scrubber rail you tap or drag to jump to a date.
 - **Autosave** (default) or a manual-save toggle with a floating Save button.
