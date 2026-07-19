@@ -8,7 +8,7 @@ vi.mock("./db/idb", () => ({
 }));
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { createVault, getVault, knownTags, upsertEntry, lock } from "./state";
+import { createVault, forgetTag, getVault, knownTags, upsertEntry, lock } from "./state";
 import { newEntry } from "./models/types";
 
 describe("knownTags per-category scoping", () => {
@@ -34,6 +34,15 @@ describe("knownTags per-category scoping", () => {
     expect(knownTags()).toContain("imported");
     expect(knownTags("sleep")).not.toContain("imported");
     expect(knownTags("health")).not.toContain("imported");
+  });
+
+  it("forgetTag drops a tag from the vocabulary and all suggestion lists", async () => {
+    getVault().tags.push("imported");
+    await forgetTag("melatonin"); // used in sleep
+    await forgetTag("imported"); // never used
+    expect(getVault().tags).not.toContain("melatonin");
+    expect(knownTags("sleep")).toEqual([]);
+    expect(knownTags()).not.toContain("imported");
   });
 
   it("ranks within a scope by use count in that scope", () => {

@@ -352,6 +352,20 @@ export function knownTags(scope: TagScope = "entry"): string[] {
 }
 
 /**
+ * Drop a tag from the saved vocabulary so it stops being suggested — for
+ * never-used imports and accidental tags alike. Entries keep whatever tags
+ * they carry; re-saving an entry that still uses the tag re-remembers it.
+ */
+export async function forgetTag(tag: string): Promise<void> {
+  const v = getVault();
+  const i = v.tags.indexOf(tag);
+  if (i < 0) return;
+  v.tags.splice(i, 1);
+  await flush();
+  emit();
+}
+
+/**
  * Checklist answers and the sleep block describe the *journal day* (the day's
  * habits, last night's sleep), not the moment of writing — mirror them from
  * the saved entry onto every other entry of the same day, so a second entry

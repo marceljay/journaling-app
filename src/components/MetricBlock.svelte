@@ -10,9 +10,10 @@
     tagSuggestions?: readonly string[];
     tagPlaceholder?: string;
     known?: readonly string[];
+    onforget?: (tag: string) => void;
     children?: Snippet;
   }
-  let { title, block, tagSuggestions = [], tagPlaceholder, known = [], children }: Props = $props();
+  let { title, block, tagSuggestions = [], tagPlaceholder, known = [], onforget, children }: Props = $props();
 
   const uid = $props.id();
   const fallback = $derived(title === "Sleep" ? "restless, nap" : "headache, workout");
@@ -29,6 +30,7 @@
     placeholder={tagPlaceholder ?? `e.g. ${fallback}`}
     suggestions={tagSuggestions}
     {known}
+    {onforget}
   />
   <label class="field-label" for="{uid}-context">Context</label>
   <textarea id="{uid}-context" rows="2" placeholder={`Anything about your ${title.toLowerCase()}…`} bind:value={block.note}

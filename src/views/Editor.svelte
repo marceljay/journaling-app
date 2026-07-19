@@ -10,7 +10,7 @@
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
   import { renderMarkdown } from "../ui/markdown";
   import Naps from "../components/Naps.svelte";
-  import { deleteEntry, getChecklists, getDateLocale, getDayCutoff, getTimezone, getVault, isAutosave, isUse24Hour, knownTags, upsertEntry } from "../state";
+  import { deleteEntry, forgetTag, getChecklists, getDateLocale, getDayCutoff, getTimezone, getVault, isAutosave, isUse24Hour, knownTags, upsertEntry } from "../state";
   import { inBedMinutes, formatDuration } from "../lib/sleep";
   import { formatClockTime, formatDate, journalDayOf, nowParts, shiftDate } from "../lib/datetime";
   import { newEntry, normalizeEntry, SLEEP_TAG_SUGGESTIONS, type Entry } from "../models/types";
@@ -58,6 +58,7 @@
   const known = knownTags();
   const knownSleep = knownTags("sleep");
   const knownHealth = knownTags("health");
+  const onforget = (tag: string) => void forgetTag(tag);
   const autosave = isAutosave();
   const use24Hour = isUse24Hour();
   const dateLocale = getDateLocale();
@@ -215,10 +216,10 @@
     </div>
 
     <label class="field-label" for="{uid}-tags">Tags</label>
-    <TagInput id="{uid}-tags" tags={draft.tags} placeholder="Add tag…" {known} />
+    <TagInput id="{uid}-tags" tags={draft.tags} placeholder="Add tag…" {known} {onforget} />
   </fieldset>
 
-  <MetricBlock title="Sleep" block={draft.metrics.sleep} tagSuggestions={SLEEP_TAG_SUGGESTIONS} known={knownSleep}>
+  <MetricBlock title="Sleep" block={draft.metrics.sleep} tagSuggestions={SLEEP_TAG_SUGGESTIONS} known={knownSleep} {onforget}>
     <div class="flex gap-4 max-[420px]:flex-col max-[420px]:gap-0">
       <div class="min-w-0 flex-1">
         <TimeInput label="Lights off" bind:time={draft.metrics.sleep.lightsOff} {use24Hour} locale={dateLocale} />
@@ -246,7 +247,7 @@
     ></textarea>
   </MetricBlock>
 
-  <MetricBlock title="Health" block={draft.metrics.health} tagPlaceholder="e.g. headache, workout" known={knownHealth}>
+  <MetricBlock title="Health" block={draft.metrics.health} tagPlaceholder="e.g. headache, workout" known={knownHealth} {onforget}>
     {#if draft.checklists.health.length > 0}
       <div class="field-label">Questions</div>
       <Checklist items={draft.checklists.health} collapseAfter={3} />

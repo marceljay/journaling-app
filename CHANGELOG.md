@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- Unwanted tag suggestions can be removed for good: an **Edit** toggle at the
+  end of each quick-pick row turns the chips into remove buttons (×). This
+  drops the tag from the saved vocabulary — never-used imports and
+  accidentally created tags alike — without touching any entry. Curated
+  Sleep suggestions aren't removable. (An entry still carrying a forgotten
+  tag re-remembers it if that entry is saved again.)
 - A live password strength meter under every field where a new password is
   chosen (onboarding, enable encryption, change password, import's "set a new
   password"). Scoring is zxcvbn (pattern and common-password analysis, not a
@@ -12,6 +18,9 @@ All notable changes to this project are documented here.
   Advisory only — no password is ever rejected for being weak.
 
 ### Changed
+- Tag quick-pick chips now *move* into the field when tapped: a picked tag
+  leaves the suggestion row (no more duplicate highlighted chip below the
+  field) and returns to the row if removed from the field.
 - Encryption keys are now derived with Argon2id (64 MiB memory-hard, via WASM)
   instead of PBKDF2, making brute-force attacks on a leaked backup file vastly
   more expensive — especially on GPUs. Existing PBKDF2-encrypted vaults and
