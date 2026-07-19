@@ -67,11 +67,43 @@ changes a lazy upgrade can't express.
 
 ## Encryption
 
-AES-256-GCM at rest; key derived from the password with PBKDF2-HMAC-SHA256
-(600k iterations). Full password required on cold start; an optional session
-PIN wraps the master key in `sessionStorage` only (never durable), so a real
-relaunch always demands the password. Encryption can be disabled (plaintext
-envelope). See `src/crypto/*`.
+AES-256-GCM at rest; key derived from the password with **Argon2id**
+(64 MiB memory, 3 passes, 1 lane — RFC 9106's second recommended profile),
+via the `hash-wasm` WASM implementation since WebCrypto has no Argon2. Full
+password required on cold start; an optional session PIN wraps the master key
+in `sessionStorage` only (never durable), so a real relaunch always demands
+the password. Encryption can be disabled (plaintext envelope). See
+`src/crypto/*`.
+
+### KDF choice and tradeoffs
+
+- **Why Argon2id over PBKDF2:** PBKDF2 is compute-hard but not memory-hard, so
+  GPUs guess it orders of magnitude faster per dollar than the defender
+  derives it. Argon2id forces every guess to occupy 64 MiB of RAM, mostly
+  neutralizing the GPU advantage. The realistic attack here is offline brute
+  force on a leaked export/IndexedDB blob, which is exactly what a KDF exists
+  to slow. Cost: ~0.7 s to derive on desktop-class hardware, similar on modern
+  phones — paid only at password unlock and password set/change.
+- **KDF agility:** the envelope's `kdf` block is self-describing (a
+  discriminated union, `EnvelopeKdf` in `types.ts`) and decryption dispatches
+  on it. New envelopes are always written as Argon2id; PBKDF2 envelopes from
+  pre-release builds still decrypt via the retained legacy path
+  (PBKDF2-HMAC-SHA256, params read from the envelope) and are transparently
+  re-encrypted under Argon2id at the next *password* unlock — the only moment
+  the password is in hand. PIN unlocks can't upgrade (no password) and keep
+  the envelope's existing kdf block.
+- **The session PIN wrap is separate and unchanged** (PBKDF2 in
+  `src/crypto/pin.ts`): it wraps the already-derived master key, so the vault
+  KDF doesn't apply, and a short numeric PIN falls to offline brute force
+  under any KDF — its security model is the client-side attempt lockout, not
+  the KDF (see SECURITY.md).
+- **Runtime requirement:** Argon2id runs in WebAssembly. Every browser able to
+  run this app at all has WASM (universal since 2017; the Vite build target
+  is far newer), so this costs no compatibility in practice. Two edge cases:
+  iOS **Lockdown Mode** disables WebAssembly in Safari, which would break
+  unlock on an encrypted vault; and a future strict CSP would need
+  `'wasm-unsafe-eval'`. hash-wasm inlines its ~30 KB WASM binary, so there is
+  no extra fetch and offline/PWA behavior is unaffected.
 
 This protects data **at rest** only — what that does and doesn't cover
 (notably: nothing inside the live tab, including browser extensions) is spelled

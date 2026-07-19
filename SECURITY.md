@@ -18,7 +18,7 @@ stated honestly.
 
 | Attacker | Defense |
 | --- | --- |
-| Someone who copies the browser profile / disk (theft, forensics, backups, profile sync) | Vault is a single AES-256-GCM blob in IndexedDB; the key is derived from your password (PBKDF2-HMAC-SHA256, 600k iterations) and never stored durably. |
+| Someone who copies the browser profile / disk (theft, forensics, backups, profile sync) | Vault is a single AES-256-GCM blob in IndexedDB; the key is derived from your password (Argon2id, 64 MiB memory-hard — GPU rigs gain little over a laptop) and never stored durably. |
 | Other **websites** | Same-origin policy: no other origin can read this origin's IndexedDB or sessionStorage. |
 | Other OS users on a shared machine | Same as disk access: they get ciphertext. |
 | Device stolen or inspected **while locked** | Cold start always requires the full password. The idle/visibility soft-lock drops the decrypted vault from the UI. |
@@ -45,7 +45,7 @@ an extension can:
    PIN-derived key (see `src/crypto/pin.ts`). Content scripts can read
    `sessionStorage`, and the 5-attempt lockout is enforced only client-side —
    an exfiltrated wrap containing a short numeric PIN falls to offline brute
-   force despite the 200k PBKDF2 iterations. Enabling the PIN trades some
+   force regardless of the KDF work factor. Enabling the PIN trades some
    security for convenience; skip it if extensions are part of your threat
    model.
 
@@ -80,8 +80,9 @@ rich extension load-out.
 ## Practical guidance
 
 - Use a strong, unique password — it is the only thing between your ciphertext
-  and an offline attacker; PBKDF2 slows guessing but does not rescue a weak
-  password.
+  and an offline attacker; Argon2id makes guessing expensive (even on GPUs)
+  but does not rescue a weak password. The strength meter on password fields
+  is advisory; believe it when it says "Very weak".
 - Keep the extension count near zero in the profile you journal in.
 - Treat the session PIN as a convenience feature for low-risk environments.
 - Verify what you deploy: `npm run build` from a source tree you've reviewed.

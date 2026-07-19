@@ -13,7 +13,7 @@ data lives encrypted in your browser and, optionally, in a single portable
 - **Offline-first PWA** — installable, works with no connection; fonts are
   self-hosted so nothing is fetched at runtime.
 - **Encrypted at rest** — AES-256-GCM in IndexedDB, key derived from your
-  password via PBKDF2-HMAC-SHA256 (600k iterations). Full password required on
+  password via Argon2id (64 MiB memory-hard, WASM). Full password required on
   cold start; an optional session PIN allows quick re-unlock without ever
   storing the key durably. Idle/visibility soft-lock re-locks the vault.
   What this does and doesn't protect against: [SECURITY.md](./SECURITY.md).
