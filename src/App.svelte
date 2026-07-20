@@ -91,10 +91,26 @@
     if (location.hash !== hash) location.hash = hash;
     else route = parseRoute(hash);
   }
-  /** Pop the history stack; fall back to the list if there's nowhere to go. */
+
+  // Back is deterministic, not a history replay: it returns to the page the
+  // subpage was opened from, or to the list. `toolbarOrigin` remembers where
+  // the user entered the Stats/Settings area (the list or an entry); hopping
+  // between Stats and Settings keeps it, so Back skips the hops. It resets on
+  // reload/deep link, where the list is the only sensible target.
+  let toolbarOrigin: string | null = null;
+
+  /** Open Stats/Settings. Hops between them replace the history entry, so the
+   *  browser/gesture Back also skips them and agrees with the Back button. */
+  function goToolbar(hash: string): void {
+    const from = route.name;
+    if (from === "list" || from === "editor") toolbarOrigin = location.hash || listHash;
+    if (from === "stats" || from === "settings") location.replace(hash);
+    else go(hash);
+  }
+
+  /** The Back button: editor -> list; stats/settings -> where they were entered from. */
   function goBack(): void {
-    if (history.length > 1) history.back();
-    else go(listHash);
+    go(route.name === "editor" ? listHash : (toolbarOrigin ?? listHash));
   }
 
   function handleOnboardingDone(): void {
@@ -205,14 +221,14 @@
 {:else}
   {#key routeKey}
     {#if route.name === "list"}
-      <TopBar title={journalTitle} subtitle={todayAlmanac} onStats={() => go(statsHash)} onSettings={() => go(settingsHash)} />
-      <List onOpen={(e) => go(entryHash(e.id))} onNew={() => go(newHash)} onStats={() => go(statsHash)} />
+      <TopBar title={journalTitle} subtitle={todayAlmanac} onStats={() => goToolbar(statsHash)} onSettings={() => goToolbar(settingsHash)} />
+      <List onOpen={(e) => go(entryHash(e.id))} onNew={() => go(newHash)} onStats={() => goToolbar(statsHash)} />
     {:else if route.name === "editor"}
       <TopBar
         title={currentEntry ? "Edit entry" : "New entry"}
         onBack={goBack}
-        onStats={() => go(statsHash)}
-        onSettings={() => go(settingsHash)}
+        onStats={() => goToolbar(statsHash)}
+        onSettings={() => goToolbar(settingsHash)}
       />
       <Editor existing={currentEntry} onLeave={goBack} />
     {:else if route.name === "settings"}
@@ -220,19 +236,19 @@
         title="Settings"
         onBack={goBack}
         active="settings"
-        onStats={() => go(statsHash)}
-        onSettings={() => go(settingsHash)}
+        onStats={() => goToolbar(statsHash)}
+        onSettings={() => goToolbar(settingsHash)}
       />
-      <Settings onJournal={() => go(listHash)} onStats={() => go(statsHash)} />
+      <Settings onJournal={() => go(listHash)} onStats={() => goToolbar(statsHash)} />
     {:else if route.name === "stats"}
       <TopBar
         title="Statistics"
         onBack={goBack}
         active="stats"
-        onStats={() => go(statsHash)}
-        onSettings={() => go(settingsHash)}
+        onStats={() => goToolbar(statsHash)}
+        onSettings={() => goToolbar(settingsHash)}
       />
-      <Stats onJournal={() => go(listHash)} onStats={() => go(statsHash)} />
+      <Stats onJournal={() => go(listHash)} onStats={() => goToolbar(statsHash)} />
     {/if}
   {/key}
 {/if}

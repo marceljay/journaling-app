@@ -18,6 +18,12 @@ All notable changes to this project are documented here.
   Advisory only — no password is ever rejected for being weak.
 
 ### Changed
+- The Back button is now deterministic instead of replaying browser history:
+  from an entry it always returns to the journal list; from Statistics or
+  Settings it returns to the page they were opened from (the list or an
+  entry). Hopping between Statistics and Settings no longer stacks up — Back
+  (including the browser/gesture back) skips the hops, and after a reload or
+  deep link Back goes to the journal list rather than leaving the app.
 - Tag quick-pick chips now *move* into the field when tapped: a picked tag
   leaves the suggestion row (no more duplicate highlighted chip below the
   field) and returns to the row if removed from the field.
