@@ -76,11 +76,10 @@
     }
   }
 
-  // Dev builds only: skip onboarding with a deterministic 100-entry vault
-  // (unencrypted) so UI, stats and correlations have data to chew on. Imported
-  // dynamically inside the DEV guard so the sample stays out of prod bundles.
+  // Skip onboarding with a deterministic 100-entry vault (unencrypted) so UI,
+  // stats and correlations have data to chew on. Imported dynamically so the
+  // sample stays out of the main bundle until someone actually asks for it.
   async function loadSample(): Promise<void> {
-    if (!import.meta.env.DEV) return;
     error = "";
     try {
       const { sampleVault } = await import("../dev/sample");
@@ -187,9 +186,7 @@
       <button type="button" class="link" onclick={cancelImport}>Cancel, start blank instead</button>
     {:else}
       <button type="button" class="link" onclick={pickFile}>Import a backup file instead</button>
-      {#if import.meta.env.DEV}
-        <button type="button" class="link" onclick={loadSample}>Dev: load sample journal (100 entries)</button>
-      {/if}
+      <button type="button" class="link" onclick={loadSample}>Load sample journal (100 entries)</button>
     {/if}
     <p class="error">{error}</p>
   </form>
