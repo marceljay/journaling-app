@@ -13,6 +13,7 @@ import {
   CATEGORIES,
   defaultCategoryQuestions,
   emptyVault,
+  entryTags,
   makeQuestionId,
   normalizeEntry,
   type CategoryId,
@@ -299,14 +300,6 @@ function scopeTags(entry: Entry, scope: TagScope): string[] {
   }
 }
 
-function entryTags(entry: Entry): string[] {
-  return [
-    ...entry.tags,
-    ...entry.metrics.sleep.tags,
-    ...entry.metrics.health.tags,
-  ];
-}
-
 /** Add any new tags to the saved vocabulary (persisted + exported). */
 function rememberTags(v: Vault, tags: string[]): void {
   const seen = new Set(v.tags);
@@ -349,6 +342,22 @@ export function knownTags(scope: TagScope = "entry"): string[] {
         (lastUsed.get(b) ?? "").localeCompare(lastUsed.get(a) ?? "") ||
         a.localeCompare(b),
     );
+}
+
+/**
+ * Every tag actually attached to at least one entry, across all categories —
+ * the pool offered for filtering the journal list by tag. Unlike knownTags(),
+ * this ignores never-used vocabulary (imports): a filter chip for a tag with
+ * zero matching entries would just be useless clutter. Ranked most-used first,
+ * ties alphabetical.
+ */
+export function usedTags(): string[] {
+  if (!vault) return [];
+  const uses = new Map<string, number>();
+  for (const e of vault.entries) {
+    for (const t of entryTags(e)) uses.set(t, (uses.get(t) ?? 0) + 1);
+  }
+  return [...uses.keys()].sort((a, b) => uses.get(b)! - uses.get(a)! || a.localeCompare(b));
 }
 
 /**

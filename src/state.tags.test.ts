@@ -8,7 +8,7 @@ vi.mock("./db/idb", () => ({
 }));
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { createVault, forgetTag, getVault, knownTags, upsertEntry, lock } from "./state";
+import { createVault, forgetTag, getVault, knownTags, upsertEntry, usedTags, lock } from "./state";
 import { newEntry } from "./models/types";
 
 describe("knownTags per-category scoping", () => {
@@ -53,5 +53,43 @@ describe("knownTags per-category scoping", () => {
     e3.metrics.sleep.tags.push("earplugs");
     upsertEntry(e3);
     expect(knownTags("sleep")).toEqual(["earplugs", "melatonin"]);
+  });
+});
+
+describe("usedTags: the combined pool for filtering entries by tag", () => {
+  beforeEach(async () => {
+    stored = undefined;
+    lock();
+    await createVault(null);
+  });
+
+  it("includes tags from every category, deduped", () => {
+    const e = newEntry("2026-07-01", "09:00");
+    e.tags.push("work");
+    e.metrics.sleep.tags.push("melatonin");
+    e.metrics.health.tags.push("headache");
+    upsertEntry(e);
+    expect(new Set(usedTags())).toEqual(new Set(["work", "melatonin", "headache"]));
+  });
+
+  it("excludes never-used vocabulary (e.g. imports) -- only tags actually on an entry", () => {
+    const e = newEntry("2026-07-01", "09:00");
+    e.tags.push("work");
+    upsertEntry(e);
+    getVault().tags.push("imported");
+    expect(usedTags()).not.toContain("imported");
+  });
+
+  it("ranks by total use count across all categories, ties alphabetical", () => {
+    const e1 = newEntry("2026-07-01", "09:00");
+    e1.tags.push("work");
+    upsertEntry(e1);
+    const e2 = newEntry("2026-07-02", "09:00");
+    e2.metrics.sleep.tags.push("work");
+    upsertEntry(e2);
+    const e3 = newEntry("2026-07-03", "09:00");
+    e3.tags.push("gym");
+    upsertEntry(e3);
+    expect(usedTags()).toEqual(["work", "gym"]);
   });
 });

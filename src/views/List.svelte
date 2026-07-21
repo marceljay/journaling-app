@@ -7,8 +7,8 @@
   import ChartIcon from "../components/icons/ChartIcon.svelte";
   import SearchField from "../components/SearchField.svelte";
   import Sparkline from "../components/Sparkline.svelte";
-  import { getDateLocale, getDayCutoff, getVault, isUse24Hour } from "../state";
-  import { searchEntries } from "../search/search";
+  import { getDateLocale, getDayCutoff, getVault, isUse24Hour, usedTags } from "../state";
+  import { searchEntries, filterByTags } from "../search/search";
   import { dailyMetricSeries } from "../stats/stats";
   import { formatDuration, inBedMinutes } from "../lib/sleep";
   import { formatClockTime, journalDayOf } from "../lib/datetime";
@@ -130,10 +130,31 @@
 
   let query = $state("");
   const searching = $derived(query.trim() !== "");
-  const filtered = $derived(searchEntries(sortedEntries, query));
+
+  // Tag filter: a collapsible chip row (mirrors SearchField's own
+  // expand/collapse) offering every tag actually in use, across any category.
+  // Selecting one or more narrows the list to entries carrying all of them.
+  let tagFilterOpen = $state(false);
+  let selectedTags = $state<string[]>([]);
+  const availableTags = $derived.by(() => {
+    stateVersion();
+    return usedTags();
+  });
+  const hasTagFilter = $derived(selectedTags.length > 0);
+  function toggleTagFilter(t: string): void {
+    const i = selectedTags.indexOf(t);
+    if (i >= 0) selectedTags.splice(i, 1);
+    else selectedTags.push(t);
+  }
+  function clearTagFilter(): void {
+    selectedTags = [];
+  }
+
+  const filtering = $derived(searching || hasTagFilter);
+  const filtered = $derived(filterByTags(searchEntries(sortedEntries, query), selectedTags));
 
   const rows = $derived.by((): Row[] => {
-    if (searching) return filtered.map((entry) => ({ kind: "entry", entry }) as const);
+    if (filtering) return filtered.map((entry) => ({ kind: "entry", entry }) as const);
     const out: Row[] = [];
     let lastYm = "";
     let lastYear = "";
@@ -159,7 +180,7 @@
   const trendAll = $derived(dailyMetricSeries(sortedEntries, TREND_DAYS, getDayCutoff()));
   let trendMetric = $state("Mood");
   const trend = $derived(trendAll.find((s) => s.label === trendMetric) ?? trendAll[0]);
-  const showTrend = $derived(!searching && trend.values.some((v) => v !== null));
+  const showTrend = $derived(!filtering && trend.values.some((v) => v !== null));
   let trendHover = $state<number | null>(null);
   const trendDayLabels = $derived.by(() => {
     stateVersion();
@@ -194,7 +215,7 @@
     trendHover = nearest;
   }
 
-  const showScrubber = $derived(!searching && markers.length >= 2 && filtered.length > 0);
+  const showScrubber = $derived(!filtering && markers.length >= 2 && filtered.length > 0);
 
   // Scroll-spy for the scrubber: the active month is the one whose header was
   // most recently scrolled past (headers land at 84px via scroll-margin-top).
@@ -288,7 +309,49 @@
     </button>
 
     <SearchField bind:query placeholder="Search entries, tags, notes…" label="Search entries" />
+    {#if availableTags.length > 0}
+      <button
+        type="button"
+        class="secondary inline-flex h-9 shrink-0 items-center justify-center gap-1 !rounded-full !p-0 {hasTagFilter
+          ? 'w-auto px-3 !border-ember-line !text-ember'
+          : 'w-9'}"
+        aria-label="Filter by tag"
+        aria-pressed={tagFilterOpen}
+        onclick={() => (tagFilterOpen = !tagFilterOpen)}
+      >
+        <span aria-hidden="true" class="font-mono text-[1rem] leading-none">#</span>
+        {#if hasTagFilter}<span class="font-mono text-[0.78rem]">{selectedTags.length}</span>{/if}
+      </button>
+    {/if}
   </div>
+
+  {#if (tagFilterOpen || hasTagFilter) && availableTags.length > 0}
+    <div class="mb-5 flex flex-wrap items-center gap-1.5 rounded-sm border border-haze-soft bg-night-2 px-3.5 py-2.5">
+      {#each availableTags as t (t)}
+        <button
+          type="button"
+          data-tag-filter={t}
+          class="rounded-full border px-2.5 py-[3px] text-[0.85rem] leading-[1.4] transition-colors {selectedTags.includes(t)
+            ? 'border-ember-line bg-ember-dim text-ember'
+            : 'border-haze-soft bg-transparent text-muted hover:border-ember-line hover:bg-transparent hover:text-ivory'}"
+          aria-pressed={selectedTags.includes(t)}
+          onclick={() => toggleTagFilter(t)}
+        >
+          {t}
+        </button>
+      {/each}
+      {#if hasTagFilter}
+        <button
+          type="button"
+          aria-label="Clear tag filter"
+          class="border-none bg-transparent p-0.5 text-[0.8rem] text-faint hover:bg-transparent hover:text-ember"
+          onclick={clearTagFilter}
+        >
+          Clear
+        </button>
+      {/if}
+    </div>
+  {/if}
 
   {#if showTrend}
     <div class="mb-5 flex items-stretch gap-3 rounded-sm border border-haze-soft bg-night-2 px-3.5 py-2.5 text-ember">
@@ -326,7 +389,11 @@
   <div class="flex flex-col gap-3">
     {#if rows.length === 0}
       <p class="p-12 text-center font-serif text-[1.1rem] text-muted">
-        {sortedEntries.length === 0 ? "Nothing written yet. Tap + to begin tonight’s entry." : "No entries match that search."}
+        {sortedEntries.length === 0
+          ? "Nothing written yet. Tap + to begin tonight’s entry."
+          : hasTagFilter
+            ? "No entries match that tag filter."
+            : "No entries match that search."}
       </p>
     {:else}
       {#each rows as row, i (row.kind === "entry" ? row.entry.id : row.ym)}

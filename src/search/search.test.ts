@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { searchEntries } from "./search";
+import { searchEntries, filterByTags } from "./search";
 import { entryOn } from "../../test/factories";
 
 describe("searchEntries", () => {
@@ -36,5 +36,49 @@ describe("searchEntries", () => {
     });
     expect(searchEntries([answered], "bed")).toEqual([]);
     expect(searchEntries([answered], "read a book")).toEqual([]);
+  });
+});
+
+describe("filterByTags", () => {
+  it("returns everything when no tags are selected", () => {
+    const entries = [entryOn("2026-01-01"), entryOn("2026-01-02")];
+    expect(filterByTags(entries, [])).toHaveLength(2);
+  });
+
+  it("matches a tag from any category -- general, sleep, or health", () => {
+    const byGeneral = entryOn("2026-01-01", (e) => { e.tags = ["work"]; });
+    const bySleep = entryOn("2026-01-02", (e) => { e.metrics.sleep.tags = ["restless"]; });
+    const byHealth = entryOn("2026-01-03", (e) => { e.metrics.health.tags = ["headache"]; });
+    const all = [byGeneral, bySleep, byHealth];
+
+    expect(filterByTags(all, ["work"])).toEqual([byGeneral]);
+    expect(filterByTags(all, ["restless"])).toEqual([bySleep]);
+    expect(filterByTags(all, ["headache"])).toEqual([byHealth]);
+  });
+
+  it("requires every selected tag to be present (AND), regardless of category", () => {
+    const both = entryOn("2026-01-01", (e) => {
+      e.tags = ["work"];
+      e.metrics.sleep.tags = ["restless"];
+    });
+    const onlyWork = entryOn("2026-01-02", (e) => { e.tags = ["work"]; });
+    const entries = [both, onlyWork];
+
+    expect(filterByTags(entries, ["work", "restless"])).toEqual([both]);
+    expect(filterByTags(entries, ["work"])).toEqual([both, onlyWork]);
+  });
+
+  it("composes with searchEntries (both narrow the same list)", () => {
+    const match = entryOn("2026-01-01", (e) => {
+      e.tags = ["work"];
+      e.body = "shipped the release";
+    });
+    const wrongTag = entryOn("2026-01-02", (e) => {
+      e.tags = ["gym"];
+      e.body = "shipped the release";
+    });
+    const entries = [match, wrongTag];
+
+    expect(filterByTags(searchEntries(entries, "shipped"), ["work"])).toEqual([match]);
   });
 });

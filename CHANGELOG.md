@@ -5,6 +5,11 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- Filter the journal list by tag: a new **#** toggle next to search opens a
+  chip row of every tag currently in use, across general/Sleep/Health alike.
+  Selecting one or more narrows the list to entries carrying all of them
+  (combines with text search); a badge on the toggle shows how many are
+  active, and **Clear** resets it.
 - Unwanted tag suggestions can be removed for good: an **Edit** toggle at the
   end of each quick-pick row turns the chips into remove buttons (×). This
   drops the tag from the saved vocabulary — never-used imports and

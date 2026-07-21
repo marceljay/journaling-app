@@ -379,6 +379,15 @@ export function newEntry(
   };
 }
 
+/** Every tag on an entry, across the general field and both metric blocks. */
+export function entryTags(entry: Entry): string[] {
+  return [
+    ...entry.tags,
+    ...entry.metrics.sleep.tags,
+    ...entry.metrics.health.tags,
+  ];
+}
+
 /**
  * Bring an entry loaded from storage up to the current schema: backfill fields
  * added in later versions and reconcile each category's checklist answers to
