@@ -59,6 +59,10 @@ npm run dev       # start the Vite dev server
 The dev server prints a local URL — open it in your browser. On first launch
 you'll set a password that encrypts the vault.
 
+To look around before writing anything real, the onboarding screen's **Load
+sample journal (100 entries)** link seeds a deterministic ~4-month sample vault
+(unencrypted) so the list, statistics and correlations have data to show.
+
 > Running in a dev container? The server must bind `0.0.0.0` and the editor
 > forwards to a host port that may differ from the container port — open the
 > URL the CLI prints rather than assuming one.
@@ -128,5 +132,4 @@ For the deeper design — data model, encryption, and why structured questions
 
 ## License
 
-No license has been specified; the package is private. All rights reserved
-unless a license is added.
+[MIT](./LICENSE) © 2026 Marcel Jackisch.

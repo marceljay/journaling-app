@@ -108,11 +108,12 @@ All notable changes to this project are documented here.
   second entry is for), and day-scoped statistics (sleep average, nights
   logged, checklist percentages) count each journal day once, not once per
   entry.
-- Dev-only sample journal: dev builds show a "Dev: load sample journal
-  (100 entries)" link on the onboarding screen that seeds a deterministic
-  100-entry unencrypted vault (~4 months of entries whose habit answers
-  statistically drive the scores) for exercising the UI, stats and
-  correlations. Excluded from production bundles.
+- Sample journal: a "Load sample journal (100 entries)" link on the onboarding
+  screen seeds a deterministic 100-entry unencrypted vault (~4 months of
+  entries whose habit answers statistically drive the scores) for exercising
+  the UI, stats and correlations — useful for trying the app out before
+  committing real entries. Available in production builds as well as dev; the
+  sample is a lazily-imported chunk, fetched only when the link is clicked.
 - Journal-day cutoff: an entry made after midnight still counts for the day
   it describes. The When field always holds the real wall-clock date/time; the
   day an entry *counts for* is derived from it — any entry timed before the
