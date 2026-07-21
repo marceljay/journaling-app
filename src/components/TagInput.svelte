@@ -12,7 +12,8 @@
     placeholder?: string;
     suggestions?: readonly string[];
     known?: readonly string[];
-    /** When set, an Edit toggle lets the user forget `known` chips for good. */
+    /** When set, an Edit toggle lets the user dismiss any quick-pick chip for
+     *  good -- curated `suggestions` and vocabulary `known` alike. */
     onforget?: (tag: string) => void;
   }
   let { id, tags, placeholder = "Add tag…", suggestions = [], known = [], onforget }: Props = $props();
@@ -29,8 +30,6 @@
   const pool = $derived(
     [...new Set([...suggestions, ...known])].filter((t) => !tags.includes(t) && !forgotten.includes(t)),
   );
-  /** Curated suggestions aren't user vocabulary, so they can't be forgotten. */
-  const removable = (s: string) => known.includes(s) && !suggestions.includes(s);
   const q = $derived(inputValue.trim().toLowerCase());
   const matches = $derived(q === "" ? pool : pool.filter((t) => t.toLowerCase().includes(q)));
   const visible = $derived(showAll || q !== "" ? matches : matches.slice(0, VISIBLE));
@@ -85,15 +84,14 @@
   {#if visible.length > 0}
     <div class="mt-2 flex flex-wrap items-center gap-1.5">
       {#each visible as s (s)}
-        {@const removing = editMode && removable(s)}
         <button
           type="button"
           data-quickpick={s}
           class="rounded-full border border-haze-soft bg-transparent px-2.5 py-[3px] text-[0.85rem] leading-[1.4] text-muted transition-colors hover:border-ember-line hover:bg-transparent hover:text-ivory"
-          aria-label={removing ? `Remove ${s} from suggestions` : undefined}
-          onclick={() => (removing ? forget(s) : pickTag(s))}
+          aria-label={editMode ? `Remove ${s} from suggestions` : undefined}
+          onclick={() => (editMode ? forget(s) : pickTag(s))}
         >
-          {s}{#if removing}<span aria-hidden="true" class="ml-1 text-faint">×</span>{/if}
+          {s}{#if editMode}<span aria-hidden="true" class="ml-1 text-faint">×</span>{/if}
         </button>
       {/each}
       {#if hiddenCount > 0}
@@ -105,7 +103,7 @@
           +{hiddenCount} more
         </button>
       {/if}
-      {#if onforget && (editMode || visible.some(removable))}
+      {#if onforget && visible.length > 0}
         <button
           type="button"
           data-edit-toggle

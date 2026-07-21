@@ -267,6 +267,7 @@ export function sampleVault(): Vault {
       timezone: "auto",
       dateLocale: "en-GB",
       dayCutoff: "02:00",
+      hiddenSuggestions: [],
       checklists: questions,
     },
     entries,

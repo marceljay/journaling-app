@@ -57,6 +57,7 @@ function ensureShape(v: Vault): Vault {
   if (typeof v.settings.timezone !== "string") v.settings.timezone = "auto";
   if (typeof v.settings.dateLocale !== "string") v.settings.dateLocale = "en-GB";
   if (typeof v.settings.dayCutoff !== "string") v.settings.dayCutoff = "02:00";
+  if (!Array.isArray(v.settings.hiddenSuggestions)) v.settings.hiddenSuggestions = [];
   v.settings.checklists = ensureQuestions(v.settings.checklists);
   if (Array.isArray(v.entries)) {
     v.entries.forEach((e) => normalizeEntry(e, v.settings.checklists));
@@ -370,6 +371,24 @@ export async function forgetTag(tag: string): Promise<void> {
   const i = v.tags.indexOf(tag);
   if (i < 0) return;
   v.tags.splice(i, 1);
+  await flush();
+  emit();
+}
+
+/** Curated (built-in) suggestions the user has dismissed for good — see `hideSuggestion`. */
+export function getHiddenSuggestions(): string[] {
+  return vault?.settings.hiddenSuggestions ?? [];
+}
+
+/**
+ * Permanently dismiss a curated tag suggestion (e.g. from SLEEP_TAG_SUGGESTIONS)
+ * so it stops being offered — distinct from forgetTag, which only affects the
+ * user's own vocabulary. Idempotent.
+ */
+export async function hideSuggestion(tag: string): Promise<void> {
+  const v = getVault();
+  if (v.settings.hiddenSuggestions.includes(tag)) return;
+  v.settings.hiddenSuggestions.push(tag);
   await flush();
   emit();
 }

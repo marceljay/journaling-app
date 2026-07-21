@@ -8,7 +8,17 @@ vi.mock("./db/idb", () => ({
 }));
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { createVault, forgetTag, getVault, knownTags, upsertEntry, usedTags, lock } from "./state";
+import {
+  createVault,
+  forgetTag,
+  getHiddenSuggestions,
+  getVault,
+  hideSuggestion,
+  knownTags,
+  upsertEntry,
+  usedTags,
+  lock,
+} from "./state";
 import { newEntry } from "./models/types";
 
 describe("knownTags per-category scoping", () => {
@@ -91,5 +101,29 @@ describe("usedTags: the combined pool for filtering entries by tag", () => {
     e3.tags.push("gym");
     upsertEntry(e3);
     expect(usedTags()).toEqual(["work", "gym"]);
+  });
+});
+
+describe("hideSuggestion: dismissing a curated (built-in) suggestion for good", () => {
+  beforeEach(async () => {
+    stored = undefined;
+    lock();
+    await createVault(null);
+  });
+
+  it("is empty until a suggestion is hidden", () => {
+    expect(getHiddenSuggestions()).toEqual([]);
+  });
+
+  it("persists across the vault, and is idempotent", async () => {
+    await hideSuggestion("restless");
+    expect(getHiddenSuggestions()).toEqual(["restless"]);
+    await hideSuggestion("restless"); // no duplicate
+    expect(getHiddenSuggestions()).toEqual(["restless"]);
+  });
+
+  it("does not touch the vocabulary (vault.tags) -- curated suggestions aren't vocabulary", async () => {
+    await hideSuggestion("restless");
+    expect(getVault().tags).not.toContain("restless");
   });
 });

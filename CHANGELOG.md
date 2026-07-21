@@ -11,11 +11,11 @@ All notable changes to this project are documented here.
   (combines with text search); a badge on the toggle shows how many are
   active, and **Clear** resets it.
 - Unwanted tag suggestions can be removed for good: an **Edit** toggle at the
-  end of each quick-pick row turns the chips into remove buttons (×). This
-  drops the tag from the saved vocabulary — never-used imports and
-  accidentally created tags alike — without touching any entry. Curated
-  Sleep suggestions aren't removable. (An entry still carrying a forgotten
-  tag re-remembers it if that entry is saved again.)
+  end of each quick-pick row turns the chips into remove buttons (×) — both
+  your own vocabulary (never-used imports, accidental tags) and Sleep's
+  built-in suggestions (restless, woke early, slept through, insomnia), for
+  anyone who doesn't want to see them. Doesn't touch any entry. (An entry
+  still carrying a forgotten vocabulary tag re-remembers it if saved again.)
 - A live password strength meter under every field where a new password is
   chosen (onboarding, enable encryption, change password, import's "set a new
   password"). Scoring is zxcvbn (pattern and common-password analysis, not a

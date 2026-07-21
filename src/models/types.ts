@@ -256,6 +256,10 @@ export interface VaultSettings {
   dayCutoff: string;
   /** User-defined yes/no questions per category. Labels only; answers live on entries. */
   checklists: CategoryQuestions;
+  /** Curated (built-in) tag suggestions the user has dismissed for good, e.g.
+   *  from SLEEP_TAG_SUGGESTIONS. Distinct from `Vault.tags` (the user's own
+   *  vocabulary) -- these were never typed, just offered. */
+  hiddenSuggestions: string[];
 }
 
 /**
@@ -331,6 +335,7 @@ export function emptyVault(): Vault {
       dateLocale: "en-GB",
       dayCutoff: "02:00",
       checklists: defaultCategoryQuestions(),
+      hiddenSuggestions: [],
     },
     entries: [],
     tags: [],

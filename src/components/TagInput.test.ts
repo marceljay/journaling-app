@@ -57,7 +57,7 @@ describe("TagInput: forgetting tags from the suggestion row", () => {
     expect(fieldChips(container)).toEqual([]); // forgotten, not picked
   });
 
-  it("curated suggestions are not removable — clicking still picks them", async () => {
+  it("curated suggestions are also dismissable in edit mode", async () => {
     const onforget = vi.fn();
     const { container } = render(Harness, {
       props: { suggestions: ["nap"], known: ["work"], onforget },
@@ -68,12 +68,19 @@ describe("TagInput: forgetting tags from the suggestion row", () => {
     pick(container, "nap").click();
     await tick();
 
-    expect(onforget).not.toHaveBeenCalled();
-    expect(fieldChips(container)).toEqual(["nap"]);
+    expect(onforget).toHaveBeenCalledWith("nap");
+    expect(quickPicks(container)).toEqual(["work"]);
+    expect(fieldChips(container)).toEqual([]); // forgotten, not picked
   });
 
   it("shows no edit toggle without an onforget handler", () => {
     const { container } = render(Harness, { props: { known: ["work"] } });
     expect(container.querySelector("[data-edit-toggle]")).toBeNull();
+  });
+
+  it("shows the edit toggle for curated suggestions even with no vocabulary yet", () => {
+    const onforget = vi.fn();
+    const { container } = render(Harness, { props: { suggestions: ["nap"], onforget } });
+    expect(container.querySelector("[data-edit-toggle]")).toBeTruthy();
   });
 });
