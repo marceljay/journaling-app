@@ -22,6 +22,7 @@ vi.mock("../state", () => ({
   getChecklists: () => ({ mood: [], energy: [], sleep: [], health: [] }),
   getVault: () => ({ entries: [] }),
   knownTags: () => [],
+  knownLocations: () => [],
   getHiddenSuggestions: () => [],
   hideSuggestion: vi.fn(),
   forgetTag: vi.fn(),

@@ -346,6 +346,32 @@ export function knownTags(scope: TagScope = "entry"): string[] {
 }
 
 /**
+ * Places the user has actually written into an entry's Location, for quick-pick
+ * chips. Unlike tags there is no saved vocabulary to draw on: a location is
+ * plain free text, so the pool is derived from past entries alone and needs no
+ * curated seed — "Home" starts appearing the day after it's first typed, and a
+ * place stops being offered once no entry mentions it. Ranked most-used first,
+ * ties broken by most recent use, then alphabetical.
+ */
+export function knownLocations(): string[] {
+  if (!vault) return [];
+  const uses = new Map<string, number>();
+  const lastUsed = new Map<string, string>();
+  for (const e of vault.entries) {
+    const name = e.location?.name.trim();
+    if (!name) continue;
+    uses.set(name, (uses.get(name) ?? 0) + 1);
+    if (e.date > (lastUsed.get(name) ?? "")) lastUsed.set(name, e.date);
+  }
+  return [...uses.keys()].sort(
+    (a, b) =>
+      uses.get(b)! - uses.get(a)! ||
+      lastUsed.get(b)!.localeCompare(lastUsed.get(a)!) ||
+      a.localeCompare(b),
+  );
+}
+
+/**
  * Every tag actually attached to at least one entry, across all categories —
  * the pool offered for filtering the journal list by tag. Unlike knownTags(),
  * this ignores never-used vocabulary (imports): a filter chip for a tag with

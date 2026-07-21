@@ -6,11 +6,12 @@
   import Checklist from "../components/Checklist.svelte";
   import MetricBlock from "../components/MetricBlock.svelte";
   import DateTimeInput from "../components/DateTimeInput.svelte";
+  import LocationInput from "../components/LocationInput.svelte";
   import TimeInput from "../components/TimeInput.svelte";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
   import { renderMarkdown } from "../ui/markdown";
   import Naps from "../components/Naps.svelte";
-  import { deleteEntry, forgetTag, getChecklists, getDateLocale, getDayCutoff, getHiddenSuggestions, getTimezone, getVault, hideSuggestion, isAutosave, isUse24Hour, knownTags, upsertEntry } from "../state";
+  import { deleteEntry, forgetTag, getChecklists, getDateLocale, getDayCutoff, getHiddenSuggestions, getTimezone, getVault, hideSuggestion, isAutosave, isUse24Hour, knownLocations, knownTags, upsertEntry } from "../state";
   import { inBedMinutes, formatDuration } from "../lib/sleep";
   import { formatClockTime, formatDate, journalDayOf, nowParts, shiftDate } from "../lib/datetime";
   import { newEntry, normalizeEntry, SLEEP_TAG_SUGGESTIONS, type Entry } from "../models/types";
@@ -58,6 +59,7 @@
   const known = knownTags();
   const knownSleep = knownTags("sleep");
   const knownHealth = knownTags("health");
+  const knownPlaces = knownLocations();
   const sleepSuggestions = SLEEP_TAG_SUGGESTIONS.filter((t) => !getHiddenSuggestions().includes(t));
   const onforget = (tag: string) => {
     void forgetTag(tag);
@@ -174,7 +176,7 @@
       </div>
       <div class="min-w-0 flex-1">
         <label class="field-label" for="{uid}-location">Location</label>
-        <input id="{uid}-location" type="text" placeholder="Where are you?" bind:value={draft.location.name} />
+        <LocationInput id="{uid}-location" bind:value={draft.location.name} known={knownPlaces} />
       </div>
     </div>
     {#if journalDate !== draft.date}
