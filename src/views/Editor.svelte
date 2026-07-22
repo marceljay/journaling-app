@@ -11,7 +11,7 @@
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
   import { renderMarkdown } from "../ui/markdown";
   import Naps from "../components/Naps.svelte";
-  import { deleteEntry, forgetTag, getChecklists, getDateLocale, getDayCutoff, getHiddenSuggestions, getTimezone, getVault, hideSuggestion, isAutosave, isUse24Hour, knownLocations, knownTags, upsertEntry } from "../state";
+  import { deleteEntry, getChecklists, getDateLocale, getDayCutoff, getHiddenSuggestions, getTimezone, getVault, hideLocation, hideTag, isAutosave, isUse24Hour, knownLocations, knownTags, upsertEntry } from "../state";
   import { inBedMinutes, formatDuration } from "../lib/sleep";
   import { formatClockTime, formatDate, journalDayOf, nowParts, shiftDate } from "../lib/datetime";
   import { newEntry, normalizeEntry, SLEEP_TAG_SUGGESTIONS, type Entry } from "../models/types";
@@ -61,12 +61,7 @@
   const knownHealth = knownTags("health");
   const knownPlaces = knownLocations();
   const sleepSuggestions = SLEEP_TAG_SUGGESTIONS.filter((t) => !getHiddenSuggestions().includes(t));
-  const onforget = (tag: string) => {
-    void forgetTag(tag);
-    // Curated suggestions (e.g. Sleep's built-ins) aren't vocabulary, so
-    // forgetTag alone wouldn't stop them reappearing -- hide them too.
-    if (SLEEP_TAG_SUGGESTIONS.includes(tag)) void hideSuggestion(tag);
-  };
+  const onforget = (tag: string) => void hideTag(tag);
   const autosave = isAutosave();
   const use24Hour = isUse24Hour();
   const dateLocale = getDateLocale();
@@ -176,7 +171,12 @@
       </div>
       <div class="min-w-0 flex-1">
         <label class="field-label" for="{uid}-location">Location</label>
-        <LocationInput id="{uid}-location" bind:value={draft.location.name} known={knownPlaces} />
+        <LocationInput
+          id="{uid}-location"
+          bind:value={draft.location.name}
+          known={knownPlaces}
+          onforget={(name) => void hideLocation(name)}
+        />
       </div>
     </div>
     {#if journalDate !== draft.date}

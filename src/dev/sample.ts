@@ -268,6 +268,7 @@ export function sampleVault(): Vault {
       dateLocale: "en-GB",
       dayCutoff: "02:00",
       hiddenSuggestions: [],
+      hiddenLocations: [],
       checklists: questions,
     },
     entries,

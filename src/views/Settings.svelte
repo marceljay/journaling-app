@@ -375,7 +375,7 @@
     </div>
     <div class="setting-row">
       <span class="setting-label">
-        European dates
+        European date format (DD/MM/YYYY)
         <InfoTip label="About the date order">
           <span class="block"><b class="font-semibold text-ivory">On</b> — day first (DD/MM/YYYY).</span>
           <span class="mt-1 block"><b class="font-semibold text-ivory">Off</b> — US order (MM/DD/YYYY).</span>

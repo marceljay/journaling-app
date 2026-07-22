@@ -58,6 +58,7 @@ function ensureShape(v: Vault): Vault {
   if (typeof v.settings.dateLocale !== "string") v.settings.dateLocale = "en-GB";
   if (typeof v.settings.dayCutoff !== "string") v.settings.dayCutoff = "02:00";
   if (!Array.isArray(v.settings.hiddenSuggestions)) v.settings.hiddenSuggestions = [];
+  if (!Array.isArray(v.settings.hiddenLocations)) v.settings.hiddenLocations = [];
   v.settings.checklists = ensureQuestions(v.settings.checklists);
   if (Array.isArray(v.entries)) {
     v.entries.forEach((e) => normalizeEntry(e, v.settings.checklists));
@@ -301,48 +302,36 @@ function scopeTags(entry: Entry, scope: TagScope): string[] {
   }
 }
 
-/** Add any new tags to the saved vocabulary (persisted + exported). */
-function rememberTags(v: Vault, tags: string[]): void {
-  const seen = new Set(v.tags);
-  for (const t of tags) {
-    const tag = t.trim();
-    if (tag && !seen.has(tag)) {
-      seen.add(tag);
-      v.tags.push(tag);
-    }
-  }
-  v.tags.sort((a, b) => a.localeCompare(b));
-}
-
 /**
- * The user's saved tag vocabulary, for autocomplete, limited to tags used in
- * `scope` — a tag only ever used under Health must not be quick-picked under
- * Sleep. Never-used tags (e.g. imported vocabulary) belong to no scope, so
- * only the general "entry" field offers them. Ordered for quick-pick chips:
- * most-used first (entries using the tag in this scope), ties broken by most
- * recent use, then alphabetical — so never-used imports sort last, stably.
- * The persisted `vault.tags` stays alphabetical; ranking is computed here.
+ * Tags to offer as quick-picks, limited to those actually used in `scope` — a
+ * tag only ever used under Health must not be quick-picked under Sleep.
+ *
+ * The pool is derived from the entries themselves, exactly like
+ * `knownLocations`, so a tag is offered only while some saved entry still
+ * carries it. A tag typed into a field and then removed again leaves no trace
+ * (autosave means it *was* briefly persisted), and there is no accumulating
+ * vocabulary that dismissals have to fight. Ranked most-used first, ties
+ * broken by most recent use, then alphabetical. Dismissed tags (see `hideTag`)
+ * are left out.
  */
 export function knownTags(scope: TagScope = "entry"): string[] {
   if (!vault) return [];
+  const hidden = new Set(vault.settings.hiddenSuggestions);
   const uses = new Map<string, number>();
   const lastUsed = new Map<string, string>();
-  const usedAnywhere = new Set<string>();
   for (const e of vault.entries) {
-    for (const t of entryTags(e)) usedAnywhere.add(t);
     for (const t of new Set(scopeTags(e, scope))) {
+      if (hidden.has(t)) continue;
       uses.set(t, (uses.get(t) ?? 0) + 1);
       if (e.date > (lastUsed.get(t) ?? "")) lastUsed.set(t, e.date);
     }
   }
-  return vault.tags
-    .filter((t) => uses.has(t) || (scope === "entry" && !usedAnywhere.has(t)))
-    .sort(
-      (a, b) =>
-        (uses.get(b) ?? 0) - (uses.get(a) ?? 0) ||
-        (lastUsed.get(b) ?? "").localeCompare(lastUsed.get(a) ?? "") ||
-        a.localeCompare(b),
-    );
+  return [...uses.keys()].sort(
+    (a, b) =>
+      uses.get(b)! - uses.get(a)! ||
+      lastUsed.get(b)!.localeCompare(lastUsed.get(a)!) ||
+      a.localeCompare(b),
+  );
 }
 
 /**
@@ -351,15 +340,17 @@ export function knownTags(scope: TagScope = "entry"): string[] {
  * plain free text, so the pool is derived from past entries alone and needs no
  * curated seed — "Home" starts appearing the day after it's first typed, and a
  * place stops being offered once no entry mentions it. Ranked most-used first,
- * ties broken by most recent use, then alphabetical.
+ * ties broken by most recent use, then alphabetical. Places the user has
+ * dismissed (see `hideLocation`) are left out.
  */
 export function knownLocations(): string[] {
   if (!vault) return [];
+  const hidden = new Set(vault.settings.hiddenLocations);
   const uses = new Map<string, number>();
   const lastUsed = new Map<string, string>();
   for (const e of vault.entries) {
     const name = e.location?.name.trim();
-    if (!name) continue;
+    if (!name || hidden.has(name)) continue;
     uses.set(name, (uses.get(name) ?? 0) + 1);
     if (e.date > (lastUsed.get(name) ?? "")) lastUsed.set(name, e.date);
   }
@@ -387,34 +378,39 @@ export function usedTags(): string[] {
   return [...uses.keys()].sort((a, b) => uses.get(b)! - uses.get(a)! || a.localeCompare(b));
 }
 
-/**
- * Drop a tag from the saved vocabulary so it stops being suggested — for
- * never-used imports and accidental tags alike. Entries keep whatever tags
- * they carry; re-saving an entry that still uses the tag re-remembers it.
- */
-export async function forgetTag(tag: string): Promise<void> {
-  const v = getVault();
-  const i = v.tags.indexOf(tag);
-  if (i < 0) return;
-  v.tags.splice(i, 1);
-  await flush();
-  emit();
-}
-
-/** Curated (built-in) suggestions the user has dismissed for good — see `hideSuggestion`. */
+/** Tags the user has dismissed from the quick-pick rows — see `hideTag`. */
 export function getHiddenSuggestions(): string[] {
   return vault?.settings.hiddenSuggestions ?? [];
 }
 
 /**
- * Permanently dismiss a curated tag suggestion (e.g. from SLEEP_TAG_SUGGESTIONS)
- * so it stops being offered — distinct from forgetTag, which only affects the
- * user's own vocabulary. Idempotent.
+ * Stop offering a tag as a quick-pick, whether it is a curated built-in (e.g.
+ * from SLEEP_TAG_SUGGESTIONS) or one drawn from the user's own entries. Both
+ * pools are derived rather than stored, so — as with `hideLocation` — there is
+ * nothing to delete from and the dismissal itself has to be recorded to stick.
+ * Entries keep whatever tags they carry; deliberately using the tag again
+ * un-dismisses it (see `upsertEntry`), so this stays safe to use on a typo.
+ * Idempotent.
  */
-export async function hideSuggestion(tag: string): Promise<void> {
+export async function hideTag(tag: string): Promise<void> {
   const v = getVault();
   if (v.settings.hiddenSuggestions.includes(tag)) return;
   v.settings.hiddenSuggestions.push(tag);
+  await flush();
+  emit();
+}
+
+/**
+ * Stop offering a place in the Location dropdown — the counterpart of `hideTag`,
+ * and recorded the same way: the pool is derived from entries, so there is
+ * nothing to delete from and the dismissal itself has to be stored. Entries keep
+ * the location they were saved with; moving an entry *to* the place again
+ * re-offers it, which is what makes this safe to use on a typo. Idempotent.
+ */
+export async function hideLocation(name: string): Promise<void> {
+  const v = getVault();
+  if (v.settings.hiddenLocations.includes(name)) return;
+  v.settings.hiddenLocations.push(name);
   await flush();
   emit();
 }
@@ -440,10 +436,23 @@ export function upsertEntry(entry: Entry): void {
   const v = getVault();
   entry.updatedAt = new Date().toISOString();
   const i = v.entries.findIndex((e) => e.id === entry.id);
+  const before = i >= 0 ? v.entries[i] : null;
   if (i >= 0) v.entries[i] = entry;
   else v.entries.push(entry);
   syncDayFacts(v, entry);
-  rememberTags(v, entryTags(entry));
+  // Newly *adding* a dismissed tag or place undoes the dismissal — the user has
+  // visibly reversed the choice, so it shouldn't strand them. Only additions
+  // count: re-saving an old entry that already carried the tag (autosave fires
+  // on any edit) must leave the dismissal alone, or it could never stick.
+  const added = new Set(entryTags(entry));
+  for (const t of before ? entryTags(before) : []) added.delete(t);
+  if (added.size) {
+    v.settings.hiddenSuggestions = v.settings.hiddenSuggestions.filter((t) => !added.has(t));
+  }
+  const place = entry.location.name.trim();
+  if (place && place !== before?.location.name.trim()) {
+    v.settings.hiddenLocations = v.settings.hiddenLocations.filter((p) => p !== place);
+  }
   schedulePersist();
   emit();
 }
@@ -508,8 +517,10 @@ export function importVault(incoming: Vault): { added: number; updated: number }
     byId.set(e.id, e);
   }
   v.entries = [...byId.values()];
-  // Fold the imported tag vocabulary (and any entry tags) into ours.
-  rememberTags(v, [...(incoming.tags ?? []), ...incoming.entries.flatMap(entryTags)]);
+  // Keep the legacy `tags` list round-tripping (see Vault.tags) so importing
+  // into an older build isn't lossy. Suggestions come from the entries above.
+  const vocab = new Set([...v.tags, ...(incoming.tags ?? [])]);
+  v.tags = [...vocab].sort((a, b) => a.localeCompare(b));
   schedulePersist();
   emit();
   return { added, updated };

@@ -256,10 +256,17 @@ export interface VaultSettings {
   dayCutoff: string;
   /** User-defined yes/no questions per category. Labels only; answers live on entries. */
   checklists: CategoryQuestions;
-  /** Curated (built-in) tag suggestions the user has dismissed for good, e.g.
-   *  from SLEEP_TAG_SUGGESTIONS. Distinct from `Vault.tags` (the user's own
-   *  vocabulary) -- these were never typed, just offered. */
+  /** Tags dismissed from the quick-pick rows, curated built-ins (e.g. from
+   *  SLEEP_TAG_SUGGESTIONS) and tags drawn from the user's own entries alike.
+   *  Both pools are derived, so a dismissal has to be recorded to stick.
+   *  Entries keep whatever tags they carry -- this only suppresses the
+   *  suggestion, and using the tag again offers it once more. */
   hiddenSuggestions: string[];
+  /** Places dismissed from the Location dropdown. Kept separate from
+   *  `hiddenSuggestions` so dismissing the place "Berlin" never hides a tag of
+   *  the same name. Entries keep whatever location they carry -- this only
+   *  suppresses the suggestion, and re-typing the place offers it again. */
+  hiddenLocations: string[];
 }
 
 /**
@@ -274,7 +281,13 @@ export interface Vault {
   schemaVersion: number;
   settings: VaultSettings;
   entries: Entry[];
-  /** Saved tag vocabulary the user has built, for reuse/autocomplete. */
+  /**
+   * Legacy tag vocabulary. Quick-picks are derived from the entries instead
+   * (see `knownTags`) — an append-only vocabulary kept suggesting tags that
+   * had been typed once and deleted, and re-grew after every dismissal. Still
+   * read and round-tripped on import/export so exchanging files with older
+   * builds stays lossless; nothing in the app reads it for suggestions.
+   */
   tags: string[];
 }
 
@@ -336,6 +349,7 @@ export function emptyVault(): Vault {
       dayCutoff: "02:00",
       checklists: defaultCategoryQuestions(),
       hiddenSuggestions: [],
+      hiddenLocations: [],
     },
     entries: [],
     tags: [],

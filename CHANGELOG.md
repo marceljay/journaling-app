@@ -12,10 +12,25 @@ All notable changes to this project are documented here.
   active, and **Clear** resets it.
 - Unwanted tag suggestions can be removed for good: an **Edit** toggle at the
   end of each quick-pick row turns the chips into remove buttons (×) — both
-  your own vocabulary (never-used imports, accidental tags) and Sleep's
-  built-in suggestions (restless, woke early, slept through, insomnia), for
-  anyone who doesn't want to see them. Doesn't touch any entry. (An entry
-  still carrying a forgotten vocabulary tag re-remembers it if saved again.)
+  tags from your own entries and Sleep's built-in suggestions (restless, woke
+  early, slept through, insomnia), for anyone who doesn't want to see them.
+  Doesn't touch any entry: the tag stays on every entry that carries it, and
+  only stops being *offered*. Deliberately adding the tag to an entry again
+  brings the suggestion back, so a dismissal can't strand you.
+- Quick-picks are now drawn from the entries themselves — a tag is offered
+  while some saved entry still uses it, plus the curated built-ins. Previously
+  they came from an append-only vocabulary, which meant a tag typed into a
+  field and deleted again (autosave persists it the moment you type) was
+  suggested forever, and a dismissed tag came back the next time any entry
+  carrying it was saved. Neither happens now. An imported vocabulary of tags no
+  entry uses is likewise no longer offered.
+- Location quick-picks: the field opens a dropdown of places you've written
+  before, ranked by how often and how recently you used them, and drawn from
+  the entries themselves — a place appears once an entry mentions it and stops
+  being offered when none does. Free text is always allowed; the list is a
+  shortcut, never a constraint. Its **Edit** toggle dismisses a place for good,
+  on the same terms as tags: entries keep the location they were saved with,
+  and moving an entry to that place again brings the suggestion back.
 - A live password strength meter under every field where a new password is
   chosen (onboarding, enable encryption, change password, import's "set a new
   password"). Scoring is zxcvbn (pattern and common-password analysis, not a
@@ -25,6 +40,8 @@ All notable changes to this project are documented here.
   "all rights reserved" placeholder in the README.
 
 ### Changed
+- Settings: the "European dates" toggle is now labelled "European date format
+  (DD/MM/YYYY)" — the format it selects, rather than a demonym.
 - The Back button is now deterministic instead of replaying browser history:
   from an entry it always returns to the journal list; from Statistics or
   Settings it returns to the page they were opened from (the list or an
