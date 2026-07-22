@@ -24,8 +24,12 @@ vi.mock("../state", () => ({
   knownTags: () => [],
   knownLocations: () => [],
   getHiddenSuggestions: () => [],
-  hideSuggestion: vi.fn(),
-  forgetTag: vi.fn(),
+  hideTag: vi.fn(),
+  hideLocation: vi.fn(),
+  renameTag: vi.fn(),
+  renameLocation: vi.fn(),
+  // Editor pulls in store.svelte (for stateVersion), which subscribes here.
+  subscribe: () => () => {},
   upsertEntry,
   deleteEntry: vi.fn(),
 }));

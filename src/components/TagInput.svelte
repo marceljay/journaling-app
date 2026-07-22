@@ -1,4 +1,6 @@
 <script lang="ts">
+  import PencilIcon from "./icons/PencilIcon.svelte";
+
   /**
    * Chip-style tag editor. Mutates `tags` in place. Below the field, curated
    * `suggestions` and the user's previously used tags (`known`) render as
@@ -15,8 +17,20 @@
     /** When set, an Edit toggle lets the user dismiss any quick-pick chip for
      *  good -- curated `suggestions` and vocabulary `known` alike. */
     onforget?: (tag: string) => void;
+    /** When set, edit mode also offers a pencil per chip to rename the tag
+     *  across every entry. Curated suggestions aren't renameable (there is no
+     *  entry to rewrite), so the pencil is hidden for those. */
+    onrename?: (tag: string) => void;
   }
-  let { id, tags, placeholder = "Add tag…", suggestions = [], known = [], onforget }: Props = $props();
+  let {
+    id,
+    tags,
+    placeholder = "Add tag…",
+    suggestions = [],
+    known = [],
+    onforget,
+    onrename,
+  }: Props = $props();
 
   let inputValue = $state("");
   let showAll = $state(false);
@@ -84,15 +98,49 @@
   {#if visible.length > 0}
     <div class="mt-2 flex flex-wrap items-center gap-1.5">
       {#each visible as s (s)}
-        <button
-          type="button"
-          data-quickpick={s}
-          class="rounded-full border border-haze-soft bg-transparent px-2.5 py-[3px] text-[0.85rem] leading-[1.4] text-muted transition-colors hover:border-ember-line hover:bg-transparent hover:text-ivory"
-          aria-label={editMode ? `Remove ${s} from suggestions` : undefined}
-          onclick={() => (editMode ? forget(s) : pickTag(s))}
-        >
-          {s}{#if editMode}<span aria-hidden="true" class="ml-1 text-faint">×</span>{/if}
-        </button>
+        {#if editMode}
+          <!-- Edit mode splits the chip into its own hit targets: rename and
+               dismiss. Renaming rewrites the tag on every entry, so it is only
+               offered for tags that came from entries -- a curated suggestion
+               has nothing to rewrite. -->
+          <!-- Two targets per chip is a mis-tap risk on touch, so both get a
+               28px box (bigger than the glyph they contain) and sit apart. -->
+          <span
+            data-quickpick={s}
+            class="inline-flex items-center gap-0.5 rounded-full border border-haze-soft py-[1px] pl-2.5 pr-0.5 text-[0.85rem] leading-[1.4] text-muted"
+          >
+            {s}
+            {#if onrename && known.includes(s)}
+              <button
+                type="button"
+                data-quickpick-rename={s}
+                class="flex h-7 w-7 shrink-0 items-center justify-center border-none bg-transparent p-0 text-faint hover:bg-transparent hover:text-ember"
+                aria-label={`Rename ${s}`}
+                onclick={() => onrename(s)}
+              >
+                <PencilIcon class="block h-3.5 w-3.5" />
+              </button>
+            {/if}
+            <button
+              type="button"
+              data-quickpick-remove={s}
+              class="flex h-7 w-7 shrink-0 items-center justify-center border-none bg-transparent p-0 text-[1.05rem] leading-none text-faint hover:bg-transparent hover:text-ember"
+              aria-label={`Remove ${s} from suggestions`}
+              onclick={() => forget(s)}
+            >
+              ×
+            </button>
+          </span>
+        {:else}
+          <button
+            type="button"
+            data-quickpick={s}
+            class="rounded-full border border-haze-soft bg-transparent px-2.5 py-[3px] text-[0.85rem] leading-[1.4] text-muted transition-colors hover:border-ember-line hover:bg-transparent hover:text-ivory"
+            onclick={() => pickTag(s)}
+          >
+            {s}
+          </button>
+        {/if}
       {/each}
       {#if hiddenCount > 0}
         <button
@@ -111,7 +159,7 @@
           aria-pressed={editMode}
           onclick={() => (editMode = !editMode)}
         >
-          {editMode ? "Done" : "Edit"}
+          {editMode ? "Done" : "Edit Tags"}
         </button>
       {/if}
     </div>

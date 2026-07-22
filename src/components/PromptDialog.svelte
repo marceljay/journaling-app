@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Dialog } from "bits-ui";
+  import { untrack } from "svelte";
   import { autofocus } from "../lib/actions";
   import EyeIcon from "./icons/EyeIcon.svelte";
   import EyeOffIcon from "./icons/EyeOffIcon.svelte";
@@ -20,6 +21,9 @@
     confirmLabel?: string;
     /** Error shown when the dialog opens (e.g. re-prompting after a wrong password). */
     errorText?: string;
+    /** Pre-filled value, for prompts that *edit* something rather than ask for
+     *  something new (e.g. renaming a tag). Never use with type="password". */
+    initialValue?: string;
     onSubmit: (value: string) => void;
   }
   let {
@@ -33,6 +37,7 @@
     confirmFieldLabel = "Confirm password",
     confirmLabel = "Save",
     errorText = "",
+    initialValue = "",
     onSubmit,
   }: Props = $props();
 
@@ -45,7 +50,7 @@
 
   $effect(() => {
     if (open) {
-      value = "";
+      value = untrack(() => initialValue);
       confirmValue = "";
       revealed = false;
       error = errorText;

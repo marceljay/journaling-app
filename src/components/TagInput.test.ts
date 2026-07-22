@@ -4,10 +4,15 @@ import { render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import Harness from "./TagInputTestHarness.svelte";
 
+// In edit mode the chip becomes a <span> wrapping its own rename/remove
+// buttons, so match the attribute on any element rather than on a button.
 function quickPicks(container: HTMLElement): string[] {
-  return [...container.querySelectorAll("button[data-quickpick]")].map(
+  return [...container.querySelectorAll("[data-quickpick]")].map(
     (b) => b.getAttribute("data-quickpick") ?? "",
   );
+}
+function removeBtn(container: HTMLElement, tag: string): HTMLButtonElement {
+  return container.querySelector(`[data-quickpick-remove="${tag}"]`) as HTMLButtonElement;
 }
 function fieldChips(container: HTMLElement): string[] {
   return [...container.querySelectorAll(".chip")].map(
@@ -49,7 +54,7 @@ describe("TagInput: forgetting tags from the suggestion row", () => {
 
     (container.querySelector("[data-edit-toggle]") as HTMLButtonElement).click();
     await tick();
-    pick(container, "work").click();
+    removeBtn(container, "work").click();
     await tick();
 
     expect(onforget).toHaveBeenCalledWith("work");
@@ -65,7 +70,7 @@ describe("TagInput: forgetting tags from the suggestion row", () => {
 
     (container.querySelector("[data-edit-toggle]") as HTMLButtonElement).click();
     await tick();
-    pick(container, "nap").click();
+    removeBtn(container, "nap").click();
     await tick();
 
     expect(onforget).toHaveBeenCalledWith("nap");
@@ -82,5 +87,32 @@ describe("TagInput: forgetting tags from the suggestion row", () => {
     const onforget = vi.fn();
     const { container } = render(Harness, { props: { suggestions: ["nap"], onforget } });
     expect(container.querySelector("[data-edit-toggle]")).toBeTruthy();
+  });
+});
+
+describe("TagInput: renaming a tag from the suggestion row", () => {
+  it("offers a pencil per chip in edit mode, and reports which tag it is", async () => {
+    const onforget = vi.fn();
+    const onrename = vi.fn();
+    const { container } = render(Harness, { props: { known: ["work", "gym"], onforget, onrename } });
+
+    expect(container.querySelector("[data-quickpick-rename]")).toBeNull(); // not until edit mode
+    (container.querySelector("[data-edit-toggle]") as HTMLButtonElement).click();
+    await tick();
+
+    (container.querySelector('[data-quickpick-rename="gym"]') as HTMLButtonElement).click();
+    expect(onrename).toHaveBeenCalledWith("gym");
+    expect(onforget).not.toHaveBeenCalled();
+  });
+
+  it("offers no pencil for curated suggestions -- there is no entry to rewrite", async () => {
+    const { container } = render(Harness, {
+      props: { suggestions: ["nap"], known: ["work"], onforget: vi.fn(), onrename: vi.fn() },
+    });
+    (container.querySelector("[data-edit-toggle]") as HTMLButtonElement).click();
+    await tick();
+
+    expect(container.querySelector('[data-quickpick-rename="work"]')).toBeTruthy();
+    expect(container.querySelector('[data-quickpick-rename="nap"]')).toBeNull();
   });
 });

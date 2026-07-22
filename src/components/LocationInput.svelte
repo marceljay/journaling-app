@@ -1,4 +1,6 @@
 <script lang="ts">
+  import PencilIcon from "./icons/PencilIcon.svelte";
+
   /**
    * Location field with a dropdown of places already used in past entries.
    * The list opens on focus and closes on pick/Escape/blur, so the field reads
@@ -20,14 +22,28 @@
     known?: readonly string[];
     /** When set, an Edit toggle lets the user dismiss a place for good. */
     onforget?: (name: string) => void;
+    /** When set, edit mode also offers a pencil per row to rename the place
+     *  across every entry that uses it. */
+    onrename?: (name: string) => void;
   }
-  let { id, value = $bindable(), placeholder = "Where are you?", known = [], onforget }: Props = $props();
+  let {
+    id,
+    value = $bindable(),
+    placeholder = "Where are you?",
+    known = [],
+    onforget,
+    onrename,
+  }: Props = $props();
 
   const listId = $props.id();
 
   let open = $state(false);
   let active = $state(-1);
   let editMode = $state(false);
+  /** Arrow-key highlight belongs to pick mode only; entering edit clears it. */
+  $effect(() => {
+    if (editMode) active = -1;
+  });
   /** Forgotten this session — hidden immediately; persistence is onforget's job. */
   const forgotten = $state<string[]>([]);
   /**
@@ -76,6 +92,9 @@
         show();
         return;
       }
+      // Edit mode has no single row action to arrow onto -- each row carries its
+      // own rename/dismiss buttons, which Tab reaches natively.
+      if (editMode) return;
       // Cycle over matches plus one "nothing highlighted" slot, so arrowing off
       // either end returns to the raw text the user typed. Shift by 1 to make
       // that slot index 0, rotate, shift back.
@@ -84,10 +103,9 @@
       active = ((active + 1 + step + slots) % slots) - 1;
       return;
     }
-    if (e.key === "Enter" && shown && active >= 0) {
+    if (e.key === "Enter" && shown && !editMode && active >= 0) {
       e.preventDefault();
-      if (editMode) forget(matches[active]);
-      else pick(matches[active]);
+      pick(matches[active]);
     }
   }
 </script>
@@ -101,7 +119,7 @@
     aria-expanded={shown}
     aria-controls={listId}
     aria-autocomplete="list"
-    aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
+    aria-activedescendant={!editMode && active >= 0 ? `${listId}-${active}` : undefined}
     bind:value
     onfocus={show}
     onclick={show}
@@ -112,30 +130,66 @@
     <div
       class="absolute left-0 right-0 z-50 mt-1 rounded-md border border-haze bg-dusk-2 p-1 shadow-(--shadow-pop)"
     >
-      <ul id={listId} role="listbox" aria-label="Places you've used before" class="max-h-[220px] list-none overflow-y-auto">
+      <!-- Edit mode stops being a value picker, so it drops the listbox/option
+           semantics with it: the rows become plain rename/dismiss controls
+           (and an option button can't legally contain buttons anyway). -->
+      <ul
+        id={listId}
+        role={editMode ? undefined : "listbox"}
+        aria-label="Places you've used before"
+        class="max-h-[220px] list-none overflow-y-auto"
+      >
         {#each matches as p, i (p)}
-          <li role="none">
-            <!-- The row itself switches action in edit mode (× is a span, not a
-                 nested button) — same shape as TagInput's quick-pick chips. -->
-            <button
-              type="button"
-              id="{listId}-{i}"
-              role="option"
-              data-location-pick={p}
-              aria-selected={value.trim() === p}
-              aria-label={editMode ? `Remove ${p} from suggestions` : undefined}
-              class="flex w-full items-center justify-between gap-2 rounded-sm border-none bg-transparent px-2.5 py-1.5 text-left text-[0.9rem] leading-[1.4] transition-colors {i ===
-              active
-                ? 'bg-dusk text-ivory'
-                : 'text-muted'} {value.trim() === p && !editMode
-                ? '!text-ember'
-                : 'hover:bg-dusk hover:text-ivory'}"
-              onmousedown={(e) => e.preventDefault()}
-              onclick={() => (editMode ? forget(p) : pick(p))}
-            >
-              <span class="truncate">{p}</span>
-              {#if editMode}<span aria-hidden="true" class="shrink-0 text-faint">×</span>{/if}
-            </button>
+          <li role={editMode ? undefined : "none"}>
+            {#if editMode}
+              <!-- Both controls get a 28px box, larger than the glyph, so the
+                   two targets per row stay distinguishable under a thumb. -->
+              <span class="flex w-full items-center gap-1 rounded-sm py-0.5 pl-2.5 pr-1 text-[0.9rem] leading-[1.4] text-muted">
+                <span class="truncate">{p}</span>
+                {#if onrename}
+                  <button
+                    type="button"
+                    data-location-rename={p}
+                    class="ml-auto flex h-7 w-7 shrink-0 items-center justify-center border-none bg-transparent p-0 text-faint hover:bg-transparent hover:text-ember"
+                    aria-label={`Rename ${p}`}
+                    onmousedown={(e) => e.preventDefault()}
+                    onclick={() => onrename(p)}
+                  >
+                    <PencilIcon class="block h-3.5 w-3.5" />
+                  </button>
+                {/if}
+                <button
+                  type="button"
+                  data-location-remove={p}
+                  class="flex h-7 w-7 shrink-0 items-center justify-center border-none bg-transparent p-0 text-[1.05rem] leading-none text-faint hover:bg-transparent hover:text-ember {onrename
+                    ? ''
+                    : 'ml-auto'}"
+                  aria-label={`Remove ${p} from suggestions`}
+                  onmousedown={(e) => e.preventDefault()}
+                  onclick={() => forget(p)}
+                >
+                  ×
+                </button>
+              </span>
+            {:else}
+              <button
+                type="button"
+                id="{listId}-{i}"
+                role="option"
+                data-location-pick={p}
+                aria-selected={value.trim() === p}
+                class="flex w-full items-center justify-between gap-2 rounded-sm border-none bg-transparent px-2.5 py-1.5 text-left text-[0.9rem] leading-[1.4] transition-colors {i ===
+                active
+                  ? 'bg-dusk text-ivory'
+                  : 'text-muted'} {value.trim() === p
+                  ? '!text-ember'
+                  : 'hover:bg-dusk hover:text-ivory'}"
+                onmousedown={(e) => e.preventDefault()}
+                onclick={() => pick(p)}
+              >
+                <span class="truncate">{p}</span>
+              </button>
+            {/if}
           </li>
         {/each}
       </ul>
@@ -149,7 +203,7 @@
             onmousedown={(e) => e.preventDefault()}
             onclick={() => (editMode = !editMode)}
           >
-            {editMode ? "Done" : "Edit"}
+            {editMode ? "Done" : "Edit Suggestions"}
           </button>
         </div>
       {/if}

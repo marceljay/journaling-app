@@ -9,9 +9,11 @@
   import LocationInput from "../components/LocationInput.svelte";
   import TimeInput from "../components/TimeInput.svelte";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
+  import PromptDialog from "../components/PromptDialog.svelte";
   import { renderMarkdown } from "../ui/markdown";
   import Naps from "../components/Naps.svelte";
-  import { deleteEntry, getChecklists, getDateLocale, getDayCutoff, getHiddenSuggestions, getTimezone, getVault, hideLocation, hideTag, isAutosave, isUse24Hour, knownLocations, knownTags, upsertEntry } from "../state";
+  import { deleteEntry, getChecklists, getDateLocale, getDayCutoff, getHiddenSuggestions, getTimezone, getVault, hideLocation, hideTag, isAutosave, isUse24Hour, knownLocations, knownTags, renameLocation, renameTag, upsertEntry } from "../state";
+  import { stateVersion } from "../lib/store.svelte";
   import { inBedMinutes, formatDuration } from "../lib/sleep";
   import { formatClockTime, formatDate, journalDayOf, nowParts, shiftDate } from "../lib/datetime";
   import { newEntry, normalizeEntry, SLEEP_TAG_SUGGESTIONS, type Entry } from "../models/types";
@@ -56,12 +58,54 @@
   // When field and the day cutoff, so stats/list bucketing always agrees
   // with what the notice below the field says.
   const journalDate = $derived(journalDayOf(draft, getDayCutoff()));
-  const known = knownTags();
-  const knownSleep = knownTags("sleep");
-  const knownHealth = knownTags("health");
-  const knownPlaces = knownLocations();
-  const sleepSuggestions = SLEEP_TAG_SUGGESTIONS.filter((t) => !getHiddenSuggestions().includes(t));
+  // Derived off stateVersion() so renaming a tag or place from the quick-pick
+  // rows (which rewrites entries) refreshes the chips in place. Dismissals are
+  // reflected locally by the inputs themselves, but a rename changes the label.
+  const known = $derived.by(() => (stateVersion(), knownTags()));
+  const knownSleep = $derived.by(() => (stateVersion(), knownTags("sleep")));
+  const knownHealth = $derived.by(() => (stateVersion(), knownTags("health")));
+  const knownPlaces = $derived.by(() => (stateVersion(), knownLocations()));
+  const sleepSuggestions = $derived.by(() => {
+    stateVersion();
+    return SLEEP_TAG_SUGGESTIONS.filter((t) => !getHiddenSuggestions().includes(t));
+  });
   const onforget = (tag: string) => void hideTag(tag);
+
+  // Renaming rewrites the tag/place on every stored entry, but the draft is a
+  // detached clone — apply it there too, or autosave would write the old name
+  // straight back onto this entry (and it may not be saved at all yet).
+  let renamingTag = $state<string | null>(null);
+  let renamingPlace = $state<string | null>(null);
+  let renameTagOpen = $state(false);
+  let renamePlaceOpen = $state(false);
+  // Name first, then open — PromptDialog snapshots initialValue as it opens.
+  const startRenameTag = (t: string) => { renamingTag = t; renameTagOpen = true; };
+  const startRenamePlace = (p: string) => { renamingPlace = p; renamePlaceOpen = true; };
+
+  function renameInDraft(list: string[], from: string, to: string): void {
+    const i = list.indexOf(from);
+    if (i < 0) return;
+    if (list.includes(to)) list.splice(i, 1);
+    else list[i] = to;
+  }
+  async function doRenameTag(to: string): Promise<void> {
+    const from = renamingTag;
+    const next = to.trim();
+    renamingTag = null;
+    if (!from || !next || next === from) return;
+    await renameTag(from, next);
+    for (const l of [draft.tags, draft.metrics.sleep.tags, draft.metrics.health.tags]) {
+      renameInDraft(l, from, next);
+    }
+  }
+  async function doRenamePlace(to: string): Promise<void> {
+    const from = renamingPlace;
+    const next = to.trim();
+    renamingPlace = null;
+    if (!from || !next || next === from) return;
+    await renameLocation(from, next);
+    if (draft.location.name.trim() === from) draft.location.name = next;
+  }
   const autosave = isAutosave();
   const use24Hour = isUse24Hour();
   const dateLocale = getDateLocale();
@@ -176,6 +220,7 @@
           bind:value={draft.location.name}
           known={knownPlaces}
           onforget={(name) => void hideLocation(name)}
+          onrename={startRenamePlace}
         />
       </div>
     </div>
@@ -224,10 +269,17 @@
     </div>
 
     <label class="field-label" for="{uid}-tags">Tags</label>
-    <TagInput id="{uid}-tags" tags={draft.tags} placeholder="Add tag…" {known} {onforget} />
+    <TagInput
+      id="{uid}-tags"
+      tags={draft.tags}
+      placeholder="Add tag…"
+      {known}
+      {onforget}
+      onrename={startRenameTag}
+    />
   </fieldset>
 
-  <MetricBlock title="Sleep" block={draft.metrics.sleep} tagSuggestions={sleepSuggestions} known={knownSleep} {onforget}>
+  <MetricBlock title="Sleep" block={draft.metrics.sleep} tagSuggestions={sleepSuggestions} known={knownSleep} {onforget} onrename={startRenameTag}>
     <div class="flex gap-4 max-[420px]:flex-col max-[420px]:gap-0">
       <div class="min-w-0 flex-1">
         <TimeInput label="Lights off" bind:time={draft.metrics.sleep.lightsOff} {use24Hour} locale={dateLocale} />
@@ -255,7 +307,7 @@
     ></textarea>
   </MetricBlock>
 
-  <MetricBlock title="Health" block={draft.metrics.health} tagPlaceholder="e.g. headache, workout" known={knownHealth} {onforget}>
+  <MetricBlock title="Health" block={draft.metrics.health} tagPlaceholder="e.g. headache, workout" known={knownHealth} {onforget} onrename={startRenameTag}>
     {#if draft.checklists.health.length > 0}
       <div class="field-label">Questions</div>
       <Checklist items={draft.checklists.health} collapseAfter={3} />
@@ -288,4 +340,24 @@
   confirmLabel="Delete"
   danger
   onConfirm={doDelete}
+/>
+
+<PromptDialog
+  bind:open={renameTagOpen}
+  title="Rename tag"
+  description="Renames it on every entry that uses it."
+  label="Tag name"
+  initialValue={renamingTag ?? ""}
+  confirmLabel="Rename"
+  onSubmit={doRenameTag}
+/>
+
+<PromptDialog
+  bind:open={renamePlaceOpen}
+  title="Rename place"
+  description="Renames it on every entry recorded there."
+  label="Place name"
+  initialValue={renamingPlace ?? ""}
+  confirmLabel="Rename"
+  onSubmit={doRenamePlace}
 />

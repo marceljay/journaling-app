@@ -17,6 +17,14 @@ All notable changes to this project are documented here.
   Doesn't touch any entry: the tag stays on every entry that carries it, and
   only stops being *offered*. Deliberately adding the tag to an entry again
   brings the suggestion back, so a dismissal can't strand you.
+- Tags and places can be renamed from the suggestion rows: in edit mode each
+  one carries a pencil next to its ×, and renaming rewrites that tag or place
+  on **every entry** that uses it — one edit fixes a typo across months of
+  journal. Entries already carrying the new name absorb the rename instead of
+  ending up with the tag twice. Curated built-in suggestions have no pencil:
+  there is no entry behind them to rewrite.
+- The suggestion edit toggles now say what they edit — **Edit Tags** on the tag
+  rows, **Edit Suggestions** in the Location dropdown.
 - Quick-picks are now drawn from the entries themselves — a tag is offered
   while some saved entry still uses it, plus the curated built-ins. Previously
   they came from an append-only vocabulary, which meant a tag typed into a

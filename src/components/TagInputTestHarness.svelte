@@ -7,9 +7,10 @@
     known = [] as string[],
     suggestions = [] as string[],
     onforget = undefined as ((tag: string) => void) | undefined,
+    onrename = undefined as ((tag: string) => void) | undefined,
   } = $props();
   // svelte-ignore state_referenced_locally -- seeds once by design; tests never change `initial` after mount
   const tags = $state([...initial]);
 </script>
 
-<TagInput {tags} {known} {suggestions} {onforget} />
+<TagInput {tags} {known} {suggestions} {onforget} {onrename} />

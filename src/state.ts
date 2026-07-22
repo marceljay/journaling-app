@@ -415,6 +415,64 @@ export async function hideLocation(name: string): Promise<void> {
   emit();
 }
 
+/** Replace `from` with `to` in one tag list, in place, without duplicating. */
+function renameIn(list: string[], from: string, to: string): void {
+  const i = list.indexOf(from);
+  if (i < 0) return;
+  if (list.includes(to)) list.splice(i, 1); // already carries the new name
+  else list[i] = to;
+}
+
+/**
+ * Rename a tag everywhere it appears — every entry, in every category. The
+ * quick-pick pool is derived from the entries, so there is no separate name to
+ * correct: fixing a typo means rewriting the entries themselves, which is the
+ * point (one edit fixes "typpo" across four months of journal).
+ *
+ * Entries already carrying `to` absorb the rename rather than ending up with
+ * the tag twice. A rename is a deliberate act of naming, so it also lifts any
+ * dismissal on the new name — otherwise renaming onto a previously dismissed
+ * tag would silently produce a tag you can't see. Returns the number of entries
+ * touched. No-op when the name is unchanged or blank.
+ */
+export async function renameTag(from: string, to: string): Promise<number> {
+  const v = getVault();
+  const next = to.trim();
+  if (!next || next === from) return 0;
+  let touched = 0;
+  for (const e of v.entries) {
+    const lists = [e.tags, e.metrics.sleep.tags, e.metrics.health.tags];
+    if (!lists.some((l) => l.includes(from))) continue;
+    for (const l of lists) renameIn(l, from, next);
+    touched++;
+  }
+  v.settings.hiddenSuggestions = v.settings.hiddenSuggestions.filter((t) => t !== next && t !== from);
+  await flush();
+  emit();
+  return touched;
+}
+
+/**
+ * Rename a place everywhere it appears, on the same terms as `renameTag` —
+ * the dropdown is derived from the entries, so the entries are what change.
+ * Matched on the trimmed name, exactly as `knownLocations` pools them.
+ */
+export async function renameLocation(from: string, to: string): Promise<number> {
+  const v = getVault();
+  const next = to.trim();
+  if (!next || next === from) return 0;
+  let touched = 0;
+  for (const e of v.entries) {
+    if (e.location.name.trim() !== from) continue;
+    e.location.name = next;
+    touched++;
+  }
+  v.settings.hiddenLocations = v.settings.hiddenLocations.filter((p) => p !== next && p !== from);
+  await flush();
+  emit();
+  return touched;
+}
+
 /**
  * Checklist answers and the sleep block describe the *journal day* (the day's
  * habits, last night's sleep), not the moment of writing — mirror them from
