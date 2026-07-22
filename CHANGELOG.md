@@ -48,6 +48,13 @@ All notable changes to this project are documented here.
   "all rights reserved" placeholder in the README.
 
 ### Changed
+- The correlation readouts explain themselves. A row used to read
+  `▲ 0.45 · n18`; the sample size is now spelled out (`· 18 entries`), and both
+  correlation sections carry an ⓘ that says what the number is: a correlation
+  from −1 to +1, what ▲/▼ mean, that under 0.3 is faint (which is why those
+  rows are dimmed), and that a strong number over few entries is most likely
+  coincidence. The explanation is a tap-opened popover rather than a hover
+  tooltip, so it works on touch.
 - Settings: the "European dates" toggle is now labelled "European date format
   (DD/MM/YYYY)" — the format it selects, rather than a demonym.
 - The Back button is now deterministic instead of replaying browser history:

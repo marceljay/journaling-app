@@ -2,6 +2,7 @@
   import { Tabs } from "bits-ui";
   import Sparkline from "../components/Sparkline.svelte";
   import PageNav from "../components/PageNav.svelte";
+  import InfoTip from "../components/InfoTip.svelte";
   import { getChecklists, getDateLocale, getDayCutoff, getVault } from "../state";
   import {
     computeStats,
@@ -120,7 +121,9 @@
       ></span>
     </span>
     {#if p.r === null}
-      <span class="whitespace-nowrap font-mono text-[0.78rem] text-faint">– · n{p.n}</span>
+      <span class="whitespace-nowrap font-mono text-[0.78rem] text-faint">
+        – · {p.n} {p.n === 1 ? "entry" : "entries"}
+      </span>
     {:else}
       <span
         class="whitespace-nowrap font-mono text-[0.78rem]"
@@ -128,7 +131,7 @@
         class:text-cool={!up}
         class:opacity-60={Math.abs(p.r) < 0.3}
       >
-        {up ? "▲" : "▼"} {p.r.toFixed(2)} · n{p.n}
+        {up ? "▲" : "▼"} {p.r.toFixed(2)} · {p.n} {p.n === 1 ? "entry" : "entries"}
       </span>
     {/if}
   </div>
@@ -271,10 +274,28 @@
 
     {#if show(SEC.metricCorr)}
     <fieldset class="settings-section">
-      <legend>Reading correlations</legend>
+      <legend>
+        Reading correlations
+        <InfoTip label="How to read these numbers">
+          <span class="block">
+            The number is a <b class="font-semibold">correlation</b>, from −1 to +1. It says how
+            strongly two things moved together — not that one caused the other.
+          </span>
+          <span class="mt-1.5 block"><b class="font-semibold text-ivory">▲</b> both rise and fall together.</span>
+          <span class="block"><b class="font-semibold text-ivory">▼</b> one rises as the other falls.</span>
+          <span class="mt-1.5 block">
+            <b class="font-semibold text-ivory">0</b> no relationship, <b class="font-semibold text-ivory">1</b>
+            a perfect one. Under 0.3 is faint — shown dimmed.
+          </span>
+          <span class="mt-1.5 block">
+            The entry count is how much it rests on. A strong number over few entries is most likely
+            coincidence.
+          </span>
+        </InfoTip>
+      </legend>
       <p class="muted">
         How your four readings move together, every pairing. A positive value means the two tend to rise
-        and fall on the same days; “–” means too few days rated both.
+        and fall on the same days; “–” means too few entries rated both.
       </p>
       {#if metricCorrelations.insufficient}
         <p class="muted">
@@ -291,7 +312,25 @@
 
     {#if show(SEC.habitCorr)}
     <fieldset class="settings-section">
-      <legend>Habit correlations</legend>
+      <legend>
+        Habit correlations
+        <InfoTip label="How to read these numbers">
+          <span class="block">
+            The number is a <b class="font-semibold">correlation</b>, from −1 to +1, between answering
+            <b class="font-semibold text-ivory">yes</b> and that reading.
+          </span>
+          <span class="mt-1.5 block"><b class="font-semibold text-ivory">▲</b> the reading tends to be higher on yes-days.</span>
+          <span class="block"><b class="font-semibold text-ivory">▼</b> it tends to be lower.</span>
+          <span class="mt-1.5 block">
+            <b class="font-semibold text-ivory">0</b> no relationship, <b class="font-semibold text-ivory">1</b>
+            a perfect one. Under 0.3 is faint — shown dimmed. “–” means too few answers to say anything.
+          </span>
+          <span class="mt-1.5 block">
+            This is a hint, not a finding: it can’t tell cause from coincidence, and checking many habits
+            at once will throw up some by chance.
+          </span>
+        </InfoTip>
+      </legend>
       <p class="muted">
         How each habit relates to all four readings. A positive value means the habit tends to go with a
         higher score; “–” means too little data for that pair. Suggestive only — small samples and many
