@@ -21,6 +21,8 @@ All notable changes to this project are documented here.
   password"). Scoring is zxcvbn (pattern and common-password analysis, not a
   naive character-mix rule), with a one-line tip when the password is weak.
   Advisory only — no password is ever rejected for being weak.
+- The project is now MIT-licensed (`LICENSE`), replacing the previous
+  "all rights reserved" placeholder in the README.
 
 ### Changed
 - The Back button is now deterministic instead of replaying browser history:
