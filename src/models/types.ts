@@ -18,6 +18,9 @@ export type TriState = "yes" | "no" | "unknown";
 export interface Question {
   id: string;
   label: string;
+  /** When true, a "yes" answer reveals a tag-style list to name specifics
+   *  (e.g. "Took medication?" → which ones). Absent/false = plain yes/no. */
+  specify?: boolean;
 }
 
 export interface ChecklistItem {
@@ -25,6 +28,12 @@ export interface ChecklistItem {
   id: string;
   label: string;
   state: TriState;
+  /** Mirrors the question's `specify` flag, resolved at reconcile time so the
+   *  entry UI can render the details list without the question set in hand. */
+  specify?: boolean;
+  /** Free-text specifics for a "yes" answer (see Question.specify). Kept even
+   *  when the answer isn't "yes" so toggling back doesn't lose the list. */
+  items?: string[];
 }
 
 /**
@@ -171,6 +180,8 @@ type StoredChecklistItem = {
   label: string;
   state?: TriState;
   checked?: boolean;
+  /** Specifics for a "yes" answer, carried across reconcile like `state`. */
+  items?: string[];
 };
 
 /**
@@ -192,20 +203,21 @@ export function reconcileChecklist(
   existing: StoredChecklistItem[] | undefined,
   questions: readonly Question[],
 ): ChecklistItem[] {
-  const byId = new Map<string, TriState>();
-  const byLabel = new Map<string, TriState>();
+  const byId = new Map<string, StoredChecklistItem>();
+  const byLabel = new Map<string, StoredChecklistItem>();
   for (const it of existing ?? []) {
-    const state: TriState =
-      it.state ??
-      (it.checked === true ? "yes" : it.checked === false ? "no" : "unknown");
-    if (it.id) byId.set(it.id, state);
-    else byLabel.set(it.label, state);
+    if (it.id) byId.set(it.id, it);
+    else byLabel.set(it.label, it);
   }
-  return questions.map(({ id, label }) => ({
-    id,
-    label,
-    state: byId.get(id) ?? byLabel.get(label) ?? "unknown",
-  }));
+  const stateOf = (it: StoredChecklistItem | undefined): TriState =>
+    it?.state ?? (it?.checked === true ? "yes" : it?.checked === false ? "no" : "unknown");
+  return questions.map(({ id, label, specify }) => {
+    const src = byId.get(id) ?? byLabel.get(label);
+    const item: ChecklistItem = { id, label, state: stateOf(src) };
+    if (specify) item.items = src?.items ? [...src.items] : [];
+    if (specify) item.specify = true;
+    return item;
+  });
 }
 
 export interface Entry {

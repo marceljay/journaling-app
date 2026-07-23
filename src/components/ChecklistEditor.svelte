@@ -39,8 +39,15 @@
   function commit() {
     void setCategoryQuestions(
       category,
-      items.map((q) => ({ id: q.id, label: q.label.trim() })).filter((q) => q.label !== ""),
+      items
+        .map((q) => (q.specify ? { id: q.id, label: q.label.trim(), specify: true } : { id: q.id, label: q.label.trim() }))
+        .filter((q) => q.label !== ""),
     );
+  }
+
+  function toggleSpecify(i: number) {
+    items[i].specify = !items[i].specify;
+    commit();
   }
 
   function add() {
@@ -166,6 +173,18 @@
             bind:value={items[i].label}
             onblur={() => onRenameBlur(i)}
           />
+          <button
+            type="button"
+            class="link shrink-0 !p-1.5 transition-opacity duration-150 {item.specify
+              ? '!text-ember opacity-100'
+              : 'opacity-50 group-focus-within:opacity-100 group-hover:opacity-100 hover:!text-ember'}"
+            title={item.specify ? "Answering yes lists details — click to turn off" : "Let a yes answer list details (like tags)"}
+            aria-label="List details on yes for “{item.label}”"
+            aria-pressed={item.specify ?? false}
+            onclick={() => toggleSpecify(i)}
+          >
+            {@render glyph("M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01")}
+          </button>
           <button
             type="button"
             class="link shrink-0 !p-1.5 opacity-50 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 hover:!text-danger"

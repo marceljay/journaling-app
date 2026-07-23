@@ -87,10 +87,10 @@ function ensureQuestions(
     out[id] = stored
       .map((q) => (typeof q === "string" ? { label: q } : q))
       .filter((q): q is Partial<Question> => !!q && typeof q.label === "string")
-      .map(({ id: qid, label }) => {
+      .map(({ id: qid, label, specify }) => {
         const finalId = qid && !taken.has(qid) ? qid : makeQuestionId(label!, taken);
         taken.add(finalId);
-        return { id: finalId, label: label! };
+        return specify ? { id: finalId, label: label!, specify: true } : { id: finalId, label: label! };
       });
   }
   return out;
@@ -324,6 +324,32 @@ export function knownTags(scope: TagScope = "entry"): string[] {
       if (hidden.has(t)) continue;
       uses.set(t, (uses.get(t) ?? 0) + 1);
       if (e.date > (lastUsed.get(t) ?? "")) lastUsed.set(t, e.date);
+    }
+  }
+  return [...uses.keys()].sort(
+    (a, b) =>
+      uses.get(b)! - uses.get(a)! ||
+      lastUsed.get(b)!.localeCompare(lastUsed.get(a)!) ||
+      a.localeCompare(b),
+  );
+}
+
+/**
+ * Specifics previously listed for a `specify` checklist question (see
+ * Question.specify), for quick-pick chips under its details field. Scanned from
+ * past entries, most-used first, ties broken by most recent use then alphabet.
+ */
+export function knownChecklistSpecifics(category: CategoryId, qid: string): string[] {
+  if (!vault) return [];
+  const uses = new Map<string, number>();
+  const lastUsed = new Map<string, string>();
+  for (const e of vault.entries) {
+    for (const it of e.checklists[category] ?? []) {
+      if (it.id !== qid || !it.items) continue;
+      for (const s of new Set(it.items)) {
+        uses.set(s, (uses.get(s) ?? 0) + 1);
+        if (e.date > (lastUsed.get(s) ?? "")) lastUsed.set(s, e.date);
+      }
     }
   }
   return [...uses.keys()].sort(

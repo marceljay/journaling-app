@@ -12,7 +12,7 @@
   import PromptDialog from "../components/PromptDialog.svelte";
   import { renderMarkdown } from "../ui/markdown";
   import Naps from "../components/Naps.svelte";
-  import { deleteEntry, getChecklists, getDateLocale, getDayCutoff, getHiddenSuggestions, getTimezone, getVault, hideLocation, hideTag, isAutosave, isUse24Hour, knownLocations, knownTags, renameLocation, renameTag, upsertEntry } from "../state";
+  import { deleteEntry, getChecklists, getDateLocale, getDayCutoff, getHiddenSuggestions, getTimezone, getVault, hideLocation, hideTag, isAutosave, isUse24Hour, knownChecklistSpecifics, knownLocations, knownTags, renameLocation, renameTag, upsertEntry } from "../state";
   import { stateVersion } from "../lib/store.svelte";
   import { inBedMinutes, formatDuration } from "../lib/sleep";
   import { formatClockTime, formatDate, journalDayOf, nowParts, shiftDate } from "../lib/datetime";
@@ -201,11 +201,11 @@
       </div>
       {#if draft.checklists.mood.length > 0}
         <div class="field-label">Mood questions</div>
-        <Checklist items={draft.checklists.mood} collapseAfter={3} />
+        <Checklist items={draft.checklists.mood} collapseAfter={3} suggest={(id) => knownChecklistSpecifics("mood", id)} />
       {/if}
       {#if draft.checklists.energy.length > 0}
         <div class="field-label">Energy questions</div>
-        <Checklist items={draft.checklists.energy} collapseAfter={3} />
+        <Checklist items={draft.checklists.energy} collapseAfter={3} suggest={(id) => knownChecklistSpecifics("energy", id)} />
       {/if}
     </div>
 
@@ -300,7 +300,7 @@
     />
     {#if draft.checklists.sleep.length > 0}
       <div class="field-label">Last night</div>
-      <Checklist items={draft.checklists.sleep} collapseAfter={3} />
+      <Checklist items={draft.checklists.sleep} collapseAfter={3} suggest={(id) => knownChecklistSpecifics("sleep", id)} />
     {/if}
     <label class="field-label" for="{uid}-dreams">Dreams</label>
     <textarea id="{uid}-dreams" rows="2" placeholder="Anything you remember dreaming…" bind:value={draft.metrics.sleep.dreams}
@@ -310,7 +310,7 @@
   <MetricBlock title="Health" block={draft.metrics.health} tagPlaceholder="e.g. headache, workout" known={knownHealth} {onforget} onrename={startRenameTag}>
     {#if draft.checklists.health.length > 0}
       <div class="field-label">Questions</div>
-      <Checklist items={draft.checklists.health} collapseAfter={3} />
+      <Checklist items={draft.checklists.health} collapseAfter={3} suggest={(id) => knownChecklistSpecifics("health", id)} />
     {/if}
   </MetricBlock>
 
