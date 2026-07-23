@@ -121,6 +121,13 @@ All notable changes to this project are documented here.
   by a drag grabber — drag a question to any position (touch works too), or
   focus the grabber and use the arrow keys. Rows animate as they make room.
 
+### Security
+- Patched three flagged dependencies (`npm audit` → 0 vulnerabilities), all
+  in-range patch bumps with no API change: `dompurify` 3.4.11 → 3.4.12 (the
+  runtime Markdown sanitizer — the only shipped one of the three), and the
+  build-only transitives `brace-expansion` 2.1.1 → 2.1.2 and `fast-uri`
+  3.1.3 → 3.1.4 (both under `vite-plugin-pwa`, never bundled into the app).
+
 ### Added
 - Previously used tags now appear as quick-pick chips under every tag field
   (entry tags, sleep, health), alongside the curated suggestions — tap to
