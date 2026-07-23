@@ -10,6 +10,7 @@
     metricSeries,
     periodCaption,
     weekdayCounts,
+    type MetricSeries,
     type Period,
   } from "../stats/stats";
   import {
@@ -55,6 +56,42 @@
   let period = $state<Period>("week");
   const series = $derived(metricSeries(entries, period, cutoff));
   const caption = $derived(periodCaption(period));
+
+  // Pointer scrub over the trend sparklines: snap to the nearest logged bucket,
+  // mark it on the line, and swap that card's readout from the average to the
+  // bucket's date + value. One card is hovered at a time (a single pointer).
+  let hover = $state<{ label: string; index: number } | null>(null);
+  const bucketLabels = $derived.by(() => {
+    const locale = getDateLocale();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const n = series[0]?.values.length ?? 0;
+    const span = period === "quarter" ? 7 : 1; // quarter buckets a week each
+    const fmt = (d: Date) => d.toLocaleDateString(locale, { day: "numeric", month: "short" });
+    return Array.from({ length: n }, (_, j) => {
+      const end = new Date(today); // newest day the bucket covers
+      end.setDate(end.getDate() - (n - 1 - j) * span);
+      if (span === 1) return end.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
+      const start = new Date(end);
+      start.setDate(start.getDate() - (span - 1));
+      return `${fmt(start)} – ${fmt(end)}`;
+    });
+  });
+  function onTrendMove(e: PointerEvent, s: MetricSeries) {
+    // Measure the svg, not the wrapper: the sparkline insets its plot from the
+    // left edge to clear its y-axis, so point 0 is not at the wrapper's left.
+    const el = e.currentTarget as HTMLElement;
+    const r = (el.querySelector("svg") ?? el).getBoundingClientRect();
+    const n = s.values.length;
+    const frac = (e.clientX - r.left) / r.width;
+    const raw = Math.min(n - 1, Math.max(0, Math.round(frac * (n - 1))));
+    let nearest: number | null = null;
+    for (let i = 0; i < n; i++) {
+      if (s.values[i] === null) continue;
+      if (nearest === null || Math.abs(i - raw) < Math.abs(nearest - raw)) nearest = i;
+    }
+    hover = nearest === null ? null : { label: s.label, index: nearest };
+  }
 
   const weekday = $derived(weekdayCounts(entries, cutoff));
   const maxWeekday = $derived(Math.max(1, ...weekday.map((d) => d.count)));
@@ -260,12 +297,27 @@
       </div>
       <div class="mt-3 grid grid-cols-2 gap-3.5 max-[460px]:grid-cols-1">
         {#each series as s (s.label)}
+          {@const hovered = hover?.label === s.label && hover.index < s.values.length ? hover.index : null}
           <div class="rounded-sm border border-haze-soft bg-night-2 px-3.5 pb-2 pt-3 text-ember">
-            <div class="mb-1.5 flex items-baseline justify-between">
+            <div class="mb-1.5 flex items-baseline justify-between gap-2">
               <span class="text-[0.72rem] uppercase tracking-[0.1em] text-muted">{s.label}</span>
-              <span class="font-mono text-[0.78rem] text-ember">{s.avg === null ? "—" : `avg ${s.avg.toFixed(1)}`}</span>
+              <span class="truncate font-mono text-[0.78rem] text-ember">
+                {#if hovered !== null}
+                  {bucketLabels[hovered]} · {(s.values[hovered] ?? 0).toFixed(1)}
+                {:else}
+                  {s.avg === null ? "—" : `avg ${s.avg.toFixed(1)}`}
+                {/if}
+              </span>
             </div>
-            <Sparkline values={s.values} />
+            <div
+              class="cursor-crosshair"
+              role="img"
+              aria-label="{s.label} over {caption.toLowerCase()}"
+              onpointermove={(e) => onTrendMove(e, s)}
+              onpointerleave={() => (hover = null)}
+            >
+              <Sparkline values={s.values} highlight={hovered} />
+            </div>
           </div>
         {/each}
       </div>
