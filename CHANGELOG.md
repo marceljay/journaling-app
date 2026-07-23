@@ -5,6 +5,19 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- Checklist questions can now list specifics: flag a question in Settings (the
+  list icon on its row) and answering it **yes** reveals a tag-style field to
+  name details — "Took medication?" → *Ibuprofen*, *Vitamin D*. The specifics
+  are saved with the entry and offered back as quick-picks next time; flipping
+  the answer away from yes keeps them, so nothing is lost.
+- The Stats **Trends** charts are now scrubbable: move the pointer across any of
+  the four sparklines to snap to the nearest logged point — the card's readout
+  swaps from the average to that day's value (or that week's, on the Quarter
+  view), with its date.
+- The default checklist questions now live in an editable markdown file
+  (`src/models/default-questions.md`), parsed at build time, so the shipped set
+  can be changed without touching code. The file also documents the questions'
+  history and never-shipped ones.
 - Filter the journal list by tag: a new **#** toggle next to search opens a
   chip row of every tag currently in use, across general/Sleep/Health alike.
   Selecting one or more narrows the list to entries carrying all of them
