@@ -1,3 +1,5 @@
+import { DEFAULT_QUESTION_LABELS } from "./default-questions";
+
 export interface MetricBlock {
   /** 0–10 score, decimals allowed; null = not rated (slider never touched). */
   score: number | null;
@@ -92,20 +94,11 @@ export interface LocationBlock {
   name: string;
 }
 
-export const DEFAULT_SLEEP_CHECKLIST: readonly string[] = [
-  "Read a book",
-  "Social media in bed",
-  "Screen-free before bed",
-  "Caffeine after 4pm",
-  "Caffeine after 1pm",
-  "Drank Alcohol",
-  "Ate food close to bedtime",
-  "Woke during the night",
-  "Slept in own bed",
-  "Bed was comfortable",
-  "Stress/Worries/Anxiety before bed time",
-  "Social event or time with friends",
-];
+/**
+ * Shipped sleep questions. Authored in `default-questions.md` and parsed at
+ * build time — edit that file, not this constant, to change what ships.
+ */
+export const DEFAULT_SLEEP_CHECKLIST: readonly string[] = DEFAULT_QUESTION_LABELS.sleep;
 
 /** Quick-pick tags offered under the Sleep tag field. */
 export const SLEEP_TAG_SUGGESTIONS: readonly string[] = [
@@ -147,19 +140,23 @@ export function questionsFromLabels(labels: readonly string[]): Question[] {
   });
 }
 
-/** The built-in question sets, seeded into new vaults and offered as "restore defaults". */
-export const DEFAULT_QUESTIONS: Readonly<Partial<Record<CategoryId, readonly Question[]>>> = {
-  sleep: questionsFromLabels(DEFAULT_SLEEP_CHECKLIST),
-};
+/**
+ * The built-in question sets, seeded into new vaults and offered as "restore
+ * defaults". Derived from `default-questions.md`: any category with at least
+ * one shipped question appears here (today only Sleep).
+ */
+export const DEFAULT_QUESTIONS: Readonly<Partial<Record<CategoryId, readonly Question[]>>> =
+  Object.fromEntries(
+    CATEGORIES.map(({ id }) => [id, questionsFromLabels(DEFAULT_QUESTION_LABELS[id])] as const).filter(
+      ([, questions]) => questions.length > 0,
+    ),
+  );
 
 /** A fresh, fully-populated set of question definitions for a new vault. */
 export function defaultCategoryQuestions(): CategoryQuestions {
-  return {
-    mood: [],
-    energy: [],
-    sleep: (DEFAULT_QUESTIONS.sleep ?? []).map((q) => ({ ...q })),
-    health: [],
-  };
+  return Object.fromEntries(
+    CATEGORIES.map(({ id }) => [id, (DEFAULT_QUESTIONS[id] ?? []).map((q) => ({ ...q }))]),
+  ) as CategoryQuestions;
 }
 
 /** Empty answers for every category, used to seed a brand-new entry. */
