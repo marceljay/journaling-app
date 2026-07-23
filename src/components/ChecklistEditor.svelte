@@ -175,15 +175,18 @@
           />
           <button
             type="button"
-            class="link shrink-0 !p-1.5 transition-opacity duration-150 {item.specify
-              ? '!text-ember opacity-100'
-              : 'opacity-50 group-focus-within:opacity-100 group-hover:opacity-100 hover:!text-ember'}"
-            title={item.specify ? "Answering yes lists details — click to turn off" : "Let a yes answer list details (like tags)"}
-            aria-label="List details on yes for “{item.label}”"
+            class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[0.72rem] transition-colors {item.specify
+              ? 'border-ember-line bg-ember-dim font-medium text-ember-2'
+              : 'border-haze-soft bg-transparent text-faint hover:border-ember-line hover:text-ember'}"
+            title={item.specify
+              ? "A “yes” answer lets you list specifics — tap to turn off"
+              : "Let a “yes” answer list specifics (like which medication)"}
+            aria-label="List specifics on yes for “{item.label}”"
             aria-pressed={item.specify ?? false}
             onclick={() => toggleSpecify(i)}
           >
             {@render glyph("M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01")}
+            Details
           </button>
           <button
             type="button"
@@ -219,6 +222,14 @@
         onclick={add}>Add</button
       >
     </div>
+
+    {#if items.length > 0}
+      <p class="muted small mt-2">
+        Turn on <b class="font-medium text-muted">Details</b> for a question and answering it
+        <b class="font-medium text-muted">yes</b> lets you list specifics in the entry — like which
+        medication, entered as tags.
+      </p>
+    {/if}
   </div>
 
   {#if defaults}
