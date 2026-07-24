@@ -5,6 +5,16 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- Stats now treat the day as a 24-hour timeline instead of collapsing it to one
+  number. The **Trends** charts plot one point per entry (no more same-day
+  averaging), spaced by real time — two entries a couple of hours apart sit close
+  together, entries days apart sit far — and the scrub readout names the entry's
+  date, time and value. Sleep stays a single nightly point per day.
+- New **Time of day** section: the average of each momentary reading
+  (mood/energy/health) by the hour you logged it, across every entry — so an
+  afternoon energy dip or a bright-evening mood becomes visible. Sleep is left
+  out, since its score is last night's rather than the log time's. (The sample
+  journal now logs a few times a day so these views have shape.)
 - Checklist questions can now list specifics: flag a question in Settings (the
   list icon on its row) and answering it **yes** reveals a tag-style field to
   name details — "Took medication?" → *Ibuprofen*, *Vitamin D*. The specifics
