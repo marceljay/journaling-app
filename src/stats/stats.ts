@@ -70,10 +70,31 @@ export interface MetricSeries {
   avg: number | null;
 }
 
-const METRIC_DEFS: { label: string; get: (e: Entry) => number | null }[] = [
+/** One entry's reading, for the per-entry trend (no same-day averaging). */
+export interface TrendPoint {
+  /** Journal day (YYYY-MM-DD) the entry counts for. */
+  date: string;
+  /** Local HH:MM the entry was written. */
+  time: string;
+  value: number;
+  /** Position on the period's time axis, 0 = window start … 1 = now. Points are
+   *  spaced by real time, so two entries 2h apart sit close and 16h apart far. */
+  x: number;
+}
+
+export interface EntryTrend {
+  label: string;
+  /** One point per entry with a value, oldest → newest. */
+  points: TrendPoint[];
+  avg: number | null;
+}
+
+const METRIC_DEFS: { label: string; get: (e: Entry) => number | null; dayFact?: boolean }[] = [
   { label: "Mood", get: (e) => e.metrics.mood },
   { label: "Energy", get: (e) => e.metrics.energy },
-  { label: "Sleep", get: (e) => e.metrics.sleep.score },
+  // Sleep is a nightly figure mirrored across a day's entries, not a moment
+  // reading: it stays one point per day and is left out of the time-of-day view.
+  { label: "Sleep", get: (e) => e.metrics.sleep.score, dayFact: true },
   { label: "Health", get: (e) => e.metrics.health.score },
 ];
 
@@ -88,11 +109,8 @@ function dayDiff(dateStr: string, today: Date): number {
   return Math.round((today.getTime() - that.getTime()) / 86_400_000);
 }
 
-const PERIOD_BUCKETS: Record<Period, { count: number; span: number }> = {
-  week: { count: 7, span: 1 }, // 7 daily buckets
-  month: { count: 30, span: 1 }, // 30 daily buckets
-  quarter: { count: 13, span: 7 }, // 13 weekly buckets
-};
+/** How many trailing days each trend period spans. */
+const PERIOD_DAYS: Record<Period, number> = { week: 7, month: 30, quarter: 91 };
 
 /** Group entries into ordered (oldest→newest) buckets of `span` days each. */
 function bucketize(entries: Entry[], count: number, span: number, cutoff: string): Entry[][] {
@@ -114,9 +132,44 @@ function seriesOf(buckets: Entry[][]): MetricSeries[] {
   });
 }
 
-export function metricSeries(entries: Entry[], period: Period, cutoff = "00:00"): MetricSeries[] {
-  const { count, span } = PERIOD_BUCKETS[period];
-  return seriesOf(bucketize(entries, count, span, cutoff));
+/**
+ * Per-entry trend for each metric within the period window: every entry that
+ * has a value is its own point, ordered oldest → newest, with **no same-day
+ * averaging** — two entries on one day are two points. Momentary readings
+ * (mood/energy/health) are per entry; Sleep is a nightly day-fact, so it keeps
+ * a single point per day (the day's first logged night).
+ */
+export function entryTrends(entries: Entry[], period: Period, cutoff = "00:00"): EntryTrend[] {
+  const today = midnight(new Date());
+  const days = PERIOD_DAYS[period];
+  // Time axis: [now − days, now] in ms. A point's x is its real clock position
+  // in that window, so spacing reflects hours elapsed, not entry count.
+  const now = Date.now();
+  const startMs = now - days * 86_400_000;
+  const span = now - startMs;
+  const timeOf = (e: Entry) => new Date(`${e.date}T${e.time || "12:00"}`).getTime();
+
+  const inWindow = entries
+    .filter((e) => {
+      const diff = dayDiff(journalDayOf(e, cutoff), today);
+      return diff >= 0 && diff < days;
+    })
+    .sort((a, b) => timeOf(a) - timeOf(b));
+
+  return METRIC_DEFS.map(({ label, get, dayFact }) => {
+    const points: TrendPoint[] = [];
+    const seenDay = new Set<string>();
+    for (const e of inWindow) {
+      const v = get(e);
+      if (v === null) continue;
+      const day = journalDayOf(e, cutoff);
+      if (dayFact && seenDay.has(day)) continue; // one nightly figure per day
+      seenDay.add(day);
+      const x = Math.min(1, Math.max(0, (timeOf(e) - startMs) / span));
+      points.push({ date: day, time: e.time, value: v, x });
+    }
+    return { label, points, avg: mean(points.map((p) => p.value)) };
+  });
 }
 
 /** Daily means for all four metrics over the trailing `days` days (oldest →
@@ -127,6 +180,58 @@ export function dailyMetricSeries(entries: Entry[], days: number, cutoff = "00:0
 
 export function periodCaption(period: Period): string {
   return { week: "Last 7 days", month: "Last 30 days", quarter: "Last 13 weeks" }[period];
+}
+
+// --- Time of day -----------------------------------------------------------
+
+export interface HourStat {
+  hour: number;
+  /** Mean score across entries logged in this hour; null when none. */
+  avg: number | null;
+  /** Entries logged in this hour with a value. */
+  n: number;
+}
+
+export interface TimeOfDayStat {
+  label: string;
+  /** 24 buckets, hour 0 → 23. */
+  hours: HourStat[];
+  /** Mean across every logged entry for this metric. */
+  avg: number | null;
+}
+
+/** Hour 0–23 from a local HH:MM string, or null if unparseable. */
+function hourOf(time: string): number | null {
+  const m = /^(\d{1,2}):\d{2}/.exec(time);
+  if (!m) return null;
+  const h = Number(m[1]);
+  return h >= 0 && h < 24 ? h : null;
+}
+
+/**
+ * Average of each momentary reading (mood/energy/health) by hour of day, across
+ * every entry — this is where an afternoon energy dip or a bright-morning mood
+ * shows up. Sleep is excluded: its score is last night's, not the log time's.
+ */
+export function timeOfDay(entries: Entry[]): TimeOfDayStat[] {
+  return METRIC_DEFS.filter((m) => !m.dayFact).map(({ label, get }) => {
+    const sums = new Array(24).fill(0);
+    const counts = new Array(24).fill(0);
+    for (const e of entries) {
+      const v = get(e);
+      if (v === null) continue;
+      const h = hourOf(e.time);
+      if (h === null) continue;
+      sums[h] += v;
+      counts[h] += 1;
+    }
+    const hours: HourStat[] = Array.from({ length: 24 }, (_, h) => ({
+      hour: h,
+      avg: counts[h] ? sums[h] / counts[h] : null,
+      n: counts[h],
+    }));
+    return { label, hours, avg: mean(entries.map(get)) };
+  });
 }
 
 // --- Logging cadence -------------------------------------------------------

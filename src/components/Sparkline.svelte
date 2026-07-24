@@ -15,8 +15,12 @@
     height?: number;
     /** Index of the point to emphasize (pointer scrub); no-op where null / unlogged. */
     highlight?: number | null;
+    /** Optional x position per value in [0,1] (same length as values). When set,
+     *  points are placed by these instead of evenly by index — used to space a
+     *  trend by real time. Omit for the default even spacing. */
+    xs?: number[];
   }
-  let { values, height = 44, highlight = null }: Props = $props();
+  let { values, height = 44, highlight = null, xs }: Props = $props();
 
   const W = 100;
   const padY = 5;
@@ -44,7 +48,10 @@
     return { lo, hi };
   });
 
-  const xOf = $derived((i: number) => (values.length <= 1 ? W / 2 : (i / (values.length - 1)) * W));
+  const xOf = $derived((i: number) => {
+    if (xs && xs.length === values.length) return xs[i] * W;
+    return values.length <= 1 ? W / 2 : (i / (values.length - 1)) * W;
+  });
   const yOf = $derived(
     (v: number) => height - padY - ((v - domain.lo) / (domain.hi - domain.lo)) * (height - padY * 2),
   );

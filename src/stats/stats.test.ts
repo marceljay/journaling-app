@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeStats, metricSeries, weekdayCounts, loggingHeatmap } from "./stats";
+import { computeStats, entryTrends, timeOfDay, weekdayCounts, loggingHeatmap } from "./stats";
 import { entryOn } from "../../test/factories";
 
 /** Local YYYY-MM-DD n days before today, matching how stats bucket dates. */
@@ -32,16 +32,56 @@ describe("computeStats", () => {
   });
 });
 
-describe("metricSeries", () => {
-  it("buckets the week oldest→newest, with empty days as null", () => {
+describe("entryTrends", () => {
+  it("keeps each entry as its own point, oldest→newest, no same-day averaging", () => {
+    // Two entries the same day must stay two points (not one average).
     const entries = [
-      entryOn(daysAgo(0), (e) => { e.metrics.mood = 8; }),
-      entryOn(daysAgo(1), (e) => { e.metrics.mood = 6; }),
-      entryOn(daysAgo(3), (e) => { e.metrics.mood = 4; }),
+      entryOn(daysAgo(0), (e) => { e.metrics.mood = 8; e.time = "21:00"; e.createdAt = `${daysAgo(0)}T21:00:00Z`; }),
+      entryOn(daysAgo(0), (e) => { e.metrics.mood = 4; e.time = "07:00"; e.createdAt = `${daysAgo(0)}T07:00:00Z`; }),
+      entryOn(daysAgo(2), (e) => { e.metrics.mood = 6; e.time = "12:00"; e.createdAt = `${daysAgo(2)}T12:00:00Z`; }),
     ];
-    const mood = metricSeries(entries, "week").find((s) => s.label === "Mood")!;
-    expect(mood.values).toEqual([null, null, null, 4, null, 6, 8]);
+    const mood = entryTrends(entries, "week").find((s) => s.label === "Mood")!;
+    expect(mood.points.map((p) => p.value)).toEqual([6, 4, 8]); // by createdAt: day-2, then 07:00, 21:00
+    expect(mood.points[1].time).toBe("07:00");
     expect(mood.avg!).toBeAround(6);
+  });
+
+  it("spaces points by real time, not evenly by index", () => {
+    // Same day: 08:00 and 10:00 (2h apart); plus one 16h+ earlier the day before.
+    const entries = [
+      entryOn(daysAgo(1), (e) => { e.metrics.mood = 5; e.time = "18:00"; e.createdAt = `${daysAgo(1)}T18:00:00Z`; }),
+      entryOn(daysAgo(0), (e) => { e.metrics.mood = 6; e.time = "08:00"; e.createdAt = `${daysAgo(0)}T08:00:00Z`; }),
+      entryOn(daysAgo(0), (e) => { e.metrics.mood = 7; e.time = "10:00"; e.createdAt = `${daysAgo(0)}T10:00:00Z`; }),
+    ];
+    const p = entryTrends(entries, "month").find((s) => s.label === "Mood")!.points;
+    const gapWithinDay = p[2].x - p[1].x; // 08:00 → 10:00, 2h
+    const gapAcrossDays = p[1].x - p[0].x; // prev-day 18:00 → 08:00, 14h
+    expect(gapAcrossDays).toBeGreaterThan(gapWithinDay * 5);
+  });
+
+  it("collapses Sleep to one nightly point per day", () => {
+    const entries = [
+      entryOn(daysAgo(0), (e) => { e.metrics.sleep.score = 7; e.createdAt = `${daysAgo(0)}T08:00:00Z`; }),
+      entryOn(daysAgo(0), (e) => { e.metrics.sleep.score = 7; e.createdAt = `${daysAgo(0)}T22:00:00Z`; }),
+    ];
+    const sleep = entryTrends(entries, "week").find((s) => s.label === "Sleep")!;
+    expect(sleep.points).toHaveLength(1);
+  });
+});
+
+describe("timeOfDay", () => {
+  it("averages momentary readings by hour and omits Sleep", () => {
+    const entries = [
+      entryOn(daysAgo(0), (e) => { e.metrics.energy = 8; e.time = "07:30"; }),
+      entryOn(daysAgo(1), (e) => { e.metrics.energy = 6; e.time = "07:05"; }),
+      entryOn(daysAgo(2), (e) => { e.metrics.energy = 3; e.time = "15:20"; }),
+    ];
+    const tod = timeOfDay(entries);
+    expect(tod.map((t) => t.label)).toEqual(["Mood", "Energy", "Health"]); // no Sleep
+    const energy = tod.find((t) => t.label === "Energy")!;
+    expect(energy.hours[7]).toEqual({ hour: 7, avg: 7, n: 2 }); // (8+6)/2
+    expect(energy.hours[15]).toEqual({ hour: 15, avg: 3, n: 1 });
+    expect(energy.hours[9].avg).toBeNull();
   });
 });
 

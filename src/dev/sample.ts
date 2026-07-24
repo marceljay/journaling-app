@@ -7,6 +7,7 @@ import {
   type CategoryId,
   type CategoryQuestions,
   type Entry,
+  type SleepBlock,
   type TriState,
   type Vault,
 } from "../models/types";
@@ -106,21 +107,37 @@ export function sampleQuestions(): CategoryQuestions {
   };
 }
 
+/** Time-of-day slots an entry can be logged in, with a representative hour range. */
+const TIME_SLOTS: { lo: number; hi: number }[] = [
+  { lo: 7, hi: 10 }, // morning
+  { lo: 11, hi: 13 }, // midday
+  { lo: 14, hi: 17 }, // afternoon
+  { lo: 19, hi: 23 }, // evening
+];
+
+/** Time-of-day effects layered onto each moment reading, so the "time of day"
+ *  view has a real shape: energy runs high in the morning and dips after lunch;
+ *  mood lifts in the evening; health barely moves. */
+const energyTod = (h: number): number => (h < 11 ? 1.2 : h < 14 ? 0.2 : h < 18 ? -1.4 : -0.4);
+const moodTod = (h: number): number => (h < 11 ? -0.4 : h < 14 ? 0 : h < 18 ? -0.2 : 0.8);
+const healthTod = (h: number): number => (h < 11 ? -0.3 : h < 18 ? 0.1 : 0.2);
+
 export function sampleVault(): Vault {
   const rng = mulberry32(20260716);
   const questions = sampleQuestions();
   const entries: Entry[] = [];
 
-  // Walk backwards from yesterday, skipping ~20% of days, until 100 entries.
+  // Walk backwards, skipping ~15% of days. Each logged day gets 1–3 entries at
+  // different times of day, so the 24h timeline and per-entry trends have data.
   const day = new Date();
   day.setUTCHours(12, 0, 0, 0);
-  let n = SAMPLE_ENTRY_COUNT;
-  while (n > 0) {
+  let remaining = SAMPLE_ENTRY_COUNT;
+  let serial = SAMPLE_ENTRY_COUNT;
+  while (remaining > 0) {
     day.setUTCDate(day.getUTCDate() - 1);
-    if (rng() < 0.2) continue;
-    n -= 1;
+    if (rng() < 0.15) continue;
 
-    // --- Habits (the causes) ---
+    // --- Day-facts (the causes), shared across the day's entries ---
     const exercised = rng() < 0.45;
     const meditated = rng() < 0.35;
     const argued = rng() < 0.12;
@@ -140,7 +157,6 @@ export function sampleVault(): Vault {
     const stressed = rng() < 0.25;
     const socialEvent = rng() < 0.3;
 
-    // --- Scores (the effects), plus noise ---
     const noise = () => (rng() - 0.5) * 2; // ±1
     const sleepScore = clampScore(
       6.8 +
@@ -157,30 +173,25 @@ export function sampleVault(): Vault {
         (stressed ? -1.2 : 0) +
         noise(),
     );
-    const moodScore = clampScore(
-      6.0 +
-        (meditated ? 1.1 : 0) +
-        (argued ? -1.8 : 0) +
-        (socialEvent ? 0.9 : 0) +
-        (exercised ? 0.7 : 0) +
-        (stressed ? -1.0 : 0) +
-        (headache ? -0.8 : 0) +
-        0.3 * (sleepScore - 6.8) +
-        noise(),
-    );
-    const energyScore = clampScore(
-      5.8 +
-        (exercised ? 1.4 : 0) +
-        (skippedLunch ? -0.8 : 0) +
-        (alcohol ? -0.6 : 0) +
-        0.4 * (sleepScore - 6.8) +
-        noise(),
-    );
-    const healthScore = clampScore(
-      7.2 + (headache ? -2.4 : 0) + (drankWater ? 0.5 : 0) + (exercised ? 0.4 : 0) + (alcohol ? -0.7 : 0) + noise(),
-    );
 
-    // --- Checklist answers, keyed by the same slug ids as the questions ---
+    // Day-level base for each moment reading; a per-entry time-of-day term and
+    // noise are added below so the same day's entries differ by when they were.
+    const moodBase =
+      6.0 +
+      (meditated ? 1.1 : 0) +
+      (argued ? -1.8 : 0) +
+      (socialEvent ? 0.9 : 0) +
+      (exercised ? 0.7 : 0) +
+      (stressed ? -1.0 : 0) +
+      (headache ? -0.8 : 0) +
+      0.3 * (sleepScore - 6.8);
+    const energyBase =
+      5.8 + (exercised ? 1.4 : 0) + (skippedLunch ? -0.8 : 0) + (alcohol ? -0.6 : 0) + 0.4 * (sleepScore - 6.8);
+    const healthBase = 7.2 + (headache ? -2.4 : 0) + (drankWater ? 0.5 : 0) + (exercised ? 0.4 : 0) + (alcohol ? -0.7 : 0);
+
+    const date = isoDate(day);
+
+    // --- Checklist answers + sleep block: day-facts, mirrored across entries ---
     const answers: Record<string, boolean> = {
       meditated,
       "argued-with-someone": argued,
@@ -208,54 +219,71 @@ export function sampleVault(): Vault {
       ]),
     ) as CategoryChecklists;
 
-    // --- Times, tags, body ---
-    const date = isoDate(day);
-    const entryMinutes = 20 * 60 + Math.floor(rng() * 210); // 20:00–23:30
     const lightsOff = 22 * 60 + 30 + Math.floor(rng() * 150) + (alcohol ? 40 : 0); // ~22:30–01:40
     const gotUp = 6 * 60 + 30 + Math.floor(rng() * 150) + (wokeAtNight ? 20 : 0); // ~06:30–09:20
-    const tags = TAG_POOL.filter(() => rng() < 0.18).slice(0, 3);
-    if (socialEvent && !tags.includes("friends") && rng() < 0.5) tags.push("friends");
-    const createdAt = new Date(`${date}T${hhmm(entryMinutes)}:00Z`).toISOString();
+    const sleepBlock: SleepBlock = {
+      score: rng() < 0.07 ? null : sleepScore,
+      tags: wokeAtNight && rng() < 0.5 ? ["restless"] : [],
+      note: "",
+      lightsOff: hhmm(lightsOff),
+      gotUp: hhmm(gotUp),
+      dreams: rng() < 0.15 ? DREAM_SNIPPETS[Math.floor(rng() * DREAM_SNIPPETS.length)] : "",
+      naps:
+        rng() < 0.12
+          ? [
+              {
+                id: `sample-nap-${date}`,
+                date,
+                time: hhmm(13 * 60 + Math.floor(rng() * 180)),
+                minutes: 15 + Math.floor(rng() * 60),
+                fellAsleep: rng() < 0.7 ? "yes" : rng() < 0.5 ? "almost" : "no",
+              },
+            ]
+          : [],
+    };
 
-    entries.push({
-      id: `sample-${String(n + 1).padStart(4, "0")}`,
-      date,
-      time: hhmm(entryMinutes),
-      createdAt,
-      updatedAt: createdAt,
-      body: BODY_SNIPPETS[Math.floor(rng() * BODY_SNIPPETS.length)],
-      tags,
-      location: { name: LOCATIONS[Math.floor(rng() * LOCATIONS.length)] },
-      metrics: {
-        // ~7% of scores unrated, like a slider that never got touched.
-        mood: rng() < 0.07 ? null : moodScore,
-        energy: rng() < 0.07 ? null : energyScore,
-        sleep: {
-          score: rng() < 0.07 ? null : sleepScore,
-          tags: wokeAtNight && rng() < 0.5 ? ["restless"] : [],
-          note: "",
-          lightsOff: hhmm(lightsOff),
-          gotUp: hhmm(gotUp),
-          dreams: rng() < 0.15 ? DREAM_SNIPPETS[Math.floor(rng() * DREAM_SNIPPETS.length)] : "",
-          naps:
-            rng() < 0.12
-              ? [
-                  {
-                    id: `sample-nap-${n}`,
-                    date,
-                    time: hhmm(13 * 60 + Math.floor(rng() * 180)),
-                    minutes: 15 + Math.floor(rng() * 60),
-                    fellAsleep: rng() < 0.7 ? "yes" : rng() < 0.5 ? "almost" : "no",
-                  },
-                ]
-              : [],
+    // --- How many entries today, and in which time slots (ordered) ---
+    const roll = rng();
+    const count = Math.min(roll < 0.5 ? 1 : roll < 0.85 ? 2 : 3, remaining);
+    const slots = [...TIME_SLOTS.keys()]
+      .sort(() => rng() - 0.5)
+      .slice(0, count)
+      .sort((a, b) => a - b);
+
+    for (const si of slots) {
+      const slot = TIME_SLOTS[si];
+      const hour = slot.lo + Math.floor(rng() * (slot.hi - slot.lo + 1));
+      const time = hhmm(hour * 60 + Math.floor(rng() * 60));
+      const createdAt = new Date(`${date}T${time}:00Z`).toISOString();
+      const mood = clampScore(moodBase + moodTod(hour) + noise());
+      const energy = clampScore(energyBase + energyTod(hour) + noise());
+      const health = clampScore(healthBase + healthTod(hour) + noise());
+      const tags = TAG_POOL.filter(() => rng() < 0.15).slice(0, 3);
+      if (socialEvent && !tags.includes("friends") && rng() < 0.5) tags.push("friends");
+
+      entries.push({
+        id: `sample-${String(serial).padStart(4, "0")}`,
+        date,
+        time,
+        createdAt,
+        updatedAt: createdAt,
+        body: BODY_SNIPPETS[Math.floor(rng() * BODY_SNIPPETS.length)],
+        tags,
+        location: { name: LOCATIONS[Math.floor(rng() * LOCATIONS.length)] },
+        metrics: {
+          // ~7% of scores unrated, like a slider that never got touched.
+          mood: rng() < 0.07 ? null : mood,
+          energy: rng() < 0.07 ? null : energy,
+          sleep: structuredClone(sleepBlock), // day-fact, mirrored across the day
+          health: { score: rng() < 0.07 ? null : health, tags: [], note: "" },
         },
-        health: { score: rng() < 0.07 ? null : healthScore, tags: [], note: "" },
-      },
-      checklists,
-    });
+        checklists: structuredClone(checklists),
+      });
+      serial -= 1;
+      remaining -= 1;
+    }
   }
-  entries.reverse(); // oldest first, like an organically grown journal
+  entries.sort((a, b) => a.createdAt.localeCompare(b.createdAt)); // oldest first
 
   return {
     schemaVersion: VAULT_SCHEMA_VERSION,

@@ -6,11 +6,12 @@
   import { getChecklists, getDateLocale, getDayCutoff, getVault } from "../state";
   import {
     computeStats,
+    entryTrends,
     loggingHeatmap,
-    metricSeries,
     periodCaption,
+    timeOfDay,
     weekdayCounts,
-    type MetricSeries,
+    type EntryTrend,
     type Period,
   } from "../stats/stats";
   import {
@@ -39,7 +40,8 @@
     averages: "average readings mood energy sleep health scores",
     sleep: "sleep bed nights duration",
     tags: "most-used tags hashtags",
-    trends: "trends period week month quarter sparkline",
+    trends: "trends period week month quarter sparkline entries points",
+    timeOfDay: "time of day hour morning afternoon evening energy dip rhythm",
     metricCorr: "reading correlations metric pairs mood energy sleep health",
     habitCorr: "habit correlations questions checklist",
     logging: "logging weekday heatmap frequency",
@@ -54,43 +56,39 @@
     { value: "quarter", label: "Quarter" },
   ];
   let period = $state<Period>("week");
-  const series = $derived(metricSeries(entries, period, cutoff));
+  // Per-entry trend: every entry is its own point (no same-day averaging).
+  const trends = $derived(entryTrends(entries, period, cutoff));
   const caption = $derived(periodCaption(period));
 
-  // Pointer scrub over the trend sparklines: snap to the nearest logged bucket,
-  // mark it on the line, and swap that card's readout from the average to the
-  // bucket's date + value. One card is hovered at a time (a single pointer).
+  const tod = $derived(timeOfDay(entries));
+
+  function fmtHour(h: number): string {
+    const ap = h < 12 ? "am" : "pm";
+    return `${h % 12 === 0 ? 12 : h % 12}${ap}`;
+  }
+
+  // Pointer scrub over the trend sparklines: snap to the nearest entry point,
+  // mark it, and swap that card's readout from the average to that entry's
+  // date + time + value. One card is hovered at a time (a single pointer).
   let hover = $state<{ label: string; index: number } | null>(null);
-  const bucketLabels = $derived.by(() => {
-    const locale = getDateLocale();
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const n = series[0]?.values.length ?? 0;
-    const span = period === "quarter" ? 7 : 1; // quarter buckets a week each
-    const fmt = (d: Date) => d.toLocaleDateString(locale, { day: "numeric", month: "short" });
-    return Array.from({ length: n }, (_, j) => {
-      const end = new Date(today); // newest day the bucket covers
-      end.setDate(end.getDate() - (n - 1 - j) * span);
-      if (span === 1) return end.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
-      const start = new Date(end);
-      start.setDate(start.getDate() - (span - 1));
-      return `${fmt(start)} – ${fmt(end)}`;
-    });
-  });
-  function onTrendMove(e: PointerEvent, s: MetricSeries) {
+  function pointLabel(t: EntryTrend, i: number): string {
+    const p = t.points[i];
+    const d = new Date(`${p.date}T00:00`).toLocaleDateString(getDateLocale(), { day: "numeric", month: "short" });
+    return `${d} · ${p.time}`;
+  }
+  function onTrendMove(e: PointerEvent, t: EntryTrend) {
     // Measure the svg, not the wrapper: the sparkline insets its plot from the
     // left edge to clear its y-axis, so point 0 is not at the wrapper's left.
     const el = e.currentTarget as HTMLElement;
     const r = (el.querySelector("svg") ?? el).getBoundingClientRect();
-    const n = s.values.length;
+    if (t.points.length === 0) return;
     const frac = (e.clientX - r.left) / r.width;
-    const raw = Math.min(n - 1, Math.max(0, Math.round(frac * (n - 1))));
-    let nearest: number | null = null;
-    for (let i = 0; i < n; i++) {
-      if (s.values[i] === null) continue;
-      if (nearest === null || Math.abs(i - raw) < Math.abs(nearest - raw)) nearest = i;
+    // Points are time-spaced, so snap to the nearest by x position, not index.
+    let nearest = 0;
+    for (let i = 1; i < t.points.length; i++) {
+      if (Math.abs(t.points[i].x - frac) < Math.abs(t.points[nearest].x - frac)) nearest = i;
     }
-    hover = nearest === null ? null : { label: s.label, index: nearest };
+    hover = { label: t.label, index: nearest };
   }
 
   const weekday = $derived(weekdayCounts(entries, cutoff));
@@ -295,28 +293,64 @@
           </Tabs.List>
         </Tabs.Root>
       </div>
+      <p class="muted small mt-1 mb-0">One point per entry, spaced by time — entries hours apart sit close, days apart sit far.</p>
       <div class="mt-3 grid grid-cols-2 gap-3.5 max-[460px]:grid-cols-1">
-        {#each series as s (s.label)}
-          {@const hovered = hover?.label === s.label && hover.index < s.values.length ? hover.index : null}
+        {#each trends as t (t.label)}
+          {@const hovered = hover?.label === t.label && hover.index < t.points.length ? hover.index : null}
           <div class="rounded-sm border border-haze-soft bg-night-2 px-3.5 pb-2 pt-3 text-ember">
             <div class="mb-1.5 flex items-baseline justify-between gap-2">
-              <span class="text-[0.72rem] uppercase tracking-[0.1em] text-muted">{s.label}</span>
+              <span class="text-[0.72rem] uppercase tracking-[0.1em] text-muted">{t.label}</span>
               <span class="truncate font-mono text-[0.78rem] text-ember">
                 {#if hovered !== null}
-                  {bucketLabels[hovered]} · {(s.values[hovered] ?? 0).toFixed(1)}
+                  {pointLabel(t, hovered)} · {t.points[hovered].value.toFixed(1)}
                 {:else}
-                  {s.avg === null ? "—" : `avg ${s.avg.toFixed(1)}`}
+                  {t.avg === null ? "—" : `avg ${t.avg.toFixed(1)} · ${t.points.length} pt${t.points.length === 1 ? "" : "s"}`}
                 {/if}
               </span>
             </div>
             <div
               class="cursor-crosshair"
               role="img"
-              aria-label="{s.label} over {caption.toLowerCase()}"
-              onpointermove={(e) => onTrendMove(e, s)}
+              aria-label="{t.label} over {caption.toLowerCase()}"
+              onpointermove={(e) => onTrendMove(e, t)}
               onpointerleave={() => (hover = null)}
             >
-              <Sparkline values={s.values} highlight={hovered} />
+              <Sparkline values={t.points.map((p) => p.value)} xs={t.points.map((p) => p.x)} highlight={hovered} />
+            </div>
+          </div>
+        {/each}
+      </div>
+    </fieldset>
+    {/if}
+
+    {#if show(SEC.timeOfDay)}
+    <fieldset class="settings-section">
+      <legend>Time of day</legend>
+      <p class="muted">
+        Average reading by the hour you logged it, across every entry — where mood, energy or health
+        tend to dip or peak over the day. Sleep isn’t shown; its score is last night’s, not the log time’s.
+      </p>
+      <div class="mt-3 flex flex-col gap-4">
+        {#each tod as m (m.label)}
+          {@const maxAvg = Math.max(1, ...m.hours.map((h) => h.avg ?? 0))}
+          <div>
+            <div class="mb-1.5 flex items-baseline justify-between">
+              <span class="text-[0.72rem] uppercase tracking-[0.1em] text-muted">{m.label}</span>
+              <span class="font-mono text-[0.78rem] text-ember">{m.avg === null ? "—" : `avg ${m.avg.toFixed(1)}`}</span>
+            </div>
+            <div class="flex h-14 items-end gap-[2px]">
+              {#each m.hours as h (h.hour)}
+                <div
+                  class="flex-1 rounded-t-[2px] {h.avg === null ? 'bg-haze-soft' : 'bg-ember'}"
+                  style:height={h.avg === null ? "2px" : `${Math.max(6, (h.avg / maxAvg) * 100)}%`}
+                  title={h.avg === null
+                    ? `${fmtHour(h.hour)}: no entries`
+                    : `${fmtHour(h.hour)} · avg ${h.avg.toFixed(1)} · ${h.n} entr${h.n === 1 ? "y" : "ies"}`}
+                ></div>
+              {/each}
+            </div>
+            <div class="mt-1 flex justify-between font-mono text-[0.62rem] text-faint">
+              <span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>11pm</span>
             </div>
           </div>
         {/each}
