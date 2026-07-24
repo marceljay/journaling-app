@@ -98,6 +98,20 @@
   const correlations = $derived(computeCorrelations(entries, { questions: getChecklists(), cutoff }));
   const metricCorrelations = $derived(computeMetricCorrelations(entries));
 
+  // The top habits, grouped under their category (so a run of Sleep questions
+  // reads under one "Sleep questions" heading instead of repeating the label on
+  // every row). Categories are ordered by their strongest habit; within a
+  // category the groups keep their strength order.
+  const habitGroups = $derived.by(() => {
+    const byCat = new Map<string, { label: string; items: QuestionCorrelations[] }>();
+    for (const g of correlations.groups.slice(0, 8)) {
+      const e = byCat.get(g.category) ?? { label: g.categoryLabel, items: [] };
+      e.items.push(g);
+      byCat.set(g.category, e);
+    }
+    return [...byCat.values()].sort((a, b) => (b.items[0]?.maxAbsR ?? 0) - (a.items[0]?.maxAbsR ?? 0));
+  });
+
   // Checklist answers, most-answered first; collapsed to the top few with a
   // fade-out until expanded.
   const CHECKLIST_PREVIEW = 3;
@@ -174,10 +188,7 @@
 
 {#snippet corrGroup(g: QuestionCorrelations)}
   <div class="border-b border-haze-soft py-2.5 last:border-none">
-    <div class="mb-1.5 flex items-baseline justify-between gap-3">
-      <b class="text-[0.9rem] font-semibold text-ivory">{g.question}</b>
-      <span class="whitespace-nowrap font-mono text-[0.68rem] uppercase tracking-[0.12em] text-faint">{g.categoryLabel}</span>
-    </div>
+    <b class="mb-1.5 block text-[0.9rem] font-semibold text-ivory">{g.question}</b>
     <div class="grid grid-cols-4 gap-2 max-[560px]:grid-cols-2">
       {#each g.cells as c (c.metric)}
         {@const up = (c.r ?? 0) >= 0}
@@ -430,8 +441,13 @@
       {:else if correlations.groups.length === 0}
         <p class="muted">No notable correlations so far.</p>
       {:else}
-        {#each correlations.groups.slice(0, 8) as g (g.category + ":" + g.qid)}
-          {@render corrGroup(g)}
+        {#each habitGroups as grp (grp.label)}
+          <div class="mb-1.5 mt-4 font-mono text-[0.68rem] uppercase tracking-[0.12em] text-faint first:mt-1">
+            {grp.label} questions
+          </div>
+          {#each grp.items as g (g.category + ":" + g.qid)}
+            {@render corrGroup(g)}
+          {/each}
         {/each}
       {/if}
     </fieldset>
