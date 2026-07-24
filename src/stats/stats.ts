@@ -63,13 +63,6 @@ function mean(values: (number | null)[]): number | null {
 
 export type Period = "week" | "month" | "quarter";
 
-export interface MetricSeries {
-  label: string;
-  /** One value per bucket, oldest → newest; null where no entries fell in it. */
-  values: (number | null)[];
-  avg: number | null;
-}
-
 /** One entry's reading, for the per-entry trend (no same-day averaging). */
 export interface TrendPoint {
   /** Journal day (YYYY-MM-DD) the entry counts for. */
@@ -112,26 +105,6 @@ function dayDiff(dateStr: string, today: Date): number {
 /** How many trailing days each trend period spans. */
 const PERIOD_DAYS: Record<Period, number> = { week: 7, month: 30, quarter: 91 };
 
-/** Group entries into ordered (oldest→newest) buckets of `span` days each. */
-function bucketize(entries: Entry[], count: number, span: number, cutoff: string): Entry[][] {
-  const today = midnight(new Date());
-  const buckets: Entry[][] = Array.from({ length: count }, () => []);
-  for (const e of entries) {
-    const diff = dayDiff(journalDayOf(e, cutoff), today);
-    if (diff < 0) continue;
-    const idx = Math.floor(diff / span);
-    if (idx < count) buckets[count - 1 - idx].push(e);
-  }
-  return buckets;
-}
-
-function seriesOf(buckets: Entry[][]): MetricSeries[] {
-  return METRIC_DEFS.map(({ label, get }) => {
-    const values = buckets.map((b) => (b.length ? mean(b.map(get)) : null));
-    return { label, values, avg: mean(values) };
-  });
-}
-
 /**
  * Per-entry trend for each metric within the period window: every entry that
  * has a value is its own point, ordered oldest → newest, with **no same-day
@@ -140,8 +113,12 @@ function seriesOf(buckets: Entry[][]): MetricSeries[] {
  * a single point per day (the day's first logged night).
  */
 export function entryTrends(entries: Entry[], period: Period, cutoff = "00:00"): EntryTrend[] {
+  return entryTrendsOverDays(entries, PERIOD_DAYS[period], cutoff);
+}
+
+/** As {@link entryTrends}, over an explicit trailing-day window (home strip). */
+export function entryTrendsOverDays(entries: Entry[], days: number, cutoff = "00:00"): EntryTrend[] {
   const today = midnight(new Date());
-  const days = PERIOD_DAYS[period];
   // Time axis: [now − days, now] in ms. A point's x is its real clock position
   // in that window, so spacing reflects hours elapsed, not entry count.
   const now = Date.now();
@@ -170,12 +147,6 @@ export function entryTrends(entries: Entry[], period: Period, cutoff = "00:00"):
     }
     return { label, points, avg: mean(points.map((p) => p.value)) };
   });
-}
-
-/** Daily means for all four metrics over the trailing `days` days (oldest →
- *  newest), for the home-page trend strip; null on days with nothing logged. */
-export function dailyMetricSeries(entries: Entry[], days: number, cutoff = "00:00"): MetricSeries[] {
-  return seriesOf(bucketize(entries, days, 1, cutoff));
 }
 
 export function periodCaption(period: Period): string {

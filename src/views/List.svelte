@@ -9,7 +9,7 @@
   import Sparkline from "../components/Sparkline.svelte";
   import { getDateLocale, getDayCutoff, getVault, isUse24Hour, usedTags } from "../state";
   import { searchEntries, filterByTags } from "../search/search";
-  import { dailyMetricSeries } from "../stats/stats";
+  import { entryTrendsOverDays } from "../stats/stats";
   import { formatDuration, inBedMinutes } from "../lib/sleep";
   import { formatClockTime, journalDayOf } from "../lib/datetime";
   import { stateVersion } from "../lib/store.svelte";
@@ -171,46 +171,38 @@
     return out;
   });
 
-  // Trend strip above the cards — daily means for the trailing fortnight, one
-  // metric at a time. Pointer scrub: moving across the chart snaps to the
-  // nearest logged day (empty dates are skipped), marks it on the line, and
-  // swaps the readout from the average to that day's value. Hidden while
+  // Trend strip above the cards — one metric at a time over the trailing
+  // fortnight, one point per entry (no same-day averaging), spaced by real time.
+  // Pointer scrub snaps to the nearest entry, marks it, and swaps the readout
+  // from the average to that entry's date, time and value. Hidden while
   // searching or when nothing was logged in the window.
   const TREND_DAYS = 14;
-  const trendAll = $derived(dailyMetricSeries(sortedEntries, TREND_DAYS, getDayCutoff()));
+  const trendAll = $derived(entryTrendsOverDays(sortedEntries, TREND_DAYS, getDayCutoff()));
   let trendMetric = $state("Mood");
   const trend = $derived(trendAll.find((s) => s.label === trendMetric) ?? trendAll[0]);
-  const showTrend = $derived(!filtering && trend.values.some((v) => v !== null));
+  const showTrend = $derived(!filtering && trend.points.length > 0);
   let trendHover = $state<number | null>(null);
-  const trendDayLabels = $derived.by(() => {
-    stateVersion();
-    const locale = getDateLocale();
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return trend.values.map((_, i) => {
-      const d = new Date(today);
-      d.setDate(d.getDate() - (TREND_DAYS - 1 - i));
-      return d.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
-    });
-  });
   const trendReadout = $derived.by(() => {
-    if (trendHover !== null) {
-      const v = trend.values[trendHover];
-      return `${trendDayLabels[trendHover]} · ${v === null ? "—" : fmtScore(v)}`;
+    stateVersion();
+    if (trendHover !== null && trendHover < trend.points.length) {
+      const p = trend.points[trendHover];
+      const d = new Date(`${p.date}T00:00`).toLocaleDateString(getDateLocale(), { day: "numeric", month: "short" });
+      return `${d} · ${p.time} · ${fmtScore(p.value)}`;
     }
-    return trend.avg === null ? "14 days" : `14 days · avg ${trend.avg.toFixed(1)}`;
+    const pts = `${trend.points.length} pt${trend.points.length === 1 ? "" : "s"}`;
+    return trend.avg === null ? "14 days" : `14 days · avg ${trend.avg.toFixed(1)} · ${pts}`;
   });
   function onTrendMove(e: PointerEvent) {
     // Measure the svg, not the wrapper: the sparkline insets its plot from the
     // left edge to clear its y-axis, so point 0 is not at the wrapper's left.
     const el = e.currentTarget as HTMLElement;
     const r = (el.querySelector("svg") ?? el).getBoundingClientRect();
+    if (trend.points.length === 0) return;
     const frac = (e.clientX - r.left) / r.width;
-    const raw = Math.min(TREND_DAYS - 1, Math.max(0, Math.round(frac * (TREND_DAYS - 1))));
-    let nearest: number | null = null;
-    for (let i = 0; i < trend.values.length; i++) {
-      if (trend.values[i] === null) continue;
-      if (nearest === null || Math.abs(i - raw) < Math.abs(nearest - raw)) nearest = i;
+    // Points are time-spaced, so snap to the nearest by x position, not index.
+    let nearest = 0;
+    for (let i = 1; i < trend.points.length; i++) {
+      if (Math.abs(trend.points[i].x - frac) < Math.abs(trend.points[nearest].x - frac)) nearest = i;
     }
     trendHover = nearest;
   }
@@ -379,7 +371,12 @@
           onpointerleave={() => (trendHover = null)}
         >
           <div class="w-full">
-            <Sparkline values={trend.values} highlight={trendHover} height={72} />
+            <Sparkline
+              values={trend.points.map((p) => p.value)}
+              xs={trend.points.map((p) => p.x)}
+              highlight={trendHover}
+              height={72}
+            />
           </div>
         </div>
       </div>
