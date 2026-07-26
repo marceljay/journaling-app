@@ -15,6 +15,11 @@ All notable changes to this project are documented here.
   afternoon energy dip or a bright-evening mood becomes visible. Sleep is left
   out, since its score is last night's rather than the log time's. (The sample
   journal now logs a few times a day so these views have shape.)
+- Both trend charts now mark **each entry with a dot** and draw the line
+  **faint and dashed across gaps** of more than a day, so interpolated stretches
+  (where nothing was logged) read as estimates rather than real readings.
+- The home-page trend strip uses the same per-entry, time-spaced model as the
+  Stats trends (it previously averaged each day into one evenly-spaced point).
 - Checklist questions can now list specifics: flag a question in Settings (the
   list icon on its row) and answering it **yes** reveals a tag-style field to
   name details — "Took medication?" → *Ibuprofen*, *Vitamin D*. The specifics
@@ -70,7 +75,18 @@ All notable changes to this project are documented here.
 - The project is now MIT-licensed (`LICENSE`), replacing the previous
   "all rights reserved" placeholder in the README.
 
+### Fixed
+- Opening Settings or Stats while writing a **new** entry and pressing Back no
+  longer drops you onto a fresh blank entry — it returns to the journal list
+  (a saved entry still returns to itself).
+- The app bar is now the same height on every page; the journal list's header
+  was a few pixels taller than the sub-pages.
+
 ### Changed
+- **Habit correlations** are grouped under a single category heading
+  ("Sleep questions", "Mood questions", …) instead of repeating the category on
+  every row — which read "Sleep" on every line when all your questions are Sleep
+  questions.
 - The correlation readouts explain themselves. A row used to read
   `▲ 0.45 · n18`; the sample size is now spelled out (`· 18 entries`), and both
   correlation sections carry an ⓘ that says what the number is: a correlation
