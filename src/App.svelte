@@ -103,7 +103,11 @@
    *  browser/gesture Back also skips them and agrees with the Back button. */
   function goToolbar(hash: string): void {
     const from = route.name;
-    if (from === "list" || from === "editor") toolbarOrigin = location.hash || listHash;
+    // Remember where Stats/Settings was opened from. A new/unsaved entry (#/new)
+    // is transient: returning to it would spawn a fresh blank entry, so an
+    // existing entry returns to itself and everything else falls back to the list.
+    if (from === "list" || from === "editor")
+      toolbarOrigin = route.name === "editor" && route.entryId ? location.hash : listHash;
     if (from === "stats" || from === "settings") location.replace(hash);
     else go(hash);
   }

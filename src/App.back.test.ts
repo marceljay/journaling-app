@@ -12,7 +12,7 @@ vi.mock("./db/idb", () => ({
 
 import { createVault, upsertEntry, flush, getVault } from "./state";
 import { newEntry } from "./models/types";
-import { entryHash, listHash, settingsHash, statsHash } from "./router";
+import { entryHash, listHash, newHash, settingsHash, statsHash } from "./router";
 import App from "./App.svelte";
 
 function btn(container: HTMLElement, label: string): HTMLButtonElement {
@@ -79,6 +79,20 @@ describe("Back always returns to the opener page or the journal list", () => {
     await waitFor(() => expect(btn(container, "Back")).toBeTruthy());
 
     btn(container, "Back").click();
+    await waitFor(() => expect(window.location.hash).toBe(listHash));
+  });
+
+  it("new entry -> settings: back lands on the list, not a fresh blank entry", async () => {
+    await seedVaultWithEntry();
+    window.location.hash = newHash; // start a new entry, as List's onNew does
+    const { container } = render(App);
+    await waitFor(() => expect(container.querySelector('[role="slider"]')).toBeTruthy());
+
+    btn(container, "Settings").click();
+    await waitFor(() => expect(pageTitle(container)).toBe("Settings"));
+
+    btn(container, "Back").click();
+    // Must not return to #/new (which would spawn another blank entry).
     await waitFor(() => expect(window.location.hash).toBe(listHash));
   });
 });
