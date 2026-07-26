@@ -73,6 +73,9 @@ export interface TrendPoint {
   /** Position on the period's time axis, 0 = window start … 1 = now. Points are
    *  spaced by real time, so two entries 2h apart sit close and 16h apart far. */
   x: number;
+  /** True when a whole calendar day (or more) with no entry sits between this
+   *  point and the previous one — the connecting line is then an extrapolation. */
+  gap: boolean;
 }
 
 export interface EntryTrend {
@@ -133,9 +136,13 @@ export function entryTrendsOverDays(entries: Entry[], days: number, cutoff = "00
     })
     .sort((a, b) => timeOf(a) - timeOf(b));
 
+  const daysBetween = (a: string, b: string) =>
+    Math.round((Date.parse(`${b}T00:00`) - Date.parse(`${a}T00:00`)) / 86_400_000);
+
   return METRIC_DEFS.map(({ label, get, dayFact }) => {
     const points: TrendPoint[] = [];
     const seenDay = new Set<string>();
+    let prevDay: string | null = null;
     for (const e of inWindow) {
       const v = get(e);
       if (v === null) continue;
@@ -143,7 +150,10 @@ export function entryTrendsOverDays(entries: Entry[], days: number, cutoff = "00
       if (dayFact && seenDay.has(day)) continue; // one nightly figure per day
       seenDay.add(day);
       const x = Math.min(1, Math.max(0, (timeOf(e) - startMs) / span));
-      points.push({ date: day, time: e.time, value: v, x });
+      // Gap = a whole calendar day (or more) with no plotted entry in between.
+      const gap = prevDay !== null && daysBetween(prevDay, day) > 1;
+      points.push({ date: day, time: e.time, value: v, x, gap });
+      prevDay = day;
     }
     return { label, points, avg: mean(points.map((p) => p.value)) };
   });

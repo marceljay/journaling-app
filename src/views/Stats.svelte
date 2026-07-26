@@ -326,7 +326,12 @@
               onpointermove={(e) => onTrendMove(e, t)}
               onpointerleave={() => (hover = null)}
             >
-              <Sparkline values={t.points.map((p) => p.value)} xs={t.points.map((p) => p.x)} highlight={hovered} />
+              <Sparkline
+                values={t.points.map((p) => p.value)}
+                xs={t.points.map((p) => p.x)}
+                gaps={t.points.map((p) => p.gap)}
+                highlight={hovered}
+              />
             </div>
           </div>
         {/each}

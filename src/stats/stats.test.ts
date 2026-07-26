@@ -59,6 +59,16 @@ describe("entryTrends", () => {
     expect(gapAcrossDays).toBeGreaterThan(gapWithinDay * 5);
   });
 
+  it("flags a point whose segment bridges an empty day (>1 day gap)", () => {
+    const entries = [
+      entryOn(daysAgo(5), (e) => { e.metrics.mood = 5; }),
+      entryOn(daysAgo(4), (e) => { e.metrics.mood = 6; }), // adjacent day: no gap
+      entryOn(daysAgo(1), (e) => { e.metrics.mood = 7; }), // 3 days later: gap
+    ];
+    const pts = entryTrends(entries, "week").find((s) => s.label === "Mood")!.points;
+    expect(pts.map((p) => p.gap)).toEqual([false, false, true]);
+  });
+
   it("collapses Sleep to one nightly point per day", () => {
     const entries = [
       entryOn(daysAgo(0), (e) => { e.metrics.sleep.score = 7; e.createdAt = `${daysAgo(0)}T08:00:00Z`; }),

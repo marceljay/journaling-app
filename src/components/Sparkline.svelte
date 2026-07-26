@@ -2,14 +2,11 @@
   /**
    * Minimal SVG sparkline. Scales horizontally to its container (viewBox width
    * 100, non-uniform) but keeps strokes crisp and dots round via
-   * non-scaling-stroke. Unlogged days are bridged with a dashed, greyed
-   * interpolation line so gaps still read as gaps. Color = currentColor.
+   * non-scaling-stroke. Each logged value gets a dot; a segment is drawn faint
+   * and dashed where it merely bridges an empty stretch (an unlogged null, or a
+   * caller-marked multi-day gap) so interpolated stretches read as such. Color
+   * = currentColor.
    */
-  interface Segment {
-    kind: "dot" | "line";
-    points: { x: number; y: number }[];
-  }
-
   interface Props {
     values: (number | null)[];
     height?: number;
@@ -19,8 +16,11 @@
      *  points are placed by these instead of evenly by index — used to space a
      *  trend by real time. Omit for the default even spacing. */
     xs?: number[];
+    /** Optional per-value flag: the segment leading into value i bridges a gap
+     *  (>1 day with no entry) and should render faint/dashed. */
+    gaps?: boolean[];
   }
-  let { values, height = 44, highlight = null, xs }: Props = $props();
+  let { values, height = 44, highlight = null, xs, gaps }: Props = $props();
 
   const W = 100;
   const padY = 5;
@@ -61,41 +61,31 @@
     return v == null ? null : { x: xOf(highlight!), y: yOf(v) };
   });
 
-  const segments = $derived.by((): Segment[] => {
-    const x = xOf;
-    const y = yOf;
+  interface Seg {
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    /** Faint + dashed: this segment only bridges an empty stretch. */
+    faint: boolean;
+  }
 
-    const out: Segment[] = [];
-    let run: { i: number; v: number }[] = [];
-    const flush = () => {
-      if (run.length === 1) {
-        const p = run[0];
-        out.push({ kind: "dot", points: [{ x: x(p.i), y: y(p.v) }] });
-      } else if (run.length > 1) {
-        out.push({ kind: "line", points: run.map((p) => ({ x: x(p.i), y: y(p.v) })) });
-      }
-      run = [];
-    };
-    values.forEach((v, i) => {
-      if (v === null) flush();
-      else run.push({ i, v });
-    });
-    flush();
-    return out;
-  });
-
-  /** Dashed connectors across unlogged days: one line per gap between logged neighbors. */
-  const gaps = $derived.by(() => {
-    const out: { x1: number; y1: number; x2: number; y2: number }[] = [];
+  const plot = $derived.by(() => {
+    const lines: Seg[] = [];
+    const dots: { x: number; y: number }[] = [];
     let prev: { i: number; v: number } | null = null;
     values.forEach((v, i) => {
       if (v == null) return;
-      if (prev && i - prev.i > 1) {
-        out.push({ x1: xOf(prev.i), y1: yOf(prev.v), x2: xOf(i), y2: yOf(v) });
+      dots.push({ x: xOf(i), y: yOf(v) });
+      if (prev) {
+        // Faint when the segment merely bridges a stretch with no logged value:
+        // skipped null indices, or a caller-flagged multi-day gap.
+        const faint = i - prev.i > 1 || gaps?.[i] === true;
+        lines.push({ x1: xOf(prev.i), y1: yOf(prev.v), x2: xOf(i), y2: yOf(v), faint });
       }
       prev = { i, v };
     });
-    return out;
+    return { lines, dots };
   });
 </script>
 
@@ -122,42 +112,27 @@
     style:margin-left="{PAD_LEFT}px"
     style:width="calc(100% - {PAD_LEFT}px)"
   >
-    {#each gaps as g, i (i)}
+    {#each plot.lines as s, i (i)}
       <line
-        x1={g.x1}
-        y1={g.y1}
-        x2={g.x2}
-        y2={g.y2}
-        class="stroke-faint"
-        stroke-width="1.5"
-        stroke-dasharray="2 3"
+        x1={s.x1}
+        y1={s.y1}
+        x2={s.x2}
+        y2={s.y2}
+        class={s.faint ? "stroke-faint" : ""}
+        stroke={s.faint ? undefined : "currentColor"}
+        stroke-width={s.faint ? 1.5 : 2}
+        stroke-dasharray={s.faint ? "2 3" : null}
         stroke-linecap="round"
+        stroke-linejoin="round"
         vector-effect="non-scaling-stroke"
       />
     {/each}
-    {#each segments as seg, i (i)}
-      {#if seg.kind === "dot"}
-        <line
-          x1={seg.points[0].x}
-          y1={seg.points[0].y}
-          x2={seg.points[0].x}
-          y2={seg.points[0].y}
-          stroke="currentColor"
-          stroke-width="3.5"
-          stroke-linecap="round"
-          vector-effect="non-scaling-stroke"
-        />
-      {:else}
-        <polyline
-          points={seg.points.map((p) => `${p.x},${p.y}`).join(" ")}
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          vector-effect="non-scaling-stroke"
-        />
-      {/if}
+    <!-- A dot at every logged entry: a currentColor disc with a small surface
+         core, so it reads as an open ring against the line (and stays round
+         under the non-uniform viewBox via non-scaling-stroke). -->
+    {#each plot.dots as d, i (i)}
+      <line x1={d.x} y1={d.y} x2={d.x} y2={d.y} stroke="currentColor" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+      <line x1={d.x} y1={d.y} x2={d.x} y2={d.y} stroke="var(--color-night-2)" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke" />
     {/each}
     {#if marker}
       <!-- Scrub marker: an 8px dot with a 2px surface ring, drawn as zero-length

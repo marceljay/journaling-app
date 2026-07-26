@@ -374,6 +374,7 @@
             <Sparkline
               values={trend.points.map((p) => p.value)}
               xs={trend.points.map((p) => p.x)}
+              gaps={trend.points.map((p) => p.gap)}
               highlight={trendHover}
               height={72}
             />
