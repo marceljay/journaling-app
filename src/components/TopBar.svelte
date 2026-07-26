@@ -37,7 +37,7 @@
     <div class="flex min-w-0 flex-col gap-0.5">
       <span class="font-serif text-[1.4rem] font-medium leading-none text-ivory">{title}</span>
       {#if subtitle}
-        <span class="font-mono text-[0.68rem] uppercase tracking-[0.16em] text-ember">{subtitle}</span>
+        <span class="font-mono text-[0.68rem] uppercase leading-none tracking-[0.16em] text-ember">{subtitle}</span>
       {/if}
     </div>
   {/if}
