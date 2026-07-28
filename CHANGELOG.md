@@ -5,6 +5,11 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- Settings now ends with an **About** section naming the commit the app was
+  built from — short sha, its date, and a `+dirty` marker when the build came
+  from uncommitted changes. The sha links to that exact commit on GitHub, and a
+  **Source code** row links to the repository. Useful for telling which build an
+  installed PWA is actually running when something looks wrong.
 - Stats now treat the day as a 24-hour timeline instead of collapsing it to one
   number. The **Trends** charts plot one point per entry (no more same-day
   averaging), spaced by real time — two entries a couple of hours apart sit close

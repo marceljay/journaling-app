@@ -35,6 +35,7 @@
   import Toggle from "../components/Toggle.svelte";
   import InfoTip from "../components/InfoTip.svelte";
   import PageNav from "../components/PageNav.svelte";
+  import { buildDate, commitShort, commitUrl, dirty, repoUrl } from "../lib/build-info";
 
   interface Props {
     onJournal: () => void;
@@ -55,6 +56,7 @@
     encryption: "encryption encrypt password pin session security",
     backup: "backup transfer export import file",
     danger: "danger zone erase delete wipe reset",
+    about: "about build version commit source code github repository",
   };
   const show = (kw: string) => q === "" || kw.includes(q);
   const anyMatch = $derived(q === "" || Object.values(SEC).some((k) => k.includes(q)));
@@ -453,6 +455,38 @@
   <fieldset class="settings-section" class:hidden={!show(SEC.danger)}>
     <legend>Danger zone</legend>
     <button class="danger" onclick={() => (showWipeAll = true)}>Erase all data</button>
+  </fieldset>
+
+  <fieldset class="settings-section" class:hidden={!show(SEC.about)}>
+    <legend>
+      About
+      <InfoTip label="About this build">
+        The commit this copy of the app was built from — worth quoting if you report a problem, since it pins down
+        exactly which code you were running. The source is public.
+      </InfoTip>
+    </legend>
+    <div class="setting-row">
+      <span class="setting-label">Build</span>
+      <span class="flex min-w-0 items-center gap-2 text-[0.9rem]">
+        {#if commitUrl}
+          <a class="ext-link font-mono" href={commitUrl} target="_blank" rel="noreferrer">{commitShort}</a>
+        {:else}
+          <span class="font-mono text-muted">{commitShort || "unknown"}</span>
+        {/if}
+        {#if dirty}
+          <span class="font-mono text-muted" title="Built from uncommitted changes">+dirty</span>
+        {/if}
+        {#if buildDate}
+          <span class="text-muted">{buildDate}</span>
+        {/if}
+      </span>
+    </div>
+    {#if repoUrl}
+      <div class="setting-row">
+        <span class="setting-label">Source code</span>
+        <a class="ext-link text-[0.9rem]" href={repoUrl} target="_blank" rel="noreferrer">GitHub ↗</a>
+      </div>
+    {/if}
   </fieldset>
 
   {#if !anyMatch}

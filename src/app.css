@@ -291,6 +291,16 @@
     @apply flex min-w-0 items-center gap-1.5 text-[0.92rem] text-ivory;
   }
 
+  /* Links out of the app (the About build/source links). Underlined rather than
+     colour-only so they read as links in both themes, and tall enough to be a
+     comfortable touch target on the phone. */
+  .ext-link {
+    @apply inline-flex min-h-[44px] items-center whitespace-nowrap text-ember underline decoration-haze underline-offset-[3px];
+    &:hover {
+      @apply text-ember-2 decoration-ember;
+    }
+  }
+
   .status {
     @apply min-h-[1.3em] font-mono text-[0.88rem];
     &.ok {
