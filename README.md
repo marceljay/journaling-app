@@ -46,6 +46,13 @@ data lives encrypted in your browser and, optionally, in a single portable
   `.journal` file (Web Share on mobile, download otherwise) and merge on
   import. Optional File System Access folder auto-sync where supported.
 - **Full-text search** across body, tags, and notes.
+- **Offline copy** — Settings → "Offline copy" saves the entire app as one
+  self-contained HTML file (~1.4 MB, all JS/CSS/fonts inlined). Open it from a
+  disk, USB stick or synced folder and it runs with no server and no network.
+  It contains the app only, never your entries: browser storage is per-origin,
+  so a saved copy starts empty and you move data across with export/import.
+  Note that a `file://` copy shares one storage origin with every other local
+  page in that browser — keep encryption on if that matters to you.
 
 ## Getting started
 
@@ -72,7 +79,8 @@ sample journal (100 entries)** link seeds a deterministic ~4-month sample vault
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Start the Vite dev server |
-| `npm run build` | Type-check (`svelte-check`) and build for production |
+| `npm run build` | Type-check (`svelte-check`), build the packed offline copy, then build for production |
+| `npm run build:packed` | Build only the single-file offline copy into `dist-packed/` |
 | `npm run preview` | Preview the production build locally |
 | `npm run lint` | Type-check only (`svelte-check`) |
 | `npm test` | Run the Vitest suite once |

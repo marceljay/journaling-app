@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- **Offline copy**: Settings → "Offline copy" saves the whole app as a single
+  self-contained HTML file (~1.4 MB — every script, stylesheet and font inlined,
+  no service worker, no manifest). Open it from a disk, a USB stick or a synced
+  folder and it runs with no server and no network. It holds the app only, not
+  your entries — a saved copy starts empty, and export/import moves the journal
+  across. The file is precached, so you can save a copy while already offline.
 - Settings now ends with an **About** section naming the commit the app was
   built from — short sha, its date, and a `+dirty` marker when the build came
   from uncommitted changes. The sha links to that exact commit on GitHub, and a

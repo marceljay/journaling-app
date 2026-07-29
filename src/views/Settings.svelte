@@ -36,6 +36,7 @@
   import InfoTip from "../components/InfoTip.svelte";
   import PageNav from "../components/PageNav.svelte";
   import { buildDate, commitShort, commitUrl, dirty, repoUrl } from "../lib/build-info";
+  import { canDownloadPacked, downloadPackedApp } from "../sync/packed";
 
   interface Props {
     onJournal: () => void;
@@ -55,11 +56,17 @@
     datetime: "date time 24-hour clock format timezone european us day cutoff new day starts",
     encryption: "encryption encrypt password pin session security",
     backup: "backup transfer export import file",
+    offline: "offline copy download html single file portable usb no server standalone",
     danger: "danger zone erase delete wipe reset",
     about: "about build version commit source code github repository",
   };
   const show = (kw: string) => q === "" || kw.includes(q);
-  const anyMatch = $derived(q === "" || Object.values(SEC).some((k) => k.includes(q)));
+  // Sections that can't render in this build don't count as matches, or a search
+  // for "usb" would suppress the "nothing matched" line and show nothing.
+  const searchable = Object.entries(SEC)
+    .filter(([id]) => id !== "offline" || canDownloadPacked)
+    .map(([, kw]) => kw);
+  const anyMatch = $derived(q === "" || searchable.some((k) => k.includes(q)));
 
   const encrypted = $derived.by(() => {
     stateVersion();
@@ -268,6 +275,19 @@
     await setDateLocale(dateEuropean ? DATE_LOCALE_US : DATE_LOCALE_EUROPEAN);
     flash(dateEuropean ? "Switched to US dates (MM/DD/YYYY)." : "Switched to European dates (DD/MM/YYYY).");
   }
+  let savingPacked = $state(false);
+  async function saveOfflineCopy() {
+    savingPacked = true;
+    flash("Preparing the offline copy…");
+    try {
+      await downloadPackedApp();
+      flash("Offline copy saved — open the file in any browser.");
+    } catch (e) {
+      flash(e instanceof Error ? e.message : "Couldn't save the offline copy.", true);
+    } finally {
+      savingPacked = false;
+    }
+  }
   async function eraseAll() {
     await wipeAll();
     location.reload();
@@ -451,6 +471,22 @@
     <button class="primary" onclick={() => void exportVault()}>Export…</button>
     <button class="secondary" onclick={startImport}>Import…</button>
   </fieldset>
+
+  {#if canDownloadPacked}
+    <fieldset class="settings-section" class:hidden={!show(SEC.offline)}>
+      <legend>
+        Offline copy
+        <InfoTip label="About the offline copy">
+          Saves this whole app as one HTML file — open it from your disk, a USB stick or a synced folder and it runs
+          with no server and no internet. The file holds the app only, <b class="font-semibold text-ivory">not your
+            entries</b>: a copy starts empty, so use Export here and Import there to carry your journal across.
+        </InfoTip>
+      </legend>
+      <button class="primary" disabled={savingPacked} onclick={() => void saveOfflineCopy()}>
+        {savingPacked ? "Saving…" : "Save offline copy…"}
+      </button>
+    </fieldset>
+  {/if}
 
   <fieldset class="settings-section" class:hidden={!show(SEC.danger)}>
     <legend>Danger zone</legend>

@@ -4,6 +4,7 @@
 # Build / deps / scratch
 node_modules/
 dist/
+dist-packed/
 dist-ssr/
 _scratch/
 *.local
