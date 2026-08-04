@@ -65,6 +65,8 @@ export type Period = "week" | "month" | "quarter";
 
 /** One entry's reading, for the per-entry trend (no same-day averaging). */
 export interface TrendPoint {
+  /** The entry behind this point, so a chart can open it. */
+  id: string;
   /** Journal day (YYYY-MM-DD) the entry counts for. */
   date: string;
   /** Local HH:MM the entry was written. */
@@ -119,22 +121,19 @@ export function entryTrends(entries: Entry[], period: Period, cutoff = "00:00"):
   return entryTrendsOverDays(entries, PERIOD_DAYS[period], cutoff);
 }
 
-/** As {@link entryTrends}, over an explicit trailing-day window (home strip). */
-export function entryTrendsOverDays(entries: Entry[], days: number, cutoff = "00:00"): EntryTrend[] {
-  const today = midnight(new Date());
-  // Time axis: [now − days, now] in ms. A point's x is its real clock position
-  // in that window, so spacing reflects hours elapsed, not entry count.
-  const now = Date.now();
-  const startMs = now - days * 86_400_000;
-  const span = now - startMs;
-  const timeOf = (e: Entry) => new Date(`${e.date}T${e.time || "12:00"}`).getTime();
+/** An entry's position on the time axis (its stated date + time, local). */
+const timeOf = (e: Entry) => new Date(`${e.date}T${e.time || "12:00"}`).getTime();
 
-  const inWindow = entries
-    .filter((e) => {
-      const diff = dayDiff(journalDayOf(e, cutoff), today);
-      return diff >= 0 && diff < days;
-    })
-    .sort((a, b) => timeOf(a) - timeOf(b));
+/**
+ * Shared core: plot an already-filtered set of entries onto the axis
+ * [startMs, endMs]. Callers decide *which* entries belong in the window —
+ * the trailing-day presets select by journal day, the zoomable chart by
+ * timestamp — because those two answer differently for an entry stamped later
+ * today, and the presets' answer is the one the home strip has always used.
+ */
+function buildTrends(inWindow: Entry[], startMs: number, endMs: number, cutoff: string): EntryTrend[] {
+  const span = Math.max(1, endMs - startMs);
+  const ordered = [...inWindow].sort((a, b) => timeOf(a) - timeOf(b));
 
   const daysBetween = (a: string, b: string) =>
     Math.round((Date.parse(`${b}T00:00`) - Date.parse(`${a}T00:00`)) / 86_400_000);
@@ -143,7 +142,7 @@ export function entryTrendsOverDays(entries: Entry[], days: number, cutoff = "00
     const points: TrendPoint[] = [];
     const seenDay = new Set<string>();
     let prevDay: string | null = null;
-    for (const e of inWindow) {
+    for (const e of ordered) {
       const v = get(e);
       if (v === null) continue;
       const day = journalDayOf(e, cutoff);
@@ -152,11 +151,54 @@ export function entryTrendsOverDays(entries: Entry[], days: number, cutoff = "00
       const x = Math.min(1, Math.max(0, (timeOf(e) - startMs) / span));
       // Gap = a whole calendar day (or more) with no plotted entry in between.
       const gap = prevDay !== null && daysBetween(prevDay, day) > 1;
-      points.push({ date: day, time: e.time, value: v, x, gap });
+      points.push({ id: e.id, date: day, time: e.time, value: v, x, gap });
       prevDay = day;
     }
     return { label, points, avg: mean(points.map((p) => p.value)) };
   });
+}
+
+/** As {@link entryTrends}, over an explicit trailing-day window (home strip). */
+export function entryTrendsOverDays(entries: Entry[], days: number, cutoff = "00:00"): EntryTrend[] {
+  const today = midnight(new Date());
+  // Time axis: [now − days, now] in ms. A point's x is its real clock position
+  // in that window, so spacing reflects hours elapsed, not entry count.
+  const now = Date.now();
+  const inWindow = entries.filter((e) => {
+    const diff = dayDiff(journalDayOf(e, cutoff), today);
+    return diff >= 0 && diff < days;
+  });
+  return buildTrends(inWindow, now - days * 86_400_000, now, cutoff);
+}
+
+/**
+ * Per-entry trend over an arbitrary time range — what the zoomable trend charts
+ * pan and zoom over. Unlike the trailing-day presets this selects by timestamp,
+ * so the window can be any slice of history, down to a few hours.
+ */
+export function entryTrendsInRange(
+  entries: Entry[],
+  startMs: number,
+  endMs: number,
+  cutoff = "00:00",
+): EntryTrend[] {
+  const inWindow = entries.filter((e) => {
+    const t = timeOf(e);
+    return t >= startMs && t <= endMs;
+  });
+  return buildTrends(inWindow, startMs, endMs, cutoff);
+}
+
+/**
+ * Oldest → newest entry timestamps, the limit a chart may zoom out to.
+ * Null when nothing is logged. The end is never earlier than now, so "all
+ * history" always runs up to today rather than stopping at the last entry.
+ */
+export function trendExtent(entries: Entry[]): { startMs: number; endMs: number } | null {
+  if (entries.length === 0) return null;
+  const times = entries.map(timeOf).filter((t) => Number.isFinite(t));
+  if (times.length === 0) return null;
+  return { startMs: Math.min(...times), endMs: Math.max(Date.now(), ...times) };
 }
 
 export function periodCaption(period: Period): string {

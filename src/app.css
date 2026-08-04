@@ -291,6 +291,19 @@
     @apply flex min-w-0 items-center gap-1.5 text-[0.92rem] text-ivory;
   }
 
+  /* Zoom / pan controls on a trend chart. Small, quiet squares that sit under
+     the plot — the gestures are the primary interaction, these are the
+     discoverable and keyboard-reachable path to the same thing. */
+  .chart-btn {
+    @apply flex h-[26px] w-[26px] items-center justify-center rounded-sm border border-haze bg-transparent p-0 font-mono text-[0.8rem] leading-none text-muted;
+    &:hover:not(:disabled) {
+      @apply border-ember text-ember;
+    }
+    &:disabled {
+      @apply opacity-35;
+    }
+  }
+
   /* Links out of the app (the About build/source links). Underlined rather than
      colour-only so they read as links in both themes, and tall enough to be a
      comfortable touch target on the phone. */

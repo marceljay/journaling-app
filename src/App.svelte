@@ -252,7 +252,11 @@
         onStats={() => goToolbar(statsHash)}
         onSettings={() => goToolbar(settingsHash)}
       />
-      <Stats onJournal={() => go(listHash)} onStats={() => goToolbar(statsHash)} />
+      <Stats
+        onJournal={() => go(listHash)}
+        onStats={() => goToolbar(statsHash)}
+        onOpenEntry={(id) => go(entryHash(id))}
+      />
     {/if}
   {/key}
 {/if}

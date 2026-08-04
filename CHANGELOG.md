@@ -5,6 +5,19 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- **The Stats trend charts zoom and pan.** Each of the four cards now owns its
+  own window into your history: pinch, drag, scroll-wheel, or the −/+/‹/› buttons
+  under it move that window anywhere in the journal — out to every entry you've
+  written, well past the Week/Month/Quarter windows. Cards zoom independently, so
+  you can hold Mood on the last three days while Energy shows the whole year, and
+  the period tabs reset them all to a known window. Zooming clamps to the journal's
+  real extent, so panning can't drift off into empty time.
+- **Tap a point on a trend chart to see that entry** — its weekday, date, time
+  and value, with an "Open entry" link straight into the editor. Tapping the same
+  point again clears it. On a desktop, hovering still previews without pinning.
+- Trend charts now work by touch at all: they previously responded only to a
+  mouse hover, so on a phone the readout was unreachable. Horizontal drags pan the
+  chart while vertical drags still scroll the page.
 - **Offline copy**: Settings → "Offline copy" saves the whole app as a single
   self-contained HTML file (~1.4 MB — every script, stylesheet and font inlined,
   no service worker, no manifest). Open it from a disk, a USB stick or a synced
