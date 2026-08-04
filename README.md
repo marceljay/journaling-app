@@ -32,13 +32,20 @@ data lives encrypted in your browser and, optionally, in a single portable
   stored per entry and reconciled to your current questions on load.
 - **Statistics** — entry counts, date range, average metrics and time in bed,
   nap stats (days napped, average length, fell-asleep tally), checklist answer
-  rates, most-used tags, per-metric trend sparklines (Week / Month /
-  Quarter), logging-cadence bars, and a 16-week contribution heatmap.
+  rates, and most-used tags. **Trends** (Week / Month / Quarter) plot one point
+  per entry spaced by real time rather than one average a day, mark each entry
+  with a dot, and fade/dash the line across gaps of more than a day; scrub the
+  chart to read an entry's date, time and value. **Time of day** averages each
+  momentary reading (mood/energy/health) by the hour it was logged, surfacing
+  things like an afternoon energy dip (Sleep is excluded, since its score is
+  last night's, not the log time's). Rounded out by logging-cadence bars and a
+  16-week contribution heatmap.
 - **Habit correlations** — point-biserial correlation between each checklist
   question (plus a derived "Napped" habit once any nap is logged) and each
-  metric, with minimum-sample and effect-size guardrails, surfaced as
-  *suggestive only*. See [ARCHITECTURE.md](./ARCHITECTURE.md) for the
-  reasoning behind questions-vs-tags.
+  metric, grouped under their category as a heading, with minimum-sample and
+  effect-size guardrails, surfaced as *suggestive only*. See
+  [ARCHITECTURE.md](./ARCHITECTURE.md) for the reasoning behind
+  questions-vs-tags.
 - **Timeline navigation** — entry list grouped by month/year with a vertical
   scrubber rail you tap or drag to jump to a date.
 - **Autosave** (default) or a manual-save toggle with a floating Save button.
@@ -53,6 +60,10 @@ data lives encrypted in your browser and, optionally, in a single portable
   so a saved copy starts empty and you move data across with export/import.
   Note that a `file://` copy shares one storage origin with every other local
   page in that browser — keep encryption on if that matters to you.
+- **About** — Settings ends with a section naming the commit the running build
+  was built from (short sha, its date, a `+dirty` marker for uncommitted
+  builds) linking to that commit on GitHub, plus a link to the source
+  repository.
 
 ## Getting started
 
@@ -97,7 +108,8 @@ sample journal (100 entries)** link seeds a deterministic ~4-month sample vault
   (replacing native `prompt()`/`confirm()` in Settings and the Editor's delete
   confirmation) and `Tabs` (the markdown Write/Split/Preview toggle and the
   Stats period switcher).
-- **`vite-plugin-pwa`** for the offline service worker.
+- **`vite-plugin-pwa`** for the offline service worker;
+  **`vite-plugin-singlefile`** packs the standalone offline-copy HTML file.
 - **`idb-keyval`** for IndexedDB storage; **Web Crypto** for encryption.
 - **`marked`** + **`dompurify`** for safe Markdown rendering.
 - Self-hosted fonts via `@fontsource`: Fraunces (journal voice), Hanken Grotesk
@@ -118,10 +130,10 @@ src/
   models/      data model & entry normalization (types.ts)
   stats/       statistics, trends, correlations
   search/      full-text search
-  sync/        folder auto-sync
-  lib/         framework-agnostic helpers (sleep.ts, datetime.ts) plus the
-               Svelte-specific state store adapter (store.svelte.ts) and
-               shared actions (actions.ts)
+  sync/        folder auto-sync + the offline-copy download (packed.ts)
+  lib/         framework-agnostic helpers (sleep.ts, datetime.ts, build-info.ts)
+               plus the Svelte-specific state store adapter (store.svelte.ts)
+               and shared actions (actions.ts)
   components/  reusable Svelte components (TopBar, Slider, TagInput,
                Checklist, Sparkline, MetricBlock, Dialog wrappers, icons/)
   views/       one Svelte component per route (List, Editor, Stats,
