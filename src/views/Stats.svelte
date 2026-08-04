@@ -1,15 +1,15 @@
 <script lang="ts">
   import { Tabs } from "bits-ui";
-  import TrendChart from "../components/TrendChart.svelte";
+  import TrendCard from "../components/TrendCard.svelte";
   import PageNav from "../components/PageNav.svelte";
   import InfoTip from "../components/InfoTip.svelte";
   import { getChecklists, getDateLocale, getDayCutoff, getVault } from "../state";
   import {
     computeStats,
+    entryTrends,
     loggingHeatmap,
     periodCaption,
     timeOfDay,
-    trendExtent,
     weekdayCounts,
     type Period,
   } from "../stats/stats";
@@ -24,10 +24,10 @@
   interface Props {
     onJournal: () => void;
     onStats: () => void;
-    /** Open one entry in the editor — from tapping a point on a trend chart. */
-    onOpenEntry: (id: string) => void;
+    /** Open the full-page chart for one metric. */
+    onOpenTrend: (metric: string) => void;
   }
-  let { onJournal, onStats, onOpenEntry }: Props = $props();
+  let { onJournal, onStats, onOpenTrend }: Props = $props();
 
   const entries = getVault().entries;
   const cutoff = getDayCutoff();
@@ -58,15 +58,7 @@
   ];
   let period = $state<Period>("week");
   // Per-entry trend: every entry is its own point (no same-day averaging).
-  // The tabs pick each chart's *starting* window; from there every card zooms
-  // and pans on its own, out to the whole journal.
-  const PERIOD_DAYS: Record<Period, number> = { week: 7, month: 30, quarter: 91 };
-  const trendPreset = $derived.by(() => {
-    const endMs = Date.now();
-    return { startMs: endMs - PERIOD_DAYS[period] * 86_400_000, endMs };
-  });
-  const extent = trendExtent(entries);
-  const METRICS = ["Mood", "Energy", "Sleep", "Health"];
+  const trends = $derived(entryTrends(entries, period, cutoff));
   const caption = $derived(periodCaption(period));
 
   const tod = $derived(timeOfDay(entries));
@@ -291,20 +283,11 @@
       </div>
       <p class="muted small mt-1 mb-0">
         One point per entry, spaced by time — entries hours apart sit close, days apart sit far.
-        Each chart zooms on its own — pinch, drag, scroll-wheel or the buttons under it move its window
-        anywhere in the journal, and the tabs above reset them all. Tap a point to see that entry.
+        Expand a chart to zoom and pan across your whole journal.
       </p>
       <div class="mt-3 grid grid-cols-2 gap-3.5 max-[460px]:grid-cols-1">
-        {#each METRICS as label (label)}
-          <TrendChart
-            {entries}
-            {label}
-            {cutoff}
-            {extent}
-            preset={trendPreset}
-            dateLocale={getDateLocale()}
-            {onOpenEntry}
-          />
+        {#each trends as t (t.label)}
+          <TrendCard trend={t} dateLocale={getDateLocale()} onExpand={() => onOpenTrend(t.label)} />
         {/each}
       </div>
     </fieldset>

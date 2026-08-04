@@ -14,7 +14,7 @@
   } from "./state";
   import { hasSessionPin } from "./crypto/pin";
   import { resolveTimeZone } from "./lib/datetime";
-  import { entryHash, listHash, newHash, parseRoute, settingsHash, statsHash, type Route } from "./router";
+  import { entryHash, listHash, newHash, parseRoute, settingsHash, statsHash, trendHash, type Route } from "./router";
   import { stateVersion } from "./lib/store.svelte";
 
   import TopBar from "./components/TopBar.svelte";
@@ -25,6 +25,7 @@
   import Editor from "./views/Editor.svelte";
   import Settings from "./views/Settings.svelte";
   import Stats from "./views/Stats.svelte";
+  import TrendDetail from "./views/TrendDetail.svelte";
 
   // `null` = still booting (checking IndexedDB) -- deliberately distinct from
   // "empty" so the onboarding/new-password flow can never render before we
@@ -35,7 +36,10 @@
   let route = $state<Route>(parseRoute(location.hash));
   const routeKey = $derived.by(() => {
     const r = route; // snapshot so TS can narrow the discriminated union below
-    return r.name === "editor" ? `editor:${r.entryId ?? "new"}` : r.name;
+    if (r.name === "editor") return `editor:${r.entryId ?? "new"}`;
+    // Keyed by metric so switching charts from the URL remounts the page.
+    if (r.name === "trend") return `trend:${r.metric}`;
+    return r.name;
   });
 
   const showLock = $derived.by(() => {
@@ -108,13 +112,16 @@
     // existing entry returns to itself and everything else falls back to the list.
     if (from === "list" || from === "editor")
       toolbarOrigin = route.name === "editor" && route.entryId ? location.hash : listHash;
-    if (from === "stats" || from === "settings") location.replace(hash);
+    if (from === "stats" || from === "settings" || from === "trend") location.replace(hash);
     else go(hash);
   }
 
-  /** The Back button: editor -> list; stats/settings -> where they were entered from. */
+  /** The Back button: editor -> list; a trend chart -> the Stats page it was
+   *  expanded from; stats/settings -> where they were entered from. */
   function goBack(): void {
-    go(route.name === "editor" ? listHash : (toolbarOrigin ?? listHash));
+    if (route.name === "editor") return go(listHash);
+    if (route.name === "trend") return go(statsHash);
+    go(toolbarOrigin ?? listHash);
   }
 
   function handleOnboardingDone(): void {
@@ -255,8 +262,17 @@
       <Stats
         onJournal={() => go(listHash)}
         onStats={() => goToolbar(statsHash)}
-        onOpenEntry={(id) => go(entryHash(id))}
+        onOpenTrend={(metric) => go(trendHash(metric))}
       />
+    {:else if route.name === "trend"}
+      <TopBar
+        title="Trend"
+        onBack={goBack}
+        active="stats"
+        onStats={() => goToolbar(statsHash)}
+        onSettings={() => goToolbar(settingsHash)}
+      />
+      <TrendDetail metric={route.metric} onOpenEntry={(id) => go(entryHash(id))} />
     {/if}
   {/key}
 {/if}

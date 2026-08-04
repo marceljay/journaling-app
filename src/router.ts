@@ -4,7 +4,9 @@ export type Route =
   | { name: "list" }
   | { name: "editor"; entryId: string | null }
   | { name: "settings" }
-  | { name: "stats" };
+  | { name: "stats" }
+  /** Full-page chart for one metric, opened from a Stats trend card. */
+  | { name: "trend"; metric: string };
 
 export function parseRoute(hash: string): Route {
   const clean = hash.replace(/^#\/?/, "");
@@ -18,6 +20,9 @@ export function parseRoute(hash: string): Route {
       return { name: "settings" };
     case "stats":
       return { name: "stats" };
+    case "trend":
+      // A bare or unknown #/trend falls back to Stats, where the charts live.
+      return id ? { name: "trend", metric: id } : { name: "stats" };
     default:
       return { name: "list" };
   }
@@ -28,3 +33,4 @@ export const newHash = "#/new";
 export const settingsHash = "#/settings";
 export const statsHash = "#/stats";
 export const entryHash = (id: string): string => `#/entry/${id}`;
+export const trendHash = (metric: string): string => `#/trend/${metric.toLowerCase()}`;

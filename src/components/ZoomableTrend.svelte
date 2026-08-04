@@ -1,14 +1,12 @@
 <script lang="ts">
   /**
-   * One metric's trend, zoomable and pannable in place.
+   * A big, zoomable, pannable trend chart — the body of the full-page view.
    *
-   * The card owns its own window into history: the period tabs above set the
-   * starting range, and from there wheel / pinch / drag (or the −, ＋ and Reset
-   * buttons) move and scale it independently of the other cards, out to the
-   * whole journal. Selecting a point shows that entry and offers to open it.
-   *
-   * Buttons exist alongside the gestures deliberately: gestures are undiscoverable
-   * and unreachable by keyboard, and the chart is 44px tall on a phone.
+   * It owns a window into history: the preset sets where it starts, and from
+   * there wheel / pinch / drag (or the buttons under it) move and scale it out
+   * to the whole journal. Selecting a point shows that entry and offers to open
+   * it. Buttons sit alongside the gestures deliberately — gestures are
+   * undiscoverable and unreachable by keyboard.
    */
   import Sparkline from "./Sparkline.svelte";
   import { entryTrendsInRange, type EntryTrend } from "../stats/stats";
@@ -16,17 +14,18 @@
 
   interface Props {
     entries: Entry[];
-    /** Which metric this card plots — matches EntryTrend.label. */
+    /** Which metric to plot — matches EntryTrend.label. */
     label: string;
-    /** Range the period tabs select; changing it resets this card's zoom. */
+    /** Range the period presets select; changing it resets the zoom. */
     preset: { startMs: number; endMs: number };
     /** How far out zooming may go (oldest entry → now). */
     extent: { startMs: number; endMs: number } | null;
     cutoff: string;
     dateLocale: string;
+    height?: number;
     onOpenEntry: (id: string) => void;
   }
-  let { entries, label, preset, extent, cutoff, dateLocale, onOpenEntry }: Props = $props();
+  let { entries, label, preset, extent, cutoff, dateLocale, height = 200, onOpenEntry }: Props = $props();
 
   /** Never zoom in past this span, or a single entry fills the chart. */
   const MIN_SPAN_MS = 2 * 3_600_000;
@@ -233,10 +232,10 @@
   });
 </script>
 
-<div class="rounded-sm border border-haze-soft bg-night-2 px-3.5 pb-2 pt-3 text-ember">
-  <div class="mb-1.5 flex items-baseline justify-between gap-2">
-    <span class="text-[0.72rem] uppercase tracking-[0.1em] text-muted">{label}</span>
-    <span class="truncate font-mono text-[0.78rem] text-ember">{readout}</span>
+<div class="text-ember">
+  <div class="mb-2 flex items-baseline justify-between gap-2">
+    <span class="truncate font-mono text-[0.72rem] text-faint">{rangeCaption}</span>
+    <span class="truncate font-mono text-[0.92rem] text-ember">{readout}</span>
   </div>
 
   <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -253,6 +252,7 @@
     onwheel={onWheel}
   >
     <Sparkline
+      {height}
       values={trend.points.map((p) => p.value)}
       xs={trend.points.map((p) => p.x)}
       gaps={trend.points.map((p) => p.gap)}
@@ -260,43 +260,28 @@
     />
   </div>
 
-  <div class="mt-1 flex items-center justify-between gap-2">
-    <span class="truncate font-mono text-[0.66rem] text-faint">{rangeCaption}</span>
-    <div class="flex items-center gap-0.5">
-      <button type="button" class="chart-btn" aria-label="{label}: zoom out" onclick={() => zoomBy(1 / ZOOM_STEP)}>−</button>
-      <button type="button" class="chart-btn" aria-label="{label}: zoom in" onclick={() => zoomBy(ZOOM_STEP)}>+</button>
-      <button
-        type="button"
-        class="chart-btn"
-        aria-label="{label}: earlier"
-        onclick={() => panBy(-0.4)}
-        disabled={view.startMs <= limit.startMs}>‹</button
-      >
-      <button
-        type="button"
-        class="chart-btn"
-        aria-label="{label}: later"
-        onclick={() => panBy(0.4)}
-        disabled={view.endMs >= limit.endMs}>›</button
-      >
-      {#if zoomed}
-        <button type="button" class="chart-btn !w-auto px-1.5 text-[0.68rem]" onclick={() => (range = null)}>Reset</button>
-      {/if}
-    </div>
+  <div class="mt-2.5 flex items-center justify-center gap-1.5">
+    <button type="button" class="chart-btn" aria-label="Earlier" onclick={() => panBy(-0.4)} disabled={view.startMs <= limit.startMs}>‹</button>
+    <button type="button" class="chart-btn" aria-label="Zoom out" onclick={() => zoomBy(1 / ZOOM_STEP)}>−</button>
+    <button type="button" class="chart-btn" aria-label="Zoom in" onclick={() => zoomBy(ZOOM_STEP)}>+</button>
+    <button type="button" class="chart-btn" aria-label="Later" onclick={() => panBy(0.4)} disabled={view.endMs >= limit.endMs}>›</button>
+    <button type="button" class="chart-btn !w-auto px-2.5 text-[0.72rem]" disabled={!zoomed} onclick={() => (range = null)}>Reset</button>
   </div>
 
   {#if chosen}
-    <div class="mt-1.5 rounded-sm border border-haze-soft bg-dusk px-2.5 py-2">
+    <div class="mt-3 rounded-sm border border-haze-soft bg-night-2 px-3 py-2.5">
       <div class="flex items-baseline justify-between gap-2">
-        <span class="font-mono text-[0.72rem] text-muted">
+        <span class="font-mono text-[0.78rem] text-muted">
           {fmtDate(chosen.date, { weekday: "short", day: "numeric", month: "short" })} · {chosen.time}
         </span>
-        <span class="font-mono text-[0.78rem] text-ember">{chosen.value.toFixed(1)}</span>
+        <span class="font-mono text-[0.92rem] text-ember">{chosen.value.toFixed(1)}</span>
       </div>
-      <button type="button" class="link mt-1 !px-0 text-[0.78rem] text-ember hover:text-ember-2" onclick={() => onOpenEntry(chosen.id)}>
+      <button type="button" class="link mt-1 !px-0 text-[0.82rem] text-ember hover:text-ember-2" onclick={() => onOpenEntry(chosen.id)}>
         Open entry →
       </button>
     </div>
+  {:else}
+    <p class="muted small mt-3 mb-0 text-center">Pinch, drag or scroll the chart to move through your journal. Tap a point to see that entry.</p>
   {/if}
 </div>
 

@@ -291,16 +291,25 @@
     @apply flex min-w-0 items-center gap-1.5 text-[0.92rem] text-ivory;
   }
 
-  /* Zoom / pan controls on a trend chart. Small, quiet squares that sit under
-     the plot — the gestures are the primary interaction, these are the
-     discoverable and keyboard-reachable path to the same thing. */
+  /* Zoom / pan controls under the full-page trend chart. The gestures are the
+     primary interaction; these are the discoverable and keyboard-reachable path
+     to the same thing, so they get a full 44px touch target. */
   .chart-btn {
-    @apply flex h-[26px] w-[26px] items-center justify-center rounded-sm border border-haze bg-transparent p-0 font-mono text-[0.8rem] leading-none text-muted;
+    @apply flex h-[44px] w-[44px] items-center justify-center rounded-sm border border-haze bg-transparent p-0 font-mono text-[0.95rem] leading-none text-muted;
     &:hover:not(:disabled) {
       @apply border-ember text-ember;
     }
     &:disabled {
-      @apply opacity-35;
+      @apply opacity-30;
+    }
+  }
+
+  /* The "open in full" affordance on a compact trend card: quiet until reached
+     for, and a 44px tap target despite the small glyph. */
+  .expand-btn {
+    @apply -m-2.5 flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-sm border-none bg-transparent p-0 text-faint;
+    &:hover {
+      @apply bg-transparent text-ember;
     }
   }
 
