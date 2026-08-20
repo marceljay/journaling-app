@@ -101,6 +101,11 @@ All notable changes to this project are documented here.
   "all rights reserved" placeholder in the README.
 
 ### Fixed
+- Trend dots no longer render skewed into slanted ellipses on iOS/Safari. The
+  chart plotted into a horizontally-stretched coordinate space and leaned on
+  `non-scaling-stroke` to keep the dots round — which WebKit skews under that
+  stretch. The plot now uses a measured, 1:1-pixel coordinate space and draws
+  real circles, so dots stay round in every browser.
 - Opening Settings or Stats while writing a **new** entry and pressing Back no
   longer drops you onto a fresh blank entry — it returns to the journal list
   (a saved entry still returns to itself).

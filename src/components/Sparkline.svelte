@@ -22,10 +22,21 @@
   }
   let { values, height = 44, highlight = null, xs, gaps }: Props = $props();
 
-  const W = 100;
   const padY = 5;
   /** px inset of the data plot from the left edge, clearing the axis and its labels' start. */
   const PAD_LEFT = 10;
+
+  /**
+   * The plot's real pixel width, measured. The viewBox is then 1:1 with pixels
+   * (uniform scale), so dots stay perfectly round and strokes uniform in every
+   * browser. The earlier approach — a fixed 100-wide viewBox stretched with
+   * `preserveAspectRatio="none"` — needed `non-scaling-stroke` to keep the round
+   * dot-caps circular, and iOS/WebKit skews those caps under the non-uniform
+   * transform, rendering the dots as slanted ellipses. A measured, uniform box
+   * sidesteps the whole class of bug. `W` falls back until first measure.
+   */
+  let svgW = $state(0);
+  const W = $derived(svgW || 280);
 
   /**
    * Y domain auto-fits the logged values (whole-number bounds) so a series
@@ -91,12 +102,12 @@
 
 <div class="relative">
   <!-- Scale indication: a hairline y-axis with a tick mark and number at each
-       domain bound, plus the baseline. All drawn as HTML overlays, not SVG —
-       horizontal geometry inside the non-uniform viewBox would stretch with
-       the container. The svg holding the data marks is inset by PAD_LEFT so
-       the trendline never touches the axis; scrub consumers must therefore
-       measure the svg, not this wrapper. The label halo is the card surface,
-       same assumption the scrub-marker ring already makes. -->
+       domain bound, plus the baseline. Drawn as HTML overlays (CSS-positioned
+       in px) rather than in the SVG, so the axis and labels sit at fixed edges
+       regardless of the data plot's width. The svg holding the data marks is
+       inset by PAD_LEFT so the trendline never touches the axis; scrub consumers
+       must therefore measure the svg, not this wrapper. The label halo is the
+       card surface, same assumption the scrub-marker ring already makes. -->
   <span class="sparkline-axis" style:top="{padY}px" style:bottom="{padY}px"></span>
   <span class="sparkline-baseline" style:bottom="{padY - 0.5}px"></span>
   <span class="sparkline-tickmark" style:top="{padY - 0.5}px"></span>
@@ -104,8 +115,8 @@
   <span class="sparkline-tick" style:top="0">{domain.hi}</span>
   <span class="sparkline-tick" style:bottom="0">{domain.lo}</span>
   <svg
+    bind:clientWidth={svgW}
     viewBox="0 0 {W} {height}"
-    preserveAspectRatio="none"
     role="img"
     class="block overflow-visible"
     style:height="{height}px"
@@ -124,39 +135,19 @@
         stroke-dasharray={s.faint ? "2 3" : null}
         stroke-linecap="round"
         stroke-linejoin="round"
-        vector-effect="non-scaling-stroke"
       />
     {/each}
     <!-- A dot at every logged entry: a currentColor disc with a small surface
-         core, so it reads as an open ring against the line (and stays round
-         under the non-uniform viewBox via non-scaling-stroke). -->
+         core, so it reads as an open ring against the line. Real circles under
+         the uniform (1:1-px) viewBox, so they stay round in every browser. -->
     {#each plot.dots as d, i (i)}
-      <line x1={d.x} y1={d.y} x2={d.x} y2={d.y} stroke="currentColor" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke" />
-      <line x1={d.x} y1={d.y} x2={d.x} y2={d.y} stroke="var(--color-night-2)" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+      <circle cx={d.x} cy={d.y} r="2.5" fill="currentColor" />
+      <circle cx={d.x} cy={d.y} r="1.2" fill="var(--color-night-2)" />
     {/each}
     {#if marker}
-      <!-- Scrub marker: an 8px dot with a 2px surface ring, drawn as zero-length
-           round-cap lines so the non-uniform viewBox scaling can't distort it. -->
-      <line
-        x1={marker.x}
-        y1={marker.y}
-        x2={marker.x}
-        y2={marker.y}
-        stroke="var(--color-night-2)"
-        stroke-width="12"
-        stroke-linecap="round"
-        vector-effect="non-scaling-stroke"
-      />
-      <line
-        x1={marker.x}
-        y1={marker.y}
-        x2={marker.x}
-        y2={marker.y}
-        stroke="currentColor"
-        stroke-width="8"
-        stroke-linecap="round"
-        vector-effect="non-scaling-stroke"
-      />
+      <!-- Scrub marker: a 6px-radius dot with a surface ring. -->
+      <circle cx={marker.x} cy={marker.y} r="6" fill="var(--color-night-2)" />
+      <circle cx={marker.x} cy={marker.y} r="4" fill="currentColor" />
     {/if}
   </svg>
 </div>
