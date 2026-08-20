@@ -205,6 +205,33 @@ export function periodCaption(period: Period): string {
   return { week: "Last 7 days", month: "Last 30 days", quarter: "Last 13 weeks" }[period];
 }
 
+/**
+ * Centered moving average of a trend's values — one smoothed reading per point,
+ * aligned to the same points (so a chart can draw it against the same x axis).
+ * It reads through the day-to-day noise to the underlying drift. The window
+ * scales with how many points there are and shrinks at the ends; `null` when
+ * there are too few points (<4) to smooth into anything meaningful.
+ */
+export function trendMovingAverage(points: TrendPoint[]): number[] | null {
+  const n = points.length;
+  if (n < 4) return null;
+  const vals = points.map((p) => p.value);
+  // Half-window ≈ n/8 (so the full window is ~a quarter of the series), capped
+  // so it smooths noise without flattening the whole line toward the mean.
+  const half = Math.max(1, Math.min(15, Math.round(n / 8)));
+  const out: number[] = [];
+  for (let i = 0; i < n; i++) {
+    let sum = 0;
+    let count = 0;
+    for (let j = Math.max(0, i - half); j <= Math.min(n - 1, i + half); j++) {
+      sum += vals[j];
+      count++;
+    }
+    out.push(sum / count);
+  }
+  return out;
+}
+
 // --- Time of day -----------------------------------------------------------
 
 export interface HourStat {

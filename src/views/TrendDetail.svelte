@@ -7,8 +7,10 @@
    */
   import { Tabs } from "bits-ui";
   import ZoomableTrend from "../components/ZoomableTrend.svelte";
+  import Toggle from "../components/Toggle.svelte";
   import { getDateLocale, getDayCutoff, getVault } from "../state";
   import { trendExtent, type Period } from "../stats/stats";
+  import { setTrendlineShown, trendlineShown } from "../lib/trendline.svelte";
 
   interface Props {
     /** Metric slug from the route ("mood", "energy", …). */
@@ -42,6 +44,10 @@
     if (span === "all") return extent ?? { startMs: endMs - 30 * 86_400_000, endMs };
     return { startMs: endMs - SPAN_DAYS[span] * 86_400_000, endMs };
   });
+
+  // Same shared preference the Stats grid toggles, so it's already on if you
+  // turned it on there — and toggling here flows back.
+  const showTrendline = $derived(trendlineShown());
 </script>
 
 <!-- No back link of its own: the app bar's Back already returns to Stats, and
@@ -78,7 +84,12 @@
       </Tabs.Root>
     </div>
 
-    <div class="mt-4">
+    <div class="mt-3 flex items-center justify-end gap-2">
+      <span class="text-[0.82rem] text-muted">Trendline</span>
+      <Toggle checked={showTrendline} onchange={() => setTrendlineShown(!showTrendline)} label="Show trendline" />
+    </div>
+
+    <div class="mt-3">
       {#key label}
         <ZoomableTrend
           {entries}
@@ -88,6 +99,7 @@
           {cutoff}
           dateLocale={getDateLocale()}
           height={220}
+          {showTrendline}
           {onOpenEntry}
         />
       {/key}

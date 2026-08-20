@@ -3,6 +3,8 @@
   import TrendCard from "../components/TrendCard.svelte";
   import PageNav from "../components/PageNav.svelte";
   import InfoTip from "../components/InfoTip.svelte";
+  import Toggle from "../components/Toggle.svelte";
+  import { setTrendlineShown, trendlineShown } from "../lib/trendline.svelte";
   import { getChecklists, getDateLocale, getDayCutoff, getVault } from "../state";
   import {
     computeStats,
@@ -60,6 +62,7 @@
   // Per-entry trend: every entry is its own point (no same-day averaging).
   const trends = $derived(entryTrends(entries, period, cutoff));
   const caption = $derived(periodCaption(period));
+  const showTrendline = $derived(trendlineShown());
 
   const tod = $derived(timeOfDay(entries));
 
@@ -285,9 +288,20 @@
         One point per entry, spaced by time — entries hours apart sit close, days apart sit far.
         Expand a chart to zoom and pan across your whole journal.
       </p>
+      <div class="mt-2 flex items-center justify-between gap-3">
+        <span class="setting-label">
+          Trendline
+          <InfoTip label="About the trendline">
+            Overlays a smoothed <b class="font-semibold text-ivory">moving average</b> — a cool-toned line that reads
+            through the day-to-day noise to the underlying drift. It needs a handful of points to mean anything, so it
+            stays hidden on charts with only a few.
+          </InfoTip>
+        </span>
+        <Toggle checked={showTrendline} onchange={() => setTrendlineShown(!showTrendline)} label="Show trendline" />
+      </div>
       <div class="mt-3 grid grid-cols-2 gap-3.5 max-[460px]:grid-cols-1">
         {#each trends as t (t.label)}
-          <TrendCard trend={t} dateLocale={getDateLocale()} onExpand={() => onOpenTrend(t.label)} />
+          <TrendCard trend={t} {showTrendline} dateLocale={getDateLocale()} onExpand={() => onOpenTrend(t.label)} />
         {/each}
       </div>
     </fieldset>

@@ -5,6 +5,13 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Added
+- **Trendlines on the Stats charts.** A new **Trendline** toggle in the Trends
+  section overlays a smoothed **moving average** — a cool-toned line that reads
+  through the day-to-day noise to the underlying drift — on all four trend cards
+  at once, and the full-page chart carries the same setting (where it re-smooths
+  whatever window you've zoomed to). The preference persists across reloads. It
+  needs a handful of points to be meaningful, so it stays hidden on charts with
+  only a few.
 - **A full-page chart for each metric.** Every trend card on Stats carries the
   usual expand icon in its corner; it opens that metric on its own page, tall
   enough to read, where you can **zoom and pan across your whole journal** —

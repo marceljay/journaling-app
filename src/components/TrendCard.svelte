@@ -7,15 +7,19 @@
    */
   import Sparkline from "./Sparkline.svelte";
   import ExpandIcon from "./icons/ExpandIcon.svelte";
-  import type { EntryTrend } from "../stats/stats";
+  import { trendMovingAverage, type EntryTrend } from "../stats/stats";
 
   interface Props {
     trend: EntryTrend;
     dateLocale: string;
+    /** Overlay the moving-average trendline. */
+    showTrendline?: boolean;
     /** Open the full-page chart for this metric. */
     onExpand: () => void;
   }
-  let { trend, dateLocale, onExpand }: Props = $props();
+  let { trend, dateLocale, showTrendline = false, onExpand }: Props = $props();
+
+  const smooth = $derived(showTrendline ? trendMovingAverage(trend.points) : null);
 
   let plot = $state<HTMLDivElement | null>(null);
   let marked = $state<number | null>(null);
@@ -68,6 +72,7 @@
       values={trend.points.map((p) => p.value)}
       xs={trend.points.map((p) => p.x)}
       gaps={trend.points.map((p) => p.gap)}
+      smooth={smooth ?? undefined}
       highlight={marked}
     />
   </div>

@@ -19,8 +19,12 @@
     /** Optional per-value flag: the segment leading into value i bridges a gap
      *  (>1 day with no entry) and should render faint/dashed. */
     gaps?: boolean[];
+    /** Optional smoothed series (same length as values, same x positions) drawn
+     *  as a second line over the data — the moving-average trendline. Nulls are
+     *  skipped; the line is continuous across them. */
+    smooth?: (number | null)[];
   }
-  let { values, height = 44, highlight = null, xs, gaps }: Props = $props();
+  let { values, height = 44, highlight = null, xs, gaps, smooth }: Props = $props();
 
   const padY = 5;
   /** px inset of the data plot from the left edge, clearing the axis and its labels' start. */
@@ -98,6 +102,17 @@
     });
     return { lines, dots };
   });
+
+  /** The moving-average overlay as an SVG polyline `points` string, or "" when
+   *  there's nothing to draw. Continuous across nulls (no gap styling). */
+  const smoothPath = $derived.by(() => {
+    if (!smooth || smooth.length !== values.length) return "";
+    const pts: string[] = [];
+    smooth.forEach((v, i) => {
+      if (v != null) pts.push(`${xOf(i)},${yOf(v)}`);
+    });
+    return pts.length >= 2 ? pts.join(" ") : "";
+  });
 </script>
 
 <div class="relative">
@@ -137,6 +152,20 @@
         stroke-linejoin="round"
       />
     {/each}
+    <!-- Moving-average trendline: a second, cool-toned line over the data (the
+         one data-secondary hue in the system), drawn before the dots so they
+         stay crisp on top. -->
+    {#if smoothPath}
+      <polyline
+        points={smoothPath}
+        fill="none"
+        class="stroke-cool"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        opacity="0.9"
+      />
+    {/if}
     <!-- A dot at every logged entry: a currentColor disc with a small surface
          core, so it reads as an open ring against the line. Real circles under
          the uniform (1:1-px) viewBox, so they stay round in every browser. -->

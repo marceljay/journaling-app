@@ -9,7 +9,7 @@
    * undiscoverable and unreachable by keyboard.
    */
   import Sparkline from "./Sparkline.svelte";
-  import { entryTrendsInRange, type EntryTrend } from "../stats/stats";
+  import { entryTrendsInRange, trendMovingAverage, type EntryTrend } from "../stats/stats";
   import type { Entry } from "../models/types";
 
   interface Props {
@@ -23,9 +23,11 @@
     cutoff: string;
     dateLocale: string;
     height?: number;
+    /** Overlay the moving-average trendline. */
+    showTrendline?: boolean;
     onOpenEntry: (id: string) => void;
   }
-  let { entries, label, preset, extent, cutoff, dateLocale, height = 200, onOpenEntry }: Props = $props();
+  let { entries, label, preset, extent, cutoff, dateLocale, height = 200, showTrendline = false, onOpenEntry }: Props = $props();
 
   /** Never zoom in past this span, or a single entry fills the chart. */
   const MIN_SPAN_MS = 2 * 3_600_000;
@@ -56,6 +58,9 @@
       avg: null,
     },
   );
+
+  // Recomputed per view, so the trendline smooths the entries actually in frame.
+  const smooth = $derived(showTrendline ? trendMovingAverage(trend.points) : null);
 
   /**
    * Clamp a candidate window: never narrower than MIN_SPAN_MS, never wider than
@@ -256,6 +261,7 @@
       values={trend.points.map((p) => p.value)}
       xs={trend.points.map((p) => p.x)}
       gaps={trend.points.map((p) => p.gap)}
+      smooth={smooth ?? undefined}
       highlight={marked}
     />
   </div>
