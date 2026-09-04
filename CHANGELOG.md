@@ -28,6 +28,10 @@ All notable changes to this project are documented here.
   the month jump in the list, the toggle switch and the editor's resize.
 
 ### Changed
+- **Checklist answers are radio groups.** Yes / No / — on each question now
+  work like one choice: arrow keys move between the three, and a screen
+  reader hears the skipped state as a chosen answer ("Don't know / skip,
+  selected") instead of a button that isn't pressed. Looks the same.
 - **One kind of field.** The tag field, the date-and-time field, the sleep time
   fields and the search pill now share a single bordered box with the same
   padding, fill and focus ring as a plain input, so a form reads as one set of
