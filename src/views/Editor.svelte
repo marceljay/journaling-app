@@ -14,6 +14,7 @@
   import Naps from "../components/Naps.svelte";
   import { deleteEntry, getChecklists, getDateLocale, getDayCutoff, getHiddenSuggestions, getTimezone, getVault, hideLocation, hideTag, isAutosave, isUse24Hour, knownChecklistSpecifics, knownLocations, knownTags, renameLocation, renameTag, upsertEntry } from "../state";
   import { stateVersion } from "../lib/store.svelte";
+  import Field from "../components/Field.svelte";
   import { inBedMinutes, formatDuration } from "../lib/sleep";
   import { formatClockTime, formatDate, journalDayOf, nowParts, shiftDate } from "../lib/datetime";
   import { newEntry, normalizeEntry, SLEEP_TAG_SUGGESTIONS, type Entry } from "../models/types";
@@ -24,7 +25,6 @@
   }
   let { existing, onLeave }: Props = $props();
 
-  const uid = $props.id();
 
   // Work on a copy so cancel discards changes. Loaded entries are already
   // normalized on vault load, but normalize the clone too for safety. Uses
@@ -214,14 +214,17 @@
         <DateTimeInput label="When" bind:date={draft.date} bind:time={draft.time} {use24Hour} locale={dateLocale} />
       </div>
       <div class="min-w-0 flex-1">
-        <label class="field-label" for="{uid}-location">Location</label>
-        <LocationInput
-          id="{uid}-location"
-          bind:value={draft.location.name}
-          known={knownPlaces}
-          onforget={(name) => void hideLocation(name)}
-          onrename={startRenamePlace}
-        />
+        <Field label="Location">
+          {#snippet children({ id })}
+            <LocationInput
+              {id}
+              bind:value={draft.location.name}
+              known={knownPlaces}
+              onforget={(name) => void hideLocation(name)}
+              onrename={startRenamePlace}
+            />
+          {/snippet}
+        </Field>
       </div>
     </div>
     {#if journalDate !== draft.date}
@@ -268,15 +271,9 @@
       </div>
     </div>
 
-    <label class="field-label" for="{uid}-tags">Tags</label>
-    <TagInput
-      id="{uid}-tags"
-      tags={draft.tags}
-      placeholder="Add tag…"
-      {known}
-      {onforget}
-      onrename={startRenameTag}
-    />
+    <Field label="Tags">
+      <TagInput tags={draft.tags} placeholder="Add tag…" {known} {onforget} onrename={startRenameTag} />
+    </Field>
   </fieldset>
 
   <MetricBlock title="Sleep" block={draft.metrics.sleep} tagSuggestions={sleepSuggestions} known={knownSleep} {onforget} onrename={startRenameTag}>
@@ -302,9 +299,12 @@
       <div class="field-label">Last night</div>
       <Checklist items={draft.checklists.sleep} collapseAfter={3} suggest={(id) => knownChecklistSpecifics("sleep", id)} />
     {/if}
-    <label class="field-label" for="{uid}-dreams">Dreams</label>
-    <textarea id="{uid}-dreams" rows="2" placeholder="Anything you remember dreaming…" bind:value={draft.metrics.sleep.dreams}
-    ></textarea>
+    <Field label="Dreams">
+      {#snippet children({ id })}
+        <textarea {id} rows="2" placeholder="Anything you remember dreaming…" bind:value={draft.metrics.sleep.dreams}
+        ></textarea>
+      {/snippet}
+    </Field>
   </MetricBlock>
 
   <MetricBlock title="Health" block={draft.metrics.health} tagPlaceholder="e.g. headache, workout" known={knownHealth} {onforget} onrename={startRenameTag}>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { DatePicker, TimeField } from "bits-ui";
+  import ControlShell from "./ControlShell.svelte";
   import { type DateValue, Time, parseDate } from "@internationalized/date";
   import CalendarIcon from "./icons/CalendarIcon.svelte";
   import BackIcon from "./icons/BackIcon.svelte";
@@ -65,9 +66,7 @@
 
 <DatePicker.Root value={dateValue} onValueChange={onDateChange} weekStartsOn={1} {locale}>
   <DatePicker.Label class="field-label">{label}</DatePicker.Label>
-  <div
-    class="mt-1.5 flex items-center gap-1 rounded-sm border border-haze bg-night-2 px-[13px] py-[11px] focus-within:border-ember-line focus-within:shadow-[0_0_0_3px_var(--color-ember-dim)]"
-  >
+  <ControlShell class="mt-1.5 gap-1">
     <DatePicker.Input>
       {#snippet children({ segments })}
         {#each segments as { part, value }, i (i)}
@@ -105,7 +104,7 @@
     <DatePicker.Trigger class="{iconBtnCls} ml-auto h-6 w-6" aria-label="Open calendar">
       <CalendarIcon class="h-[18px] w-[18px]" />
     </DatePicker.Trigger>
-  </div>
+  </ControlShell>
 
   <DatePicker.Portal>
     <DatePicker.Content class="z-50">

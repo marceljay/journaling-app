@@ -1,5 +1,7 @@
 <script lang="ts">
   import PencilIcon from "./icons/PencilIcon.svelte";
+  import ControlShell from "./ControlShell.svelte";
+  import TextInput from "./TextInput.svelte";
 
   /**
    * Chip-style tag editor. Mutates `tags` in place. Below the field, curated
@@ -7,6 +9,10 @@
    * quick-pick chips; tapping one moves it into the field (it leaves the row
    * and comes back if removed from the field). Typing in the field narrows
    * the chips (which replaces the old native datalist dropdown).
+   *
+   * The quick-pick row stays *outside* the bordered shell on purpose: it is a
+   * list of candidates, not part of the value, and inside the box it would
+   * read as already selected.
    */
   interface Props {
     id?: string;
@@ -74,29 +80,19 @@
 </script>
 
 <div>
-  <div
-    class="flex flex-wrap items-center gap-1.5 rounded-sm border border-haze bg-night-2 px-2.5 py-2 focus-within:border-ember-line focus-within:shadow-[0_0_0_3px_var(--color-ember-dim)]"
-  >
+  <ControlShell wrap class="mt-1.5 gap-1.5">
     {#each tags as t, i (t)}
-      <span class="chip">
+      <span class="chip" data-slot="chip">
         {t}
         <button type="button" class="chip-x" aria-label={`Remove ${t}`} onclick={() => remove(i)}>
           ×
         </button>
       </span>
     {/each}
-    <input
-      {id}
-      type="text"
-      class="min-w-[110px] flex-1 border-none bg-transparent p-0.5 focus:shadow-none"
-      {placeholder}
-      bind:value={inputValue}
-      onkeydown={onKeydown}
-      onblur={add}
-    />
-  </div>
+    <TextInput {id} class="min-w-[110px]" {placeholder} bind:value={inputValue} onkeydown={onKeydown} onblur={add} />
+  </ControlShell>
   {#if visible.length > 0}
-    <div class="mt-2 flex flex-wrap items-center gap-1.5">
+    <div class="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Suggested tags">
       {#each visible as s (s)}
         {#if editMode}
           <!-- Edit mode splits the chip into its own hit targets: rename and
@@ -106,14 +102,12 @@
           <!-- Two targets per chip is a mis-tap risk on touch, so both get a
                28px box (bigger than the glyph they contain) and sit apart. -->
           <span
-            data-quickpick={s}
             class="inline-flex items-center gap-0.5 rounded-full border border-haze-soft py-[1px] pl-2.5 pr-0.5 text-[0.85rem] leading-[1.4] text-muted"
           >
             {s}
             {#if onrename && known.includes(s)}
               <button
                 type="button"
-                data-quickpick-rename={s}
                 class="flex h-7 w-7 shrink-0 items-center justify-center border-none bg-transparent p-0 text-faint hover:bg-transparent hover:text-ember"
                 aria-label={`Rename ${s}`}
                 onclick={() => onrename(s)}
@@ -123,7 +117,6 @@
             {/if}
             <button
               type="button"
-              data-quickpick-remove={s}
               class="flex h-7 w-7 shrink-0 items-center justify-center border-none bg-transparent p-0 text-[1.05rem] leading-none text-faint hover:bg-transparent hover:text-ember"
               aria-label={`Remove ${s} from suggestions`}
               onclick={() => forget(s)}
@@ -134,7 +127,6 @@
         {:else}
           <button
             type="button"
-            data-quickpick={s}
             class="rounded-full border border-haze-soft bg-transparent px-2.5 py-[3px] text-[0.85rem] leading-[1.4] text-muted transition-colors hover:border-ember-line hover:bg-transparent hover:text-ivory"
             onclick={() => pickTag(s)}
           >
@@ -154,7 +146,6 @@
       {#if onforget && visible.length > 0}
         <button
           type="button"
-          data-edit-toggle
           class="border-none bg-transparent p-0.5 text-[0.8rem] text-faint hover:bg-transparent hover:text-ember"
           aria-pressed={editMode}
           onclick={() => (editMode = !editMode)}

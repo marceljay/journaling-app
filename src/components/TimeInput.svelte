@@ -1,6 +1,7 @@
 <script lang="ts">
   import { TimeField } from "bits-ui";
   import { Time } from "@internationalized/date";
+  import ControlShell from "./ControlShell.svelte";
 
   /**
    * Single segmented time field (hour/minute each focusable/typeable/arrowable),
@@ -56,11 +57,7 @@
   {#if label}
     <TimeField.Label class="field-label">{label}</TimeField.Label>
   {/if}
-  <div
-    class="flex items-center rounded-sm border border-haze bg-night-2 focus-within:border-ember-line focus-within:shadow-[0_0_0_3px_var(--color-ember-dim)] {compact
-      ? 'px-2.5 py-1.5 text-base'
-      : 'px-[13px] py-[11px]'} {label ? 'mt-1.5' : ''}"
-  >
+  <ControlShell {compact} class={label ? "mt-1.5" : ""}>
     <TimeField.Input>
       {#snippet children({ segments })}
         {#each segments as { part, value }, i (i)}
@@ -72,5 +69,5 @@
         {/each}
       {/snippet}
     </TimeField.Input>
-  </div>
+  </ControlShell>
 </TimeField.Root>

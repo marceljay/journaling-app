@@ -255,7 +255,8 @@
     @apply inline-flex items-center gap-[5px] rounded-full bg-ember-dim py-[3px] pl-[11px] pr-1.5 text-[0.85rem] text-ember-2;
   }
   .chip-x {
-    @apply rounded-full border-none bg-transparent px-[3px] py-0 text-base leading-none text-ember-2;
+    /* 24px box: the WCAG 2.5.8 minimum for a target that sits beside others. */
+    @apply inline-flex h-6 min-w-6 items-center justify-center rounded-full border-none bg-transparent p-0 text-base leading-none text-ember-2;
     &:hover {
       @apply text-ivory;
       background: color-mix(in srgb, var(--color-ember) 25%, transparent);

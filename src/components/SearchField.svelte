@@ -1,5 +1,7 @@
 <script lang="ts">
   import SearchIcon from "./icons/SearchIcon.svelte";
+  import ControlShell from "./ControlShell.svelte";
+  import TextInput from "./TextInput.svelte";
 
   // Collapsible search: a magnifying-glass button that expands into a field on
   // click, and folds back to the icon when left empty. The parent owns `query`
@@ -33,15 +35,9 @@
 
 <div class="flex min-w-0 items-center {open ? 'flex-1' : ''}">
   {#if open}
-    <input
-      type="search"
-      bind:this={el}
-      class="m-0 min-w-0 flex-1 rounded-full bg-night-2 px-[16px] py-2"
-      {placeholder}
-      bind:value={query}
-      onblur={onBlur}
-      onkeydown={onKeydown}
-    />
+    <ControlShell compact class="flex-1 !rounded-full !px-[16px] !py-2">
+      <TextInput type="search" bind:ref={el} aria-label={label} {placeholder} bind:value={query} onblur={onBlur} onkeydown={onKeydown} />
+    </ControlShell>
   {:else}
     <button
       type="button"

@@ -28,6 +28,10 @@ All notable changes to this project are documented here.
   the month jump in the list, the toggle switch and the editor's resize.
 
 ### Changed
+- **One kind of field.** The tag field, the date-and-time field, the sleep time
+  fields and the search pill now share a single bordered box with the same
+  padding, fill and focus ring as a plain input, so a form reads as one set of
+  controls rather than four styles. Tag remove buttons grew to a 24px target.
 - **Readable in daylight.** The day theme's ember accent and its secondary and
   placeholder text were too pale on cream to meet the WCAG contrast floor (the
   accent sat at 3.0:1, placeholders at 2.2:1). Both are now deepened so every
