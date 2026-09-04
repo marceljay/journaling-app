@@ -297,7 +297,8 @@
 <div>
   <PageNav {onJournal} {onStats} bind:query placeholder="Search settings…" label="Search settings" />
 
-  <p class="status" class:ok={statusOk} class:error={!statusOk}>{status}</p>
+  <!-- One element, role switched per message: errors interrupt, confirmations wait. -->
+  <p class="status" class:ok={statusOk} class:error={!statusOk} role={statusOk ? "status" : "alert"}>{status}</p>
 
   <fieldset class="settings-section" class:hidden={!show(SEC.journal)}>
     <legend>Journal</legend>
@@ -419,7 +420,7 @@
       <span class="setting-label"><label for="timezone-select">Timezone</label></span>
       <div class="flex min-w-0 items-center gap-2">
         <span class="muted small !m-0 shrink-0">{zoneClock}</span>
-        <select id="timezone-select" class="mt-0 w-auto max-w-[180px] px-2.5 py-1.5 text-[0.9rem]" value={timezone} onchange={onTimezoneChange}>
+        <select id="timezone-select" class="mt-0 w-auto max-w-[180px] px-2.5 py-1.5 text-base" value={timezone} onchange={onTimezoneChange}>
           <option value="auto">Automatic (device)</option>
           {#each tzOptions as tz (tz)}
             <option value={tz}>{tz}</option>
@@ -563,6 +564,7 @@
   title="Set session PIN"
   label="Quick-unlock PIN (digits)"
   type="password"
+  autocomplete="off"
   confirmLabel="Set PIN"
   onSubmit={submitSetPin}
 />
@@ -572,6 +574,7 @@
   description={importSourceName ? `This backup is “${importSourceName}”.` : undefined}
   label="Password for this backup file"
   type="password"
+  autocomplete="off"
   confirmLabel="Continue"
   errorText={importPasswordError}
   onSubmit={submitImportPassword}

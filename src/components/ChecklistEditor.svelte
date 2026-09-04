@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { flip } from "svelte/animate";
+  import { prefersReducedMotion } from "../lib/motion";
   import { CATEGORIES, DEFAULT_QUESTIONS, makeQuestionId, type CategoryId, type Question } from "../models/types";
   import { getCategoryQuestions, setCategoryQuestions } from "../state";
 
@@ -118,7 +119,7 @@
   }
 
   const rowInput =
-    "!m-0 min-w-0 flex-1 rounded-sm !border-transparent !bg-transparent !px-2 !py-[7px] text-[0.95rem] hover:!bg-night-2 focus:!border-ember-line focus:!bg-night-2";
+    "!m-0 min-w-0 flex-1 rounded-sm !border-transparent !bg-transparent !px-2 !py-[7px] text-base hover:!bg-night-2 focus:!border-ember-line focus:!bg-night-2";
 </script>
 
 {#snippet glyph(d: string)}
@@ -146,7 +147,7 @@
       {#each items as item, i (item.id)}
         <div
           data-row
-          animate:flip={{ duration: 150 }}
+          animate:flip={{ duration: prefersReducedMotion() ? 0 : 150 }}
           class="group flex items-center gap-0.5 border-b border-haze-soft py-[3px] {dragIndex === i
             ? 'relative z-10 bg-night-2'
             : ''}"

@@ -1,6 +1,8 @@
 <script lang="ts">
   import {
     flush,
+    getPersistError,
+    getPersistState,
     getDateLocale,
     getJournalName,
     getTimezone,
@@ -16,6 +18,7 @@
   import { resolveTimeZone } from "./lib/datetime";
   import { entryHash, listHash, newHash, parseRoute, settingsHash, statsHash, trendHash, type Route } from "./router";
   import { stateVersion } from "./lib/store.svelte";
+  import { tick } from "svelte";
 
   import TopBar from "./components/TopBar.svelte";
   import ConfirmDialog from "./components/ConfirmDialog.svelte";
@@ -145,9 +148,32 @@
 
   function softLock(): void {
     if (!isEncrypted() || !isUnlocked()) return;
-    void flush();
+    // A failed flush is surfaced via persistState (see below), not here.
+    flush().catch(() => {});
     lock();
     status = "locked";
+  }
+
+  // --- Persist failures: autosave has no submit button, so a write that fails
+  // silently would be data loss. state.ts records the outcome of every write;
+  // this is the one place it is shown.
+  const persistFailed = $derived.by(() => {
+    stateVersion();
+    return getPersistState() === "failed";
+  });
+  const persistError = $derived.by(() => {
+    stateVersion();
+    return getPersistError();
+  });
+
+  // --- Focus after unlock. The view under the lock screen is unmounted while
+  // locked (see the template), so the element that had focus no longer exists;
+  // the next best landing is the page title, which every main route renders.
+  let unlockNotice = $state("");
+  async function onUnlocked(): Promise<void> {
+    unlockNotice = "Unlocked";
+    await tick();
+    document.querySelector<HTMLElement>("#app [data-focus-target]")?.focus();
   }
   function resetIdle(): void {
     if (idleTimer) clearTimeout(idleTimer);
@@ -165,7 +191,7 @@
       window.addEventListener(ev, onActivity);
     }
     const onPageHide = () => {
-      void flush();
+      flush().catch(() => {});
     };
     window.addEventListener("pagehide", onPageHide);
     return () => {
@@ -228,8 +254,15 @@
 {:else if status === "empty"}
   <Onboarding onDone={handleOnboardingDone} />
 {:else if showLock}
-  <Lock onUnlocked={() => {}} />
+  <Lock {onUnlocked} />
 {:else}
+  {#if persistFailed}
+    <p class="error mt-4" role="alert">
+      Couldn’t save your latest changes{persistError ? ` (${persistError})` : ""}. Edits since the last
+      successful save exist only in this tab — export a backup from Settings before closing it.
+    </p>
+  {/if}
+  <p class="sr-only" role="status">{unlockNotice}</p>
   {#key routeKey}
     {#if route.name === "list"}
       <TopBar title={journalTitle} subtitle={todayAlmanac} onStats={() => goToolbar(statsHash)} onSettings={() => goToolbar(settingsHash)} />

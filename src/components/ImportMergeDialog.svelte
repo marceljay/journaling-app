@@ -60,7 +60,7 @@
     <Dialog.Content
       class="fixed left-1/2 top-1/2 z-50 w-[calc(100%-40px)] max-w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-md border border-haze bg-dusk p-6 shadow-(--shadow-pop)"
     >
-      <form onsubmit={submit}>
+      <form onsubmit={submit} novalidate>
         <Dialog.Title class="font-serif text-[1.3rem] text-ivory">
           Merge {sourceName ? `“${sourceName}”` : "backup"} into your journal?
         </Dialog.Title>
@@ -103,7 +103,7 @@
           {/if}
         {/if}
         {#if error}
-          <p class="mt-2 text-[0.85rem] text-danger">{error}</p>
+          <p class="mt-2 text-[0.85rem] text-danger" role="alert">{error}</p>
         {/if}
         <div class="mt-4 flex justify-end gap-2">
           <Dialog.Close type="button" class="secondary">Cancel</Dialog.Close>

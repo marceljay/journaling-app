@@ -61,10 +61,23 @@
 
 <div class="lock-card">
   {#if pinMode}
-    <form onsubmit={submitPin}>
+    <form onsubmit={submitPin} novalidate>
       <h1>{journalName}</h1>
       <p class="muted">Enter PIN ({pinAttemptsLeft()} attempts left).</p>
-      <input type="password" inputmode="numeric" placeholder="PIN" use:autofocus bind:value={pinValue} />
+      <!-- autocomplete="off", not "current-password": a password manager would
+           otherwise offer to *replace* the saved journal password with the PIN,
+           and there is no password reset in this app. -->
+      <input
+        type="password"
+        name="pin"
+        inputmode="numeric"
+        enterkeyhint="go"
+        autocomplete="off"
+        placeholder="PIN"
+        aria-label="PIN"
+        use:autofocus
+        bind:value={pinValue}
+      />
       <button type="submit" class="primary">Unlock</button>
       <button
         type="button"
@@ -76,21 +89,24 @@
       >
         Use password instead
       </button>
-      <p class="error">{error}</p>
+      <p class="error" role="alert">{error}</p>
     </form>
   {:else}
-    <form onsubmit={submitPassword}>
+    <form onsubmit={submitPassword} novalidate>
       <h1>{journalName}</h1>
       <p class="muted">Enter your password to unlock.</p>
       <input
         type="password"
+        name="password"
         placeholder="Password"
+        aria-label="Password"
         autocomplete="current-password"
+        enterkeyhint="go"
         use:autofocus
         bind:value={passwordValue}
       />
       <button type="submit" class="primary">Unlock</button>
-      <p class="error">{error}</p>
+      <p class="error" role="alert">{error}</p>
     </form>
   {/if}
 </div>

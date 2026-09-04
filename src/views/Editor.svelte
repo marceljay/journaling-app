@@ -250,7 +250,7 @@
       <div class="grid items-start gap-4 {mode === 'split' ? 'grid-cols-2 max-[560px]:grid-cols-1' : 'grid-cols-1'}">
         {#if mode !== "preview"}
           <textarea
-            class="w-full transition-[min-height] duration-200 ease-out {mode === 'split'
+            class="w-full transition-[min-height] duration-200 ease-out motion-reduce:transition-none {mode === 'split'
               ? 'min-h-[200px]'
               : 'min-h-[2.6em] focus:min-h-[200px]'}"
             rows="2"

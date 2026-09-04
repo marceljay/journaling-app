@@ -629,16 +629,47 @@ export async function buildEnvelope(): Promise<Envelope> {
   return encryptVault(v, null);
 }
 
+/**
+ * Outcome of the most recent write. Autosave has no submit button, so this is
+ * the only signal that a write failed (quota, a `file://` origin that refuses
+ * IndexedDB, a storage error) — App.svelte surfaces it. Only the transitions
+ * that matter get an emit(): into "failed", and back out of it.
+ */
+export type PersistState = "idle" | "saved" | "failed";
+let persistState: PersistState = "idle";
+let persistError: string | null = null;
+
+export function getPersistState(): PersistState {
+  return persistState;
+}
+export function getPersistError(): string | null {
+  return persistError;
+}
+
 async function persistNow(): Promise<void> {
-  const env = await buildEnvelope();
-  await saveEnvelope(env);
+  const wasFailed = persistState === "failed";
+  try {
+    const env = await buildEnvelope();
+    await saveEnvelope(env);
+    persistState = "saved";
+    persistError = null;
+    if (wasFailed) emit();
+  } catch (e) {
+    persistState = "failed";
+    persistError = e instanceof Error ? e.message : String(e);
+    console.error("persist failed", e);
+    if (!wasFailed) emit();
+    throw e;
+  }
 }
 
 function schedulePersist(): void {
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     saveTimer = null;
-    void persistNow();
+    // Failure is reported through persistState (see persistNow); nothing else
+    // to do here, and an unhandled rejection would only add console noise.
+    persistNow().catch(() => {});
   }, 400);
 }
 

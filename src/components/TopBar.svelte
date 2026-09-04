@@ -31,11 +31,11 @@
       <button type="button" class={iconBtn} onclick={onBack} aria-label="Back" title="Back">
         <BackIcon />
       </button>
-      <span class="truncate font-serif text-[1.15rem] text-ivory">{title}</span>
+      <span class="truncate font-serif text-[1.15rem] text-ivory" tabindex="-1" data-focus-target>{title}</span>
     </div>
   {:else}
     <div class="flex min-w-0 flex-col gap-0.5">
-      <span class="font-serif text-[1.4rem] font-medium leading-none text-ivory">{title}</span>
+      <span class="font-serif text-[1.4rem] font-medium leading-none text-ivory" tabindex="-1" data-focus-target>{title}</span>
       {#if subtitle}
         <span class="font-mono text-[0.68rem] uppercase leading-none tracking-[0.16em] text-ember">{subtitle}</span>
       {/if}

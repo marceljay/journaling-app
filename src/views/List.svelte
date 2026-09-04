@@ -6,6 +6,7 @@
   import BedIcon from "../components/icons/BedIcon.svelte";
   import ChartIcon from "../components/icons/ChartIcon.svelte";
   import SearchField from "../components/SearchField.svelte";
+  import { prefersReducedMotion } from "../lib/motion";
   import Sparkline from "../components/Sparkline.svelte";
   import { getDateLocale, getDayCutoff, getVault, isUse24Hour, usedTags } from "../state";
   import { searchEntries, filterByTags } from "../search/search";
@@ -58,7 +59,7 @@
     return Number.isInteger(n) ? String(n) : n.toFixed(1);
   }
   function scrollToYm(ym: string): void {
-    document.getElementById(`ym-${ym}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById(`ym-${ym}`)?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
   }
 
   /** Drag: snap to whichever tick is vertically nearest the pointer. */

@@ -87,6 +87,7 @@
 
   body {
     min-height: 100vh;
+    min-height: 100dvh; /* mobile address bars make vh taller than the visible area */
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 1.55;

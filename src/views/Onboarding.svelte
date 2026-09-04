@@ -135,7 +135,7 @@
 </script>
 
 <div class="lock-card">
-  <form onsubmit={submit}>
+  <form onsubmit={submit} novalidate>
     {#if importedVault}
       <h1>Restore your journal</h1>
       <p class="muted">
@@ -146,7 +146,7 @@
       <h1>Welcome to Journal</h1>
       <p class="muted">Your entries stay on this device. Set up encryption below.</p>
     {/if}
-    <input type="text" placeholder="Journal name (optional)" bind:value={name} />
+    <input type="text" name="journal-name" placeholder="Journal name (optional)" aria-label="Journal name (optional)" bind:value={name} />
     <label class="row">
       <input type="checkbox" bind:checked={encrypt} />
       <span>Encrypt my journal (recommended)</span>
@@ -160,14 +160,18 @@
       {:else}
         <input
           type="password"
+          name="new-password"
           placeholder="Choose a password"
+          aria-label="Choose a password"
           autocomplete="new-password"
           bind:value={password}
         />
         <PasswordStrength {password} />
         <input
           type="password"
+          name="confirm-password"
           placeholder="Confirm password"
+          aria-label="Confirm password"
           autocomplete="new-password"
           bind:value={confirm}
         />
@@ -188,7 +192,7 @@
       <button type="button" class="link" onclick={pickFile}>Import a backup file instead</button>
       <button type="button" class="link" onclick={loadSample}>Load sample journal (100 entries)</button>
     {/if}
-    <p class="error">{error}</p>
+    <p class="error" role="alert">{error}</p>
   </form>
 </div>
 
@@ -198,6 +202,7 @@
   description={pendingName ? `This backup is “${pendingName}”.` : undefined}
   label="Password for this backup file"
   type="password"
+  autocomplete="off"
   confirmLabel="Continue"
   errorText={importPasswordError}
   onSubmit={submitImportPassword}

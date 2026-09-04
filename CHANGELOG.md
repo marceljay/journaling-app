@@ -4,6 +4,29 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- **A failed save is no longer silent.** Autosave writes in the background and
+  used to swallow errors — a full disk, a browser refusing storage on a saved
+  offline copy — leaving edits alive only in the open tab. A failed write now
+  shows a persistent warning at the top of the page, announced to screen
+  readers, that clears on the next successful save.
+- **Password managers and the lock screen.** Password fields now carry the
+  attributes managers key on, so saving and filling the journal password works
+  the way it does on any other site. The session PIN and a backup file's
+  password are deliberately marked as *not* the journal password, so a manager
+  never offers to overwrite the real one with them — there is no password
+  reset in this app.
+- **Screen readers.** Every input on the welcome and lock screens now has a
+  name, as does each slider's numeric readout. Errors on those screens, in
+  Settings and in dialogs are announced when they appear; Settings
+  confirmations are announced politely. Unlocking announces itself and moves
+  focus to the page title instead of leaving it nowhere.
+- **iOS no longer zooms into small inputs.** The last five text controls under
+  16px (checklist editor, timezone picker, slider readout, date and time
+  fields) are at 16px, so Safari keeps the layout put when you tap them.
+- **Reduced motion** is honoured by the checklist editor's reorder animation,
+  the month jump in the list, the toggle switch and the editor's resize.
+
 ### Changed
 - **Readable in daylight.** The day theme's ember accent and its secondary and
   placeholder text were too pale on cream to meet the WCAG contrast floor (the

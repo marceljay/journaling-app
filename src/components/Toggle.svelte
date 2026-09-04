@@ -23,7 +23,7 @@
     : 'bg-dusk-2'}"
 >
   <span
-    class="pointer-events-none absolute top-1/2 h-[20px] w-[20px] -translate-y-1/2 rounded-full bg-ivory shadow-sm transition-[left] {checked
+    class="pointer-events-none absolute top-1/2 h-[20px] w-[20px] -translate-y-1/2 rounded-full bg-ivory shadow-sm transition-[left] motion-reduce:transition-none {checked
       ? 'left-[23px]'
       : 'left-[3px]'}"
   ></span>

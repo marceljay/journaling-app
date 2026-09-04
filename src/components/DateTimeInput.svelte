@@ -60,7 +60,7 @@
   // matches a plain input's height exactly.
   const iconBtnCls =
     "flex shrink-0 items-center justify-center rounded-sm border-none bg-transparent p-0 text-muted transition-colors hover:bg-dusk-2 hover:text-ivory";
-  const selectCls = "rounded-sm border border-haze-soft bg-night px-1.5 py-1 text-sm text-ivory";
+  const selectCls = "rounded-sm border border-haze-soft bg-night px-1.5 py-1 text-base text-ivory";
 </script>
 
 <DatePicker.Root value={dateValue} onValueChange={onDateChange} weekStartsOn={1} {locale}>

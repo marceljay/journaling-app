@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, vi } from "vitest";
 import { tick } from "svelte";
-import { render } from "@testing-library/svelte";
+import { render, screen } from "@testing-library/svelte";
 import type { Entry } from "../models/types";
 
 // Autosave is ON (the real default) and upsertEntry faithfully stamps
@@ -43,9 +43,8 @@ beforeAll(() => {
 
 describe("Editor: the real Mood slider with autosave on", () => {
   it("updates on click/keyboard and autosaves without an effect loop", async () => {
-    const { container } = render(Editor, { props: { existing: null, onLeave: () => {} } });
-    const track = container.querySelector('[role="slider"]') as HTMLElement;
-    expect(track).toBeTruthy();
+    render(Editor, { props: { existing: null, onLeave: () => {} } });
+    const track = screen.getByRole("slider", { name: "Mood" });
     // A fresh entry starts unrated: no aria-valuenow until the user touches it.
     expect(track.getAttribute("aria-valuenow")).toBeNull();
     expect(track.getAttribute("aria-valuetext")).toBe("not rated");

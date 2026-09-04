@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, vi } from "vitest";
 import { tick } from "svelte";
-import { render } from "@testing-library/svelte";
+import { render, screen } from "@testing-library/svelte";
 import Slider from "./Slider.svelte";
 
 // jsdom implements neither layout nor pointer capture. Give every element no-op
@@ -13,8 +13,9 @@ beforeAll(() => {
 });
 
 function mountSlider(initial = 5) {
-  const { container } = render(Slider, { props: { label: "Mood", value: initial } });
-  const track = container.querySelector('[role="slider"]') as HTMLElement;
+  render(Slider, { props: { label: "Mood", value: initial } });
+  // By accessible name: a slider that loses its label fails here, not in the wild.
+  const track = screen.getByRole("slider", { name: "Mood" });
   // 200px wide track spanning x=0..200 → 20px per point on a 0..10 scale.
   track.getBoundingClientRect = () =>
     ({ left: 0, top: 0, right: 200, bottom: 22, width: 200, height: 22, x: 0, y: 0, toJSON() {} }) as DOMRect;
@@ -34,6 +35,12 @@ const now = (track: HTMLElement) => Number(track.getAttribute("aria-valuenow"));
 describe("Slider", () => {
   it("renders the initial value", () => {
     expect(now(mountSlider(7))).toBe(7);
+  });
+
+  it("labels the numeric readout after the slider", () => {
+    mountSlider(7);
+    const readout = screen.getByRole("spinbutton", { name: "Mood value" }) as HTMLInputElement;
+    expect(readout.value).toBe("7");
   });
 
   it("sets the value on a click (pointerdown) at a position", async () => {

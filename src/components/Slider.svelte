@@ -111,7 +111,8 @@
     <span>{label}</span>
     <input
       type="number"
-      class="w-[58px] rounded-sm border border-haze-soft bg-night px-[7px] py-[3px] text-right font-mono text-[0.95rem] text-ember [appearance:textfield] [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none"
+      aria-label="{label} value"
+      class="w-[58px] rounded-sm border border-haze-soft bg-night px-[7px] py-[3px] text-right font-mono text-base text-ember [appearance:textfield] [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none"
       min="0"
       max="10"
       step="0.1"

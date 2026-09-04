@@ -19,6 +19,12 @@
     showStrength?: boolean;
     confirmFieldLabel?: string;
     confirmLabel?: string;
+    /** Password-manager hint. Defaults to "new-password" when a strength meter
+     *  is shown (the prompt *chooses* a password) and "current-password" for
+     *  other password prompts. Pass "off" for secrets that are not the journal
+     *  password (session PIN, a backup file's password) — otherwise the manager
+     *  offers to overwrite the saved journal password with them. */
+    autocomplete?: "new-password" | "current-password" | "off";
     /** Error shown when the dialog opens (e.g. re-prompting after a wrong password). */
     errorText?: string;
     /** Pre-filled value, for prompts that *edit* something rather than ask for
@@ -38,6 +44,7 @@
     confirmLabel = "Save",
     errorText = "",
     initialValue = "",
+    autocomplete,
     onSubmit,
   }: Props = $props();
 
@@ -47,6 +54,9 @@
   let error = $state("");
 
   const inputType = $derived(type === "password" && revealed ? "text" : type);
+  const autocompleteAttr = $derived(
+    autocomplete ?? (type === "password" ? (showStrength ? "new-password" : "current-password") : undefined),
+  );
 
   $effect(() => {
     if (open) {
@@ -74,7 +84,7 @@
     <Dialog.Content
       class="fixed left-1/2 top-1/2 z-50 w-[calc(100%-40px)] max-w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-md border border-haze bg-dusk p-6 shadow-(--shadow-pop)"
     >
-      <form onsubmit={submit}>
+      <form onsubmit={submit} novalidate>
         <Dialog.Title class="font-serif text-[1.3rem] text-ivory">{title}</Dialog.Title>
         {#if description}
           <Dialog.Description class="mt-1 text-[0.9rem] text-muted">{description}</Dialog.Description>
@@ -84,6 +94,8 @@
           <input
             id="prompt-dialog-input"
             type={inputType}
+            name={type === "password" ? "password" : undefined}
+            autocomplete={autocompleteAttr}
             use:autofocus
             bind:value
             oninput={() => (error = "")}
@@ -113,12 +125,14 @@
           <input
             id="prompt-dialog-confirm"
             type={inputType}
+            name={type === "password" ? "confirm-password" : undefined}
+            autocomplete={autocompleteAttr}
             bind:value={confirmValue}
             oninput={() => (error = "")}
           />
         {/if}
         {#if error}
-          <p class="mt-2 text-[0.85rem] text-danger">{error}</p>
+          <p class="mt-2 text-[0.85rem] text-danger" role="alert">{error}</p>
         {/if}
         <div class="mt-4 flex justify-end gap-2">
           <Dialog.Close type="button" class="secondary">Cancel</Dialog.Close>

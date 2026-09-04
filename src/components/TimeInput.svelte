@@ -58,7 +58,7 @@
   {/if}
   <div
     class="flex items-center rounded-sm border border-haze bg-night-2 focus-within:border-ember-line focus-within:shadow-[0_0_0_3px_var(--color-ember-dim)] {compact
-      ? 'px-2.5 py-1.5 text-[0.9rem]'
+      ? 'px-2.5 py-1.5 text-base'
       : 'px-[13px] py-[11px]'} {label ? 'mt-1.5' : ''}"
   >
     <TimeField.Input>
