@@ -4,6 +4,16 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+- **Readable in daylight.** The day theme's ember accent and its secondary and
+  placeholder text were too pale on cream to meet the WCAG contrast floor (the
+  accent sat at 3.0:1, placeholders at 2.2:1). Both are now deepened so every
+  reading, hint and link passes 4.5:1; the night theme's placeholder text got
+  the same treatment. A focused input now shows a solid ember border instead of
+  the translucent one, so the focus state itself clears 3:1 in both themes.
+  Nothing else in the palette moved — the hairline borders and the surfaces are
+  as they were.
+
 ### Added
 - **Trendlines on the Stats charts.** A new **Trendline** toggle in the Trends
   section overlays a smoothed **moving average** — a cool-toned line that reads

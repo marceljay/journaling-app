@@ -15,7 +15,7 @@
 
   --color-ivory: #ece7db; /* primary text — warm paper */
   --color-muted: #9b97a8; /* secondary */
-  --color-faint: #6f6b80; /* tertiary / placeholders */
+  --color-faint: #8b8799; /* tertiary / placeholders — 5.0:1 on the input fill */
 
   --color-ember: #e8a15a; /* the single accent — today's warm glow */
   --color-ember-2: #f2bd83;
@@ -66,16 +66,21 @@
     --color-haze-soft: #e3dcc9;
 
     --color-ivory: #2e2937; /* "ivory" = primary text, so: ink */
-    --color-muted: #6d6879;
-    --color-faint: #a29daf;
+    /* Day text steps are darker than the night ones are light: the cream
+       surfaces sit close together, so muted/faint need 4.5:1 on dusk-2 too. */
+    --color-muted: #5e5969;
+    --color-faint: #676273;
 
-    --color-ember: #c4761f;
-    --color-ember-2: #a35d0f;
-    --color-ember-dim: rgba(196, 118, 31, 0.13);
-    --color-ember-line: rgba(196, 118, 31, 0.5);
+    /* Ember deepened past the "warm" value (#c4761f was 2.99:1 on cream —
+       failed as text and as a focus ring). #9e5a0e is 4.5:1 on the page and
+       5.0:1 on the input fill, so the one accent works as text, ring and fill. */
+    --color-ember: #9e5a0e;
+    --color-ember-2: #8f520c;
+    --color-ember-dim: rgba(158, 90, 14, 0.13);
+    --color-ember-line: rgba(158, 90, 14, 0.5);
     --color-ember-ink: #fff6e7;
     --color-cool: #46809f;
-    --color-danger: #b8443a;
+    --color-danger: #ad3d33;
 
     --shadow-pop: 0 24px 60px -28px rgba(80, 62, 33, 0.45);
   }
@@ -181,8 +186,13 @@
     &::placeholder {
       @apply text-faint;
     }
-    &:focus {
-      @apply border-ember-line outline-none;
+    /* Focus = solid ember border + soft glow. The border is the indicator
+       that carries WCAG 1.4.11 (3:1): ember is 8:1 on night-2 and 5:1 on the
+       day fill. The 40%-alpha ember-line it replaced was 2.4:1. The resting
+       haze hairline stays decorative by decision (see the form & control
+       layer plan) — it is not the identifying boundary. */
+    &:focus-visible {
+      @apply border-ember outline-none;
       box-shadow: 0 0 0 3px var(--color-ember-dim);
     }
   }
