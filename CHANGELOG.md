@@ -24,6 +24,7 @@ All notable changes to this project are documented here.
 - **iOS no longer zooms into small inputs.** The last five text controls under
   16px (checklist editor, timezone picker, slider readout, date and time
   fields) are at 16px, so Safari keeps the layout put when you tap them.
+- **Slider tracks are 24px tall** (were 22), the minimum tap target.
 - **Reduced motion** is honoured by the checklist editor's reorder animation,
   the month jump in the list, the toggle switch and the editor's resize.
 

@@ -158,7 +158,7 @@
     position: relative;
     display: flex;
     gap: 3px;
-    height: 22px;
+    height: 24px; /* WCAG 2.5.8 minimum target; was 22 */
     cursor: pointer;
     touch-action: none;
     user-select: none;

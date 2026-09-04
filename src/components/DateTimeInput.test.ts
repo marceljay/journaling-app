@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
-import { render } from "@testing-library/svelte";
+import { render, screen } from "@testing-library/svelte";
 import DateTimeInput from "./DateTimeInput.svelte";
 
 function segmentOrder(locale: string): string[] {
-  const { container } = render(DateTimeInput, {
+  render(DateTimeInput, {
     props: { label: "When", date: "2026-07-03", time: "09:30", locale },
   });
-  // Date segments carry data-segment=day|month|year (bits-ui). Read them in DOM order.
-  return [...container.querySelectorAll("[data-segment]")]
-    .map((el) => el.getAttribute("data-segment"))
+  // Each segment is a spinbutton bits-ui names after its part ("day, ",
+  // "month, ", …). Read them in DOM order.
+  return screen
+    .getAllByRole("spinbutton")
+    .map((el) => (el.getAttribute("aria-label") ?? "").replace(/,\s*$/, ""))
     .filter((s) => s === "day" || s === "month" || s === "year");
 }
 
