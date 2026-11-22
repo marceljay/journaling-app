@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, render, screen } from "@testing-library/svelte";
 
 // In-memory persistence so the real boot path (init -> loadEnvelope) runs.
 let stored: unknown;
@@ -34,11 +34,19 @@ describe("Lock button in the top bar", () => {
     expect(await screen.findByLabelText("Password")).toBeTruthy();
   });
 
-  it("is hidden for an unencrypted journal", async () => {
+  it("on an unencrypted journal, asks for a password, encrypts, then locks", async () => {
     await createVault(null);
     await flush();
     render(App);
-    await screen.findByRole("button", { name: "Settings" });
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Lock journal" })).toBeNull());
+    (await screen.findByRole("button", { name: "Lock journal" })).click();
+
+    const dialog = await screen.findByRole("dialog", { name: "Set a password to lock" });
+    const fields = dialog.querySelectorAll<HTMLInputElement>('input[type="password"]');
+    expect(fields.length).toBe(2); // password + confirmation
+    for (const f of fields) await fireEvent.input(f, { target: { value: "correct horse battery" } });
+    (await screen.findByRole("button", { name: "Encrypt and lock" })).click();
+
+    expect(await screen.findByLabelText("Password")).toBeTruthy();
+    expect((stored as { encrypted: boolean }).encrypted).toBe(true); // saved encrypted
   });
 });

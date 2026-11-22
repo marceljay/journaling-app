@@ -11,6 +11,7 @@
     isEncrypted,
     isUnlocked,
     lock,
+    setEncryption,
     wipeAll,
     type InitStatus,
   } from "./state";
@@ -22,6 +23,7 @@
 
   import TopBar from "./components/TopBar.svelte";
   import ConfirmDialog from "./components/ConfirmDialog.svelte";
+  import PromptDialog from "./components/PromptDialog.svelte";
   import Onboarding from "./views/Onboarding.svelte";
   import Lock from "./views/Lock.svelte";
   import { applyUpdate, pwaUpdate } from "./lib/pwa/update.svelte";
@@ -155,12 +157,34 @@
     status = "locked";
   }
 
-  // Manual lock from the top bar. Undefined (button hidden) while the
-  // journal is unencrypted — there is no lock screen to return to.
-  const lockNow = $derived.by(() => {
-    stateVersion();
-    return isEncrypted() ? softLock : undefined;
-  });
+  // Manual lock from the top bar. An encrypted journal locks at once. An
+  // unencrypted one has nothing to lock with, so the button first asks for a
+  // password, turns encryption on with it, and then locks.
+  let showLockPassword = $state(false);
+  let lockPasswordError = $state("");
+  function lockNow(): void {
+    if (isEncrypted()) {
+      softLock();
+      return;
+    }
+    lockPasswordError = "";
+    showLockPassword = true;
+  }
+  async function encryptAndLock(pw: string): Promise<void> {
+    if (pw.length < 6) {
+      lockPasswordError = "Password must be at least 6 characters.";
+      showLockPassword = true;
+      return;
+    }
+    try {
+      await setEncryption(true, pw);
+    } catch (e) {
+      lockPasswordError = `Couldn’t turn on encryption${e instanceof Error ? ` (${e.message})` : ""}.`;
+      showLockPassword = true;
+      return;
+    }
+    softLock();
+  }
 
   // --- Persist failures: autosave has no submit button, so a write that fails
   // silently would be data loss. state.ts records the outcome of every write;
@@ -332,4 +356,16 @@
       <TrendDetail metric={route.metric} onOpenEntry={(id) => go(entryHash(id))} />
     {/if}
   {/key}
+  <PromptDialog
+    bind:open={showLockPassword}
+    title="Set a password to lock"
+    description="This journal isn’t encrypted yet. Choose a password: the journal is encrypted with it on this device and locked, and you’ll need it to unlock. There is no way to reset it."
+    label="New password"
+    type="password"
+    confirm
+    showStrength
+    errorText={lockPasswordError}
+    confirmLabel="Encrypt and lock"
+    onSubmit={(pw) => void encryptAndLock(pw)}
+  />
 {/if}

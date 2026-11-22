@@ -12,8 +12,7 @@
     onBack?: () => void;
     onStats: () => void;
     onSettings: () => void;
-    /** Lock the journal now. The button only shows when this is set
-     *  (an unencrypted journal has nothing to lock). */
+    /** Lock the journal now. The button only shows when this is set. */
     onLock?: () => void;
     /** Which nav destination is currently active (for highlighting). */
     active?: "stats" | "settings";
@@ -26,7 +25,7 @@
 </script>
 
 <!-- Persistent app bar: contextual back/title on the left, Stats + Settings
-     (+ Lock, when encrypted) always reachable on the right. Rendered once by the root, above the view. -->
+     + Lock always reachable on the right. Rendered once by the root, above the view. -->
 <nav
   class="sticky top-0 z-20 -mx-5 mb-5 flex items-center justify-between gap-3 border-b border-haze bg-night/82 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+10px)] backdrop-blur-md"
 >

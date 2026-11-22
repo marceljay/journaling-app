@@ -72,7 +72,8 @@ All notable changes to this project are documented here.
 
 ### Added
 - **Lock button.** A padlock next to Settings locks the journal at once.
-  It shows only when the journal is encrypted.
+  On a journal without a password it first asks you to choose one, turns
+  on encryption with it, and then locks.
 - **New entry for a past day.** Hold **+ New entry** for a second (or
   right-click it) to pick Yesterday, 2 days ago, or any earlier date; the
   entry starts on that day with blank answers. A tap still creates one for
