@@ -5,6 +5,10 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Fixed
+- **The month scrubber on the list is visible on phones.** It was placed in
+  the margin beside the content column, which a phone does not have, so it
+  sat almost entirely off-screen. On narrow screens it now hugs the right
+  edge and the list makes room for it.
 - **A wrong password or PIN is no longer wiped at once.** The typed text
   stays so a typo can be fixed, and clears after 10 seconds unless you edit
   it. The password field has a Show/Hide button, and no longer

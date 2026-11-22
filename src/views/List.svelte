@@ -289,7 +289,7 @@
 
 <svelte:window onscroll={onWindowScroll} />
 
-<div>
+<div class:with-scrubber={showScrubber}>
   <div class="mb-5 flex items-center gap-2">
     <button type="button" class="primary shrink-0 whitespace-nowrap !py-2" onclick={onNew}>+ New entry</button>
     <button
@@ -418,7 +418,7 @@
   {#if showScrubber}
     <!-- svelte-ignore a11y_role_has_required_aria_props -- discrete tick buttons, not a single-value slider; no scalar position to report -->
     <div
-      class="fixed left-[calc((100vw_+_min(100vw,var(--app-max-width)))_/_2_-_var(--app-pad-x)_+_6px)] top-[92px] bottom-6 z-[15] flex touch-none select-none flex-col items-stretch justify-between gap-1 px-[3px] py-1"
+      class="scrubber fixed top-[92px] bottom-6 z-[15] flex touch-none select-none flex-col items-stretch justify-between gap-1 px-[3px] py-1"
       role="slider"
       aria-label="Jump to date"
       use:scrubberDrag
@@ -455,3 +455,26 @@
     </div>
   {/if}
 </div>
+
+<style>
+  /* Month/year scrubber. On wide screens it sits in the right margin just
+     past the content column; when the viewport is too narrow for that
+     margin (phones), it is clamped to the viewport's right edge instead of
+     being pushed off-screen. */
+  .scrubber {
+    --scrubber-w: 40px;
+    width: var(--scrubber-w);
+    left: min(
+      calc((100vw + min(100vw, var(--app-max-width))) / 2 - var(--app-pad-x) + 6px),
+      calc(100vw - var(--scrubber-w) - env(safe-area-inset-right, 0px))
+    );
+  }
+  /* Narrow viewports: the clamped scrubber overlaps the content column, so
+     reserve room for it. 772px is where the two positions above meet:
+     (100vw + 720px) / 2 - 14px = 100vw - 40px. */
+  @media (max-width: 771px) {
+    .with-scrubber {
+      padding-right: 24px;
+    }
+  }
+</style>
