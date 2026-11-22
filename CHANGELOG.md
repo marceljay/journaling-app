@@ -5,6 +5,10 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Fixed
+- **A wrong password or PIN is no longer wiped at once.** The typed text
+  stays so a typo can be fixed, and clears after 10 seconds unless you edit
+  it. The password field has a Show/Hide button, and no longer
+  auto-capitalises or autocorrects on iOS.
 - **Scrolling past a slider no longer changes the rating.** On touch, a
   finger landing on a slider no longer sets it straight away: a tap sets
   the value, a sideways drag moves it, and an up-or-down swipe scrolls the

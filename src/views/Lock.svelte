@@ -25,31 +25,53 @@
   let error = $state("");
   let passwordValue = $state("");
   let pinValue = $state("");
+  let showPassword = $state(false);
+
+  // After a wrong entry the typed text stays, so a typo can be fixed instead
+  // of retyped. It is cleared after RETAIN_MS unless the user starts editing
+  // it, so a wrong secret doesn't sit in the field indefinitely.
+  const RETAIN_MS = 10_000;
+  let clearTimer: ReturnType<typeof setTimeout> | null = null;
+  function cancelClear() {
+    if (clearTimer) clearTimeout(clearTimer);
+    clearTimer = null;
+  }
+  function scheduleClear(clear: () => void) {
+    cancelClear();
+    clearTimer = setTimeout(() => {
+      clearTimer = null;
+      clear();
+    }, RETAIN_MS);
+  }
+  $effect(() => cancelClear);
 
   async function submitPassword(e: Event) {
     e.preventDefault();
     error = "";
+    cancelClear();
     try {
       await unlockWithPassword(passwordValue);
       onUnlocked();
     } catch (e2) {
       error = e2 instanceof WrongPasswordError ? e2.message : "Could not unlock.";
-      passwordValue = "";
+      scheduleClear(() => (passwordValue = ""));
     }
   }
 
   async function submitPin(e: Event) {
     e.preventDefault();
     error = "";
+    cancelClear();
     try {
       const key = await unlockWithPin(pinValue);
       await unlockWithKey(key);
       onUnlocked();
     } catch (e2) {
-      pinValue = "";
       if (e2 instanceof WrongPinError) {
         error = `Incorrect PIN. ${e2.attemptsLeft} attempt(s) left.`;
+        scheduleClear(() => (pinValue = ""));
       } else if (e2 instanceof PinLockedOutError) {
+        pinValue = "";
         pinMode = false;
         error = "Too many PIN attempts — enter your password.";
       } else {
@@ -77,6 +99,7 @@
         aria-label="PIN"
         use:autofocus
         bind:value={pinValue}
+        oninput={cancelClear}
       />
       <button type="submit" class="primary">Unlock</button>
       <button
@@ -95,18 +118,50 @@
     <form onsubmit={submitPassword} novalidate>
       <h1>{journalName}</h1>
       <p class="muted">Enter your password to unlock.</p>
-      <input
-        type="password"
-        name="password"
-        placeholder="Password"
-        aria-label="Password"
-        autocomplete="current-password"
-        enterkeyhint="go"
-        use:autofocus
-        bind:value={passwordValue}
-      />
+      <div class="pw-row">
+        <input
+          type={showPassword ? "text" : "password"}
+          name="password"
+          placeholder="Password"
+          aria-label="Password"
+          autocomplete="current-password"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          enterkeyhint="go"
+          use:autofocus
+          bind:value={passwordValue}
+          oninput={cancelClear}
+        />
+        <button
+          type="button"
+          class="link"
+          aria-pressed={showPassword}
+          onclick={() => (showPassword = !showPassword)}
+        >
+          {showPassword ? "Hide" : "Show"}
+        </button>
+      </div>
       <button type="submit" class="primary">Unlock</button>
       <p class="error" role="alert">{error}</p>
     </form>
   {/if}
 </div>
+
+<style>
+  .pw-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .pw-row input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  /* The global .lock-card .link centres the button on its own line. */
+  .pw-row .link {
+    flex: none;
+    margin: 0;
+    padding-inline: 0.25rem;
+  }
+</style>
