@@ -2,6 +2,7 @@
   import BackIcon from "./icons/BackIcon.svelte";
   import ChartIcon from "./icons/ChartIcon.svelte";
   import GearIcon from "./icons/GearIcon.svelte";
+  import LockIcon from "./icons/LockIcon.svelte";
 
   interface Props {
     title: string;
@@ -11,10 +12,13 @@
     onBack?: () => void;
     onStats: () => void;
     onSettings: () => void;
+    /** Lock the journal now. The button only shows when this is set
+     *  (an unencrypted journal has nothing to lock). */
+    onLock?: () => void;
     /** Which nav destination is currently active (for highlighting). */
     active?: "stats" | "settings";
   }
-  let { title, subtitle, onBack, onStats, onSettings, active }: Props = $props();
+  let { title, subtitle, onBack, onStats, onSettings, onLock, active }: Props = $props();
 
   const iconBtn =
     "inline-flex h-[38px] w-[38px] items-center justify-center rounded-[10px] p-0 text-muted transition-colors hover:bg-dusk-2 hover:text-ivory";
@@ -22,7 +26,7 @@
 </script>
 
 <!-- Persistent app bar: contextual back/title on the left, Stats + Settings
-     always reachable on the right. Rendered once by the root, above the view. -->
+     (+ Lock, when encrypted) always reachable on the right. Rendered once by the root, above the view. -->
 <nav
   class="sticky top-0 z-20 -mx-5 mb-5 flex items-center justify-between gap-3 border-b border-haze bg-night/82 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+10px)] backdrop-blur-md"
 >
@@ -61,5 +65,10 @@
     >
       <GearIcon />
     </button>
+    {#if onLock}
+      <button type="button" class={iconBtn} onclick={onLock} aria-label="Lock journal" title="Lock journal">
+        <LockIcon />
+      </button>
+    {/if}
   </div>
 </nav>

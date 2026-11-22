@@ -154,6 +154,13 @@
     status = "locked";
   }
 
+  // Manual lock from the top bar. Undefined (button hidden) while the
+  // journal is unencrypted — there is no lock screen to return to.
+  const lockNow = $derived.by(() => {
+    stateVersion();
+    return isEncrypted() ? softLock : undefined;
+  });
+
   // --- Persist failures: autosave has no submit button, so a write that fails
   // silently would be data loss. state.ts records the outcome of every write;
   // this is the one place it is shown.
@@ -265,7 +272,8 @@
   <p class="sr-only" role="status">{unlockNotice}</p>
   {#key routeKey}
     {#if route.name === "list"}
-      <TopBar title={journalTitle} subtitle={todayAlmanac} onStats={() => goToolbar(statsHash)} onSettings={() => goToolbar(settingsHash)} />
+      <TopBar title={journalTitle} subtitle={todayAlmanac} onStats={() => goToolbar(statsHash)} onSettings={() => goToolbar(settingsHash)}
+        onLock={lockNow} />
       <List
         onOpen={(e) => go(entryHash(e.id))}
         onNew={() => go(newHash)}
@@ -278,6 +286,7 @@
         onBack={goBack}
         onStats={() => goToolbar(statsHash)}
         onSettings={() => goToolbar(settingsHash)}
+        onLock={lockNow}
       />
       <Editor existing={currentEntry} initialDay={route.day ?? null} onLeave={goBack} />
     {:else if route.name === "settings"}
@@ -287,6 +296,7 @@
         active="settings"
         onStats={() => goToolbar(statsHash)}
         onSettings={() => goToolbar(settingsHash)}
+        onLock={lockNow}
       />
       <Settings onJournal={() => go(listHash)} onStats={() => goToolbar(statsHash)} />
     {:else if route.name === "stats"}
@@ -296,6 +306,7 @@
         active="stats"
         onStats={() => goToolbar(statsHash)}
         onSettings={() => goToolbar(settingsHash)}
+        onLock={lockNow}
       />
       <Stats
         onJournal={() => go(listHash)}
@@ -309,6 +320,7 @@
         active="stats"
         onStats={() => goToolbar(statsHash)}
         onSettings={() => goToolbar(settingsHash)}
+        onLock={lockNow}
       />
       <TrendDetail metric={route.metric} onOpenEntry={(id) => go(entryHash(id))} />
     {/if}
