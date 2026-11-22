@@ -16,3 +16,6 @@ _planning/
 
 # Exported journal backups — personal data, never commit
 *.journal
+
+# Local scratch output (PR descriptions, build archives)
+.temp/
