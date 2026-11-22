@@ -25,6 +25,21 @@
   }
   let { existing, onLeave }: Props = $props();
 
+  type DayFacts = Pick<Entry, "checklists"> & { sleep: Entry["metrics"]["sleep"] };
+  const factsOf = (e: Entry): DayFacts =>
+    structuredClone({ checklists: $state.snapshot(e.checklists), sleep: $state.snapshot(e.metrics.sleep) });
+  function applyFacts(e: Entry, f: DayFacts): void {
+    e.checklists = structuredClone(f.checklists);
+    e.metrics.sleep = structuredClone(f.sleep);
+  }
+  // The day-facts (checklist answers + sleep) that belong to this entry
+  // itself, as opposed to ones adopted from other entries on its day. Moving
+  // the entry to a day with no other entries restores these, so another
+  // day's answers never travel along with it. Starts as the entry's own
+  // stored facts, or blank for a new entry; updated whenever the entry
+  // leaves a day it had to itself (so answers typed there are kept).
+  let ownFacts: DayFacts;
+
 
   // Work on a copy so cancel discards changes. Loaded entries are already
   // normalized on vault load, but normalize the clone too for safety. Uses
@@ -33,9 +48,14 @@
   const draft: Entry = $state(
     untrack(() => {
       const questions = getChecklists();
-      if (existing) return normalizeEntry(structuredClone(existing), questions);
+      if (existing) {
+        const e = normalizeEntry(structuredClone(existing), questions);
+        ownFacts = factsOf(e);
+        return e;
+      }
       const { date, time } = nowParts(getTimezone());
       const fresh = newEntry(date, time, questions);
+      ownFacts = factsOf(fresh);
       // A later entry for a day that already has one starts from the day's
       // facts (habit answers + sleep) instead of blank — editable, and kept
       // linked across the day's entries by state.ts on save. Scores stay
@@ -123,17 +143,24 @@
 
   // Entering a date that lands on a day with existing entries adopts that
   // day's facts into the draft — the day's data wins on arrival, then stays
-  // editable (and linked) like any second entry. Mount is excluded: a new
-  // entry was already seeded above, an existing one IS the day's data.
+  // editable (and linked) like any second entry. Entering a day with no
+  // other entries restores the entry's own facts (see ownFacts), so answers
+  // adopted from the previous day don't pollute the new one. Mount is
+  // excluded: a new entry was already seeded above, an existing one IS the
+  // day's data.
   let lastDay = untrack(() => journalDate);
+  let lastDayShared = untrack(() => daySiblings.length > 0);
   $effect(() => {
     if (journalDate === lastDay) return;
-    lastDay = journalDate;
-    const src = [...daySiblings].sort((a, b) => a.updatedAt.localeCompare(b.updatedAt)).at(-1);
-    if (src) {
-      draft.checklists = structuredClone(src.checklists);
-      draft.metrics.sleep = structuredClone(src.metrics.sleep);
-    }
+    const siblings = daySiblings;
+    untrack(() => {
+      if (!lastDayShared) ownFacts = factsOf(draft);
+      lastDay = journalDate;
+      lastDayShared = siblings.length > 0;
+      const src = [...siblings].sort((a, b) => a.updatedAt.localeCompare(b.updatedAt)).at(-1);
+      if (src) applyFacts(draft, factsOf(src));
+      else applyFacts(draft, ownFacts);
+    });
   });
 
   // Naps already logged in the previous journal day's entry, linked read-only

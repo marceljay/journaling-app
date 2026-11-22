@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Fixed
+- **Changing an entry's date no longer carries over another day's answers.**
+  A new entry starts from the checklist answers and sleep already logged
+  that day; moving it to a day with no entries kept them, so a past day
+  was filled with today's answers. It now gets the entry's own answers
+  instead (blank for a new entry). Moving it to a day that has entries
+  still loads that day's answers.
 - **The month scrubber on the list is visible on phones.** It was placed in
   the margin beside the content column, which a phone does not have, so it
   sat almost entirely off-screen. On narrow screens it now hugs the right
