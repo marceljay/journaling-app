@@ -8,6 +8,7 @@ import {
   newSalt,
 } from "./crypto/envelope";
 import { clearSessionPin } from "./crypto/pin";
+import { clearBiometricUnlock } from "./crypto/biometric";
 import { journalDayOf } from "./lib/datetime";
 import {
   CATEGORIES,
@@ -24,6 +25,13 @@ import {
   type Question,
   type Vault,
 } from "./models/types";
+
+/** Forget every quick-unlock wrap of the current master key (session PIN,
+ *  biometric). Called whenever that key stops being the journal's key. */
+function clearQuickUnlock(): void {
+  clearSessionPin();
+  clearBiometricUnlock();
+}
 
 type Listener = () => void;
 
@@ -556,10 +564,11 @@ export async function setEncryption(enable: boolean, password?: string): Promise
     const salt = newSalt();
     cryptoState = { key: await deriveKey(password, salt), kdf: newKdf(salt) };
     v.settings.encryptionEnabled = true;
+    clearQuickUnlock(); // a new key: any earlier wrap is stale
   } else {
     cryptoState = null;
     v.settings.encryptionEnabled = false;
-    clearSessionPin();
+    clearQuickUnlock();
   }
   await persistNow();
   emit();
@@ -570,7 +579,7 @@ export async function changePassword(newPassword: string): Promise<void> {
   getVault();
   const salt = newSalt();
   cryptoState = { key: await deriveKey(newPassword, salt), kdf: newKdf(salt) };
-  clearSessionPin();
+  clearQuickUnlock();
   await persistNow();
   emit();
 }
@@ -612,7 +621,7 @@ export function importVault(incoming: Vault): { added: number; updated: number }
 
 export async function wipeAll(): Promise<void> {
   await clearEnvelope();
-  clearSessionPin();
+  clearQuickUnlock();
   vault = null;
   cryptoState = null;
   emit();

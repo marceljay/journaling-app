@@ -10,6 +10,7 @@
   } from "../crypto/pin";
   import { autofocus } from "../lib/actions";
   import { offerToSavePassword } from "../lib/password-manager";
+  import { biometricLabel, hasBiometricUnlock, unlockWithBiometric } from "../crypto/biometric";
 
   interface Props {
     onUnlocked: () => void;
@@ -60,6 +61,27 @@
     }
   }
 
+  // Biometric quick-unlock (passkey PRF). Button only: WebAuthn needs a user
+  // gesture on iOS, so it can't be prompted on its own when the screen opens.
+  const bioAvailable = hasBiometricUnlock();
+  const bioName = biometricLabel();
+  let bioBusy = $state(false);
+  async function unlockBiometric() {
+    error = "";
+    bioBusy = true;
+    try {
+      const key = await unlockWithBiometric();
+      await unlockWithKey(key);
+      onUnlocked();
+    } catch (e2) {
+      // NotAllowedError = the user cancelled or the prompt timed out.
+      const cancelled = e2 instanceof DOMException && e2.name === "NotAllowedError";
+      error = cancelled ? "" : e2 instanceof Error && e2.name.startsWith("Biometric") ? e2.message : "Could not unlock.";
+    } finally {
+      bioBusy = false;
+    }
+  }
+
   async function submitPin(e: Event) {
     e.preventDefault();
     error = "";
@@ -83,11 +105,20 @@
   }
 </script>
 
+{#snippet bioButton()}
+  {#if bioAvailable}
+    <button type="button" class="primary" disabled={bioBusy} onclick={unlockBiometric}>
+      Unlock with {bioName}
+    </button>
+  {/if}
+{/snippet}
+
 <div class="lock-card">
   {#if pinMode}
     <form onsubmit={submitPin} novalidate>
       <h1>{journalName}</h1>
       <p class="muted">Enter PIN ({pinAttemptsLeft()} attempts left).</p>
+      {@render bioButton()}
       <!-- autocomplete="off", not "current-password": a password manager would
            otherwise offer to *replace* the saved journal password with the PIN,
            and there is no password reset in this app. -->
@@ -119,7 +150,8 @@
   {:else}
     <form onsubmit={submitPassword} novalidate>
       <h1>{journalName}</h1>
-      <p class="muted">Enter your password to unlock.</p>
+      <p class="muted">{bioAvailable ? `Use ${bioName} or your password.` : "Enter your password to unlock."}</p>
+      {@render bioButton()}
       <!-- Password managers file a login under its username. There is none,
            so the journal name stands in; hidden, as Chrome recommends for
            password-only forms. -->

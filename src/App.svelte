@@ -16,6 +16,7 @@
     type InitStatus,
   } from "./state";
   import { hasSessionPin } from "./crypto/pin";
+  import { hasBiometricUnlock } from "./crypto/biometric";
   import { resolveTimeZone } from "./lib/datetime";
   import { entryHash, listHash, newHash, newOnDayHash, parseRoute, settingsHash, statsHash, trendHash, type Route } from "./router";
   import { stateVersion } from "./lib/store.svelte";
@@ -210,7 +211,7 @@
   function resetIdle(): void {
     if (idleTimer) clearTimeout(idleTimer);
     // Only worth re-locking when there's a faster way back in than the full password.
-    if (isEncrypted() && hasSessionPin()) {
+    if (isEncrypted() && (hasSessionPin() || hasBiometricUnlock())) {
       idleTimer = setTimeout(softLock, IDLE_MS);
     }
   }

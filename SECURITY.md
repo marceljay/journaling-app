@@ -48,6 +48,16 @@ an extension can:
    force regardless of the KDF work factor. Enabling the PIN trades some
    security for convenience; skip it if extensions are part of your threat
    model.
+4. **Use the biometric-unlock wrap.** Optional Face ID / Touch ID unlock
+   (`src/crypto/biometric.ts`) keeps the master key in `localStorage`, wrapped
+   by a key derived (HKDF) from a WebAuthn passkey's PRF output. The wrap
+   survives restarts but cannot be brute-forced: the PRF secret stays in the
+   platform authenticator and is released only after biometric or device-PIN
+   verification. A content script can read the wrap, and can trigger the
+   passkey prompt itself, so a malicious extension that gets you to approve
+   one Face ID prompt on this origin recovers the key. Changing the password
+   or turning encryption off deletes the wrap; the passkey stays in the
+   system keychain until you delete it.
 
 **Mitigation is on you, not the app:** run the journal in a browser profile
 with no extensions installed (or only ones you trust with your journal), and

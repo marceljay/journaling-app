@@ -76,6 +76,11 @@ All notable changes to this project are documented here.
   as they were.
 
 ### Added
+- **Unlock with Face ID / Touch ID.** Turn it on under Settings →
+  Encryption; the lock screen then offers **Unlock with Face ID** above the
+  password. Unlike the session PIN it keeps working after the app is closed,
+  which on iPhone is most of the time. It uses a passkey on the device;
+  changing the password turns it off. Needs a recent iOS / Chrome over HTTPS.
 - **Undo and discard in the entry editor.** An **Undo** button appears in
   the bottom-left corner once you change something; each tap steps back
   one change (a whole slider drag or a burst of typing counts as one), and

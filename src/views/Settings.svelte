@@ -23,6 +23,13 @@
   import { decryptImport, exportVault, pickImportFile, SchemaTooNewError } from "../sync/file";
   import { WrongPasswordError } from "../crypto/envelope";
   import { clearSessionPin, hasSessionPin, setSessionPin } from "../crypto/pin";
+  import {
+    biometricAvailable,
+    biometricLabel,
+    clearBiometricUnlock,
+    enableBiometricUnlock,
+    hasBiometricUnlock,
+  } from "../crypto/biometric";
   import { stateVersion } from "../lib/store.svelte";
   import { getThemeMode, setThemeMode, THEME_MODES, type ThemeMode } from "../lib/theme";
   import { DATE_LOCALE_EUROPEAN, DATE_LOCALE_US, timezoneOptions, zoneNowLabel } from "../lib/datetime";
@@ -174,7 +181,7 @@
   async function submitChangePassword(pw: string) {
     if (pw.length < 6) return flash("Password must be at least 6 characters.", true);
     await changePassword(pw);
-    flash("Password changed. Session PIN cleared.");
+    flash("Password changed. Session PIN and biometric unlock cleared.");
   }
   function removeSessionPin() {
     clearSessionPin();
@@ -192,6 +199,39 @@
     await setSessionPin(key, pin);
     pinTick++;
     flash("Session PIN set. It lasts until you fully close the app.");
+  }
+  // Biometric unlock: stored in localStorage by crypto/biometric.ts without an
+  // emit(), so bioTick forces re-reads like pinTick does for the PIN.
+  const bioName = biometricLabel();
+  let bioSupported = $state(false);
+  void biometricAvailable().then((ok) => (bioSupported = ok));
+  let bioTick = $state(0);
+  let bioBusy = $state(false);
+  const bioSet = $derived.by(() => {
+    stateVersion();
+    bioTick;
+    return hasBiometricUnlock();
+  });
+  async function toggleBiometric() {
+    if (bioSet) {
+      clearBiometricUnlock();
+      bioTick++;
+      flash(`${bioName} unlock turned off. The passkey stays in your passwords app; you can delete it there.`);
+      return;
+    }
+    const key = getMasterKey();
+    if (!key) return flash("Unlock first.", true);
+    bioBusy = true;
+    try {
+      await enableBiometricUnlock(key, getJournalName() || "Journal");
+      flash(`${bioName} unlock is on.`);
+    } catch (e) {
+      const cancelled = e instanceof DOMException && e.name === "NotAllowedError";
+      if (!cancelled) flash(e instanceof Error ? e.message : `Couldn’t turn on ${bioName} unlock.`, true);
+    } finally {
+      bioBusy = false;
+      bioTick++;
+    }
   }
   // Decrypted backup waiting on the merge dialog, plus the password that
   // decrypted it (null for unencrypted backups) so the user may adopt it.
@@ -452,6 +492,18 @@
         </span>
         <Toggle checked={pinSet} onchange={toggleSessionPin} label="Session PIN" />
       </div>
+      {#if bioSupported}
+        <div class="setting-row">
+          <span class="setting-label">
+            {bioName === "biometrics" ? "Biometric" : bioName} unlock
+            <InfoTip label="About {bioName} unlock">
+              Unlock with {bioName} instead of typing your password. It uses a passkey on this device and keeps
+              working after the app is closed. Changing your password turns it off.
+            </InfoTip>
+          </span>
+          <Toggle checked={bioSet} disabled={bioBusy} onchange={toggleBiometric} label="{bioName} unlock" />
+        </div>
+      {/if}
       <div class="setting-row">
         <span class="setting-label">Password</span>
         <button class="secondary !my-0 !px-3 !py-1.5 text-[0.9rem]" onclick={() => (showChangePassword = true)}
