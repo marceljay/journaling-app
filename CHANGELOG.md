@@ -5,6 +5,11 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Fixed
+- **Scrolling past a slider no longer changes the rating.** On touch, a
+  finger landing on a slider no longer sets it straight away: a tap sets
+  the value, a sideways drag moves it, and an up-or-down swipe scrolls the
+  page and leaves the rating alone. A touch that stops a scroll in motion
+  is ignored. Mouse and keyboard are unchanged.
 - **A failed save is no longer silent.** Autosave writes in the background and
   used to swallow errors — a full disk, a browser refusing storage on a saved
   offline copy — leaving edits alive only in the open tab. A failed write now

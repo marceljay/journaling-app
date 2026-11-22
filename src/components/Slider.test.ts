@@ -28,6 +28,19 @@ function pointer(track: HTMLElement, type: string, clientX: number) {
   );
 }
 
+function touch(track: HTMLElement, type: string, clientX: number, clientY = 10) {
+  track.dispatchEvent(
+    new PointerEvent(type, {
+      clientX,
+      clientY,
+      pointerId: 2,
+      pointerType: "touch",
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+}
+
 // The Slider reflects its current value in aria-valuenow, so we can read it back
 // from the DOM without wiring up a two-way binding.
 const now = (track: HTMLElement) => Number(track.getAttribute("aria-valuenow"));
@@ -105,5 +118,53 @@ describe("Slider", () => {
     track.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
     await tick();
     expect(now(track)).toBe(10);
+  });
+
+  describe("touch", () => {
+    it("does not change the value on touchdown alone", async () => {
+      const track = mountSlider(5);
+      touch(track, "pointerdown", 150);
+      await tick();
+      expect(now(track)).toBe(5);
+    });
+
+    it("sets the value on a tap", async () => {
+      const track = mountSlider(5);
+      touch(track, "pointerdown", 150);
+      touch(track, "pointerup", 152); // within slop; value from the lift point (7.6)
+      await tick();
+      expect(now(track)).toBe(7.6);
+    });
+
+    it("leaves the value alone when the finger moves vertically (a scroll)", async () => {
+      const track = mountSlider(5);
+      touch(track, "pointerdown", 150, 10);
+      touch(track, "pointermove", 152, 40);
+      touch(track, "pointercancel", 152, 40);
+      touch(track, "pointerup", 152, 40);
+      await tick();
+      expect(now(track)).toBe(5);
+    });
+
+    it("drags after a horizontal move past the slop", async () => {
+      const track = mountSlider(5);
+      touch(track, "pointerdown", 100, 10);
+      touch(track, "pointermove", 120, 12); // 6.0
+      await tick();
+      expect(now(track)).toBe(6);
+      touch(track, "pointermove", 160, 30); // 8.0, vertical drift allowed once dragging
+      await tick();
+      expect(now(track)).toBe(8);
+      touch(track, "pointerup", 160, 30);
+    });
+
+    it("ignores a touch that stops a scroll in progress", async () => {
+      const track = mountSlider(5);
+      document.dispatchEvent(new Event("scroll"));
+      touch(track, "pointerdown", 150);
+      touch(track, "pointerup", 150);
+      await tick();
+      expect(now(track)).toBe(5);
+    });
   });
 });

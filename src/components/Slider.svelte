@@ -2,7 +2,8 @@
   /**
    * Labeled 0–10 "cell" slider with an editable numeric readout. A row of
    * discrete cells lights up with the ember accent as the value rises; click or
-   * drag anywhere across the track to set it, or type an exact value (e.g. 7.5)
+   * drag anywhere across the track to set it (on touch: tap, or drag sideways —
+   * a vertical swipe scrolls the page and leaves the value alone), or type an exact value (e.g. 7.5)
    * in the readout. Pointer-driven (not a native <input type=range>) so it
    * behaves consistently on touch and isn't affected by the global input reset.
    *
@@ -28,13 +29,34 @@
   let track: HTMLDivElement;
   let dragging = $state(false);
 
+  // Touch gesture handling. A finger that lands on the track may be the start
+  // of a page scroll, so touch (and pen) input never changes the value on
+  // pointerdown. Instead, as on native sliders:
+  //   - a tap (lift with little movement) sets the value;
+  //   - a mostly-horizontal move past SLOP starts a drag;
+  //   - a mostly-vertical move is left to the browser to scroll
+  //     (touch-action: pan-y), which then cancels the pointer.
+  // A touch that lands while the page is still scrolling (stopping a
+  // momentum scroll) is ignored entirely. Mouse input stays immediate.
+  const SLOP = 8; // px of movement before a touch counts as a gesture
+  const SCROLL_QUIET_MS = 150; // a touch this soon after a scroll stops it, not rates
+  let pending: { id: number; x: number; y: number } | null = null;
+  let lastScrollAt = -Infinity;
+
+  $effect(() => {
+    const onScroll = () => (lastScrollAt = performance.now());
+    // Capture phase: scroll doesn't bubble, and the scroller may be any ancestor.
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener("scroll", onScroll, { capture: true });
+  });
+
   function valueFromEvent(e: PointerEvent) {
     const rect = track.getBoundingClientRect();
     const ratio = rect.width ? (e.clientX - rect.left) / rect.width : 0;
     return round1(clamp(MIN + ratio * (MAX - MIN)));
   }
 
-  function onPointerDown(e: PointerEvent) {
+  function startDrag(e: PointerEvent) {
     // Set the value first: pointer capture is a nice-to-have for dragging past
     // the track edge, but setPointerCapture can throw (NotFoundError /
     // InvalidStateError) in some browsers — if it did before this line, a plain
@@ -47,10 +69,45 @@
       /* capture unavailable — drag still works while the pointer is over the track */
     }
   }
+
+  const isTouchLike = (e: PointerEvent) => e.pointerType === "touch" || e.pointerType === "pen";
+
+  function onPointerDown(e: PointerEvent) {
+    if (!isTouchLike(e)) {
+      startDrag(e);
+      return;
+    }
+    if (performance.now() - lastScrollAt < SCROLL_QUIET_MS) return;
+    pending = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  }
   function onPointerMove(e: PointerEvent) {
-    if (dragging) value = valueFromEvent(e);
+    if (dragging) {
+      value = valueFromEvent(e);
+      return;
+    }
+    if (!pending || e.pointerId !== pending.id) return;
+    const dx = Math.abs(e.clientX - pending.x);
+    const dy = Math.abs(e.clientY - pending.y);
+    if (dx < SLOP && dy < SLOP) return;
+    const horizontal = dx > dy;
+    pending = null;
+    if (horizontal) startDrag(e);
+    // Vertical: a scroll. Leave the value alone; the browser takes over.
   }
   function onPointerUp(e: PointerEvent) {
+    if (pending && e.pointerId === pending.id) {
+      pending = null;
+      // A tap. Skip it if the page scrolled under the finger meanwhile.
+      if (performance.now() - lastScrollAt >= SCROLL_QUIET_MS) value = valueFromEvent(e);
+      return;
+    }
+    endDrag(e);
+  }
+  function onPointerCancel(e: PointerEvent) {
+    pending = null;
+    endDrag(e);
+  }
+  function endDrag(e: PointerEvent) {
     dragging = false;
     try {
       track.releasePointerCapture(e.pointerId);
@@ -137,7 +194,7 @@
     onpointerdown={onPointerDown}
     onpointermove={onPointerMove}
     onpointerup={onPointerUp}
-    onpointercancel={onPointerUp}
+    onpointercancel={onPointerCancel}
     onkeydown={onKey}
   >
     {#each { length: CELLS } as _, i}
@@ -152,15 +209,16 @@
 
 <style>
   /* Custom pointer-driven cell track. Cells are plain spans so the global
-     input reset in app.css never touches them. touch-action:none lets drags
-     work on touch without the page scrolling underneath. */
+     input reset in app.css never touches them. touch-action:pan-y keeps
+     vertical page scrolling working when a swipe starts on the track; the
+     script only claims horizontal moves (see the gesture notes above). */
   .cells {
     position: relative;
     display: flex;
     gap: 3px;
     height: 24px; /* WCAG 2.5.8 minimum target; was 22 */
     cursor: pointer;
-    touch-action: none;
+    touch-action: pan-y;
     user-select: none;
     -webkit-user-select: none;
   }
