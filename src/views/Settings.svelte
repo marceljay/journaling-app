@@ -35,7 +35,7 @@
   import Toggle from "../components/Toggle.svelte";
   import InfoTip from "../components/InfoTip.svelte";
   import PageNav from "../components/PageNav.svelte";
-  import { buildDate, commitShort, commitUrl, dirty, repoUrl } from "../lib/build-info";
+  import { buildDate, buildTime, commitShort, commitUrl, dirty, repoUrl } from "../lib/build-info";
   import { canDownloadPacked, downloadPackedApp } from "../sync/packed";
 
   interface Props {
@@ -513,7 +513,9 @@
         {#if dirty}
           <span class="font-mono text-muted" title="Built from uncommitted changes">+dirty</span>
         {/if}
-        {#if buildDate}
+        {#if buildTime}
+          <span class="text-muted" title="Build time (UTC)">built {buildTime}</span>
+        {:else if buildDate}
           <span class="text-muted">{buildDate}</span>
         {/if}
       </span>

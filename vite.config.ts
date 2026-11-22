@@ -88,6 +88,9 @@ export default defineConfig(({ mode }) => {
     // Built from a dirty tree -> the sha alone doesn't describe this bundle.
     __BUILD_DIRTY__: JSON.stringify(git("status", "--porcelain") !== ""),
     __REPO_URL__: JSON.stringify(remote ? webUrl(remote) : ""),
+    // When this bundle was built — tells apart builds of the same commit
+    // (in particular uncommitted, "+dirty" ones).
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
     // The packed copy can't hand out a copy of itself: it has no sibling files
     // to fetch, and fetch() on a file:// URL is blocked anyway.
     __PACKED_HTML__: JSON.stringify(packed ? "" : hasPacked ? PACKED_NAME : ""),
@@ -96,6 +99,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     define: buildInfo,
+    // The packed copy has no PWA plugin, so give main.ts a no-op registerSW.
+    resolve: packed
+      ? { alias: { "virtual:pwa-register": resolve(__dirname, "src/lib/pwa/register-stub.ts") } }
+      : {},
     // Relative base so the build is deployable to any static host path (domain
     // root, a GitHub Pages project subpath, a nested folder, ...) without
     // rebuilding -- absolute "/..." asset/manifest/service-worker paths only
@@ -132,7 +139,11 @@ export default defineConfig(({ mode }) => {
         ? []
         : [
             VitePWA({
-              registerType: "autoUpdate",
+              // "prompt": a new version waits until the user taps Reload in
+              // the update bar, instead of reloading mid-entry.
+              registerType: "prompt",
+              // main.ts registers it (with update checks on resume).
+              injectRegister: false,
               includeAssets: ["favicon.svg"],
               manifest: {
                 name: "Journal",

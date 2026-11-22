@@ -5,6 +5,11 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Fixed
+- **The installed app picks up new versions.** It now checks for an update
+  every time it comes back to the foreground and hourly while open, and
+  shows a **New version available · Reload** bar instead of silently
+  staying on the old version. Settings → About shows when the build was
+  made.
 - **Changing an entry's date no longer carries over another day's answers.**
   A new entry starts from the checklist answers and sleep already logged
   that day; moving it to a day with no entries kept them, so a past day

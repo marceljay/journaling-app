@@ -6,12 +6,16 @@ declare const __BUILD_COMMIT__: string;
 declare const __BUILD_COMMIT_DATE__: string;
 declare const __BUILD_DIRTY__: boolean;
 declare const __REPO_URL__: string;
+declare const __BUILD_TIME__: string;
 
 const has = (v: unknown): v is string => typeof v === "string" && v !== "";
 
 export const commit = typeof __BUILD_COMMIT__ === "string" ? __BUILD_COMMIT__ : "";
 export const commitDate = typeof __BUILD_COMMIT_DATE__ === "string" ? __BUILD_COMMIT_DATE__ : "";
 export const dirty = typeof __BUILD_DIRTY__ === "boolean" ? __BUILD_DIRTY__ : false;
+/** When the bundle was built, as `YYYY-MM-DD HH:MM` UTC. Empty when unknown. */
+export const buildTime =
+  typeof __BUILD_TIME__ === "string" && __BUILD_TIME__ ? `${__BUILD_TIME__.slice(0, 10)} ${__BUILD_TIME__.slice(11, 16)}` : "";
 export const repoUrl = typeof __REPO_URL__ === "string" ? __REPO_URL__ : "";
 
 /** Seven-char sha, the length git itself abbreviates to. Empty when unknown. */

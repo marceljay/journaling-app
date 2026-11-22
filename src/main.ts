@@ -6,8 +6,38 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "./app.css";
 import { initTheme } from "./lib/theme";
 import App from "./App.svelte";
+import { registerSW } from "virtual:pwa-register";
+import { pwaUpdate, setUpdater } from "./lib/pwa/update.svelte";
+import { flush } from "./state";
 
 initTheme();
+
+// Service worker: a new version is downloaded in the background and then
+// waits; the user applies it from the "new version" bar (see App.svelte)
+// rather than having the page reload under them mid-entry. The browser only
+// checks for one on navigation, and a home-screen app resumed from the
+// background never navigates, so also check on every return to the
+// foreground and hourly while open.
+const UPDATE_CHECK_MS = 60 * 60 * 1000;
+const updateSW = registerSW({
+  onNeedRefresh() {
+    pwaUpdate.available = true;
+  },
+  onRegisteredSW(_url, reg) {
+    if (!reg) return;
+    const check = () => {
+      if (navigator.onLine) reg.update().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") check();
+    });
+    setInterval(check, UPDATE_CHECK_MS);
+  },
+});
+setUpdater(async () => {
+  await flush().catch(() => {});
+  await updateSW(true);
+});
 
 const app = mount(App, {
   target: document.getElementById("app")!,
