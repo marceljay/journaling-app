@@ -9,6 +9,7 @@
     WrongPinError,
   } from "../crypto/pin";
   import { autofocus } from "../lib/actions";
+  import { offerToSavePassword } from "../lib/password-manager";
 
   interface Props {
     onUnlocked: () => void;
@@ -51,6 +52,7 @@
     cancelClear();
     try {
       await unlockWithPassword(passwordValue);
+      offerToSavePassword(journalName, passwordValue);
       onUnlocked();
     } catch (e2) {
       error = e2 instanceof WrongPasswordError ? e2.message : "Could not unlock.";
@@ -118,6 +120,10 @@
     <form onsubmit={submitPassword} novalidate>
       <h1>{journalName}</h1>
       <p class="muted">Enter your password to unlock.</p>
+      <!-- Password managers file a login under its username. There is none,
+           so the journal name stands in; hidden, as Chrome recommends for
+           password-only forms. -->
+      <input type="text" name="username" autocomplete="username" value={journalName} hidden readonly />
       <div class="pw-row">
         <input
           type={showPassword ? "text" : "password"}

@@ -5,6 +5,8 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Fixed
+- **Chrome offers to save the password right after unlocking**, not later
+  when you open Stats. The saved login is filed under the journal's name.
 - **No outline around the journal name after unlocking.** Focus still moves
   to the page title so screen readers start at the top, but the title no
   longer draws a focus ring.
