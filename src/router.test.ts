@@ -11,6 +11,14 @@ describe("parseRoute", () => {
     expect(parseRoute("#/new")).toEqual({ name: "editor", entryId: null });
   });
 
+  it("routes #/new/:day to a new entry on that day", () => {
+    expect(parseRoute("#/new/2026-11-20")).toEqual({ name: "editor", entryId: null, day: "2026-11-20" });
+  });
+
+  it("ignores a malformed #/new day", () => {
+    expect(parseRoute("#/new/yesterday")).toEqual({ name: "editor", entryId: null });
+  });
+
   it("routes #/entry/:id to the editor for that entry", () => {
     expect(parseRoute("#/entry/abc-123")).toEqual({ name: "editor", entryId: "abc-123" });
   });

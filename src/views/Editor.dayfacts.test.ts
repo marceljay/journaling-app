@@ -60,4 +60,15 @@ describe("Editor day-facts when the date changes", () => {
     expect(sleepScore()).toBe("7");
   });
 
+  it("creates a new entry on the requested day with blank day-facts", async () => {
+    await createVault(null);
+    await setAutosave(false);
+    const { date, time } = nowParts(getTimezone());
+    const today = newEntry(date, time);
+    today.metrics.sleep.score = 7;
+    upsertEntry(today);
+
+    render(Editor, { props: { existing: null, initialDay: "2020-01-15", onLeave: () => {} } });
+    expect(sleepScore()).toBeNull();
+  });
 });

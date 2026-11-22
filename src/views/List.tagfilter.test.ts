@@ -35,7 +35,7 @@ describe("List: filter entries by tag", () => {
     gym.body = "leg day";
     upsertEntry(gym);
 
-    const { container } = render(List, { props: { onOpen: () => {}, onNew: () => {}, onStats: () => {} } });
+    const { container } = render(List, { props: { onOpen: () => {}, onNew: () => {}, onNewOnDay: () => {}, onStats: () => {} } });
     await waitFor(() => expect(cardPreviews(container).join("")).toMatch(/ridge/));
     expect(cardPreviews(container).join("")).toMatch(/leg day/);
 
@@ -59,7 +59,7 @@ describe("List: filter entries by tag", () => {
     e.tags.push("hiking");
     upsertEntry(e);
 
-    const { container } = render(List, { props: { onOpen: () => {}, onNew: () => {}, onStats: () => {} } });
+    const { container } = render(List, { props: { onOpen: () => {}, onNew: () => {}, onNewOnDay: () => {}, onStats: () => {} } });
     await waitFor(() => expect(container.querySelector('button[aria-label="Filter by tag"]')).toBeTruthy());
     (container.querySelector('button[aria-label="Filter by tag"]') as HTMLButtonElement).click();
     await tick();
@@ -76,7 +76,7 @@ describe("List: filter entries by tag", () => {
     gym.tags.push("gym");
     upsertEntry(gym);
 
-    const { container } = render(List, { props: { onOpen: () => {}, onNew: () => {}, onStats: () => {} } });
+    const { container } = render(List, { props: { onOpen: () => {}, onNew: () => {}, onNewOnDay: () => {}, onStats: () => {} } });
     await waitFor(() => expect(container.querySelector('button[aria-label="Filter by tag"]')).toBeTruthy());
     (container.querySelector('button[aria-label="Filter by tag"]') as HTMLButtonElement).click();
     await tick();

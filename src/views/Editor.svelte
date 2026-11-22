@@ -21,9 +21,12 @@
 
   interface Props {
     existing: Entry | null;
+    /** New entries only: the journal day (YYYY-MM-DD) to create it on, e.g.
+     *  from the list's "New entry for…" menu. Defaults to now. */
+    initialDay?: string | null;
     onLeave: () => void;
   }
-  let { existing, onLeave }: Props = $props();
+  let { existing, initialDay = null, onLeave }: Props = $props();
 
   type DayFacts = Pick<Entry, "checklists"> & { sleep: Entry["metrics"]["sleep"] };
   const factsOf = (e: Entry): DayFacts =>
@@ -53,7 +56,13 @@
         ownFacts = factsOf(e);
         return e;
       }
-      const { date, time } = nowParts(getTimezone());
+      let { date, time } = nowParts(getTimezone());
+      if (initialDay) {
+        // Keep the current clock time. Before the day cutoff that time
+        // belongs to the previous journal day, so the wall-clock date is the
+        // day after the requested one (e.g. 01:00 on the 21st counts for the 20th).
+        date = time < getDayCutoff() ? shiftDate(initialDay, 1) : initialDay;
+      }
       const fresh = newEntry(date, time, questions);
       ownFacts = factsOf(fresh);
       // A later entry for a day that already has one starts from the day's

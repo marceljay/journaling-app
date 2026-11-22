@@ -16,7 +16,7 @@
   } from "./state";
   import { hasSessionPin } from "./crypto/pin";
   import { resolveTimeZone } from "./lib/datetime";
-  import { entryHash, listHash, newHash, parseRoute, settingsHash, statsHash, trendHash, type Route } from "./router";
+  import { entryHash, listHash, newHash, newOnDayHash, parseRoute, settingsHash, statsHash, trendHash, type Route } from "./router";
   import { stateVersion } from "./lib/store.svelte";
   import { tick } from "svelte";
 
@@ -39,7 +39,7 @@
   let route = $state<Route>(parseRoute(location.hash));
   const routeKey = $derived.by(() => {
     const r = route; // snapshot so TS can narrow the discriminated union below
-    if (r.name === "editor") return `editor:${r.entryId ?? "new"}`;
+    if (r.name === "editor") return `editor:${r.entryId ?? `new:${r.day ?? ""}`}`;
     // Keyed by metric so switching charts from the URL remounts the page.
     if (r.name === "trend") return `trend:${r.metric}`;
     return r.name;
@@ -266,7 +266,12 @@
   {#key routeKey}
     {#if route.name === "list"}
       <TopBar title={journalTitle} subtitle={todayAlmanac} onStats={() => goToolbar(statsHash)} onSettings={() => goToolbar(settingsHash)} />
-      <List onOpen={(e) => go(entryHash(e.id))} onNew={() => go(newHash)} onStats={() => goToolbar(statsHash)} />
+      <List
+        onOpen={(e) => go(entryHash(e.id))}
+        onNew={() => go(newHash)}
+        onNewOnDay={(day) => go(newOnDayHash(day))}
+        onStats={() => goToolbar(statsHash)}
+      />
     {:else if route.name === "editor"}
       <TopBar
         title={currentEntry ? "Edit entry" : "New entry"}
@@ -274,7 +279,7 @@
         onStats={() => goToolbar(statsHash)}
         onSettings={() => goToolbar(settingsHash)}
       />
-      <Editor existing={currentEntry} onLeave={goBack} />
+      <Editor existing={currentEntry} initialDay={route.day ?? null} onLeave={goBack} />
     {:else if route.name === "settings"}
       <TopBar
         title="Settings"

@@ -6,6 +6,7 @@
   import BedIcon from "../components/icons/BedIcon.svelte";
   import ChartIcon from "../components/icons/ChartIcon.svelte";
   import SearchField from "../components/SearchField.svelte";
+  import NewEntryButton from "../components/NewEntryButton.svelte";
   import { prefersReducedMotion } from "../lib/motion";
   import Sparkline from "../components/Sparkline.svelte";
   import { getDateLocale, getDayCutoff, getVault, isUse24Hour, usedTags } from "../state";
@@ -19,9 +20,11 @@
   interface Props {
     onOpen: (e: Entry) => void;
     onNew: () => void;
+    /** New entry on a past journal day (YYYY-MM-DD), from the hold menu. */
+    onNewOnDay: (day: string) => void;
     onStats: () => void;
   }
-  let { onOpen, onNew, onStats }: Props = $props();
+  let { onOpen, onNew, onNewOnDay, onStats }: Props = $props();
 
   interface Marker {
     ym: string;
@@ -291,7 +294,7 @@
 
 <div class:with-scrubber={showScrubber}>
   <div class="mb-5 flex items-center gap-2">
-    <button type="button" class="primary shrink-0 whitespace-nowrap !py-2" onclick={onNew}>+ New entry</button>
+    <NewEntryButton {onNew} {onNewOnDay} />
     <button
       type="button"
       class="secondary inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap !py-2"

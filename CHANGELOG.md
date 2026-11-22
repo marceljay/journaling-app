@@ -66,6 +66,10 @@ All notable changes to this project are documented here.
   as they were.
 
 ### Added
+- **New entry for a past day.** Hold **+ New entry** for a second (or
+  right-click it) to pick Yesterday, 2 days ago, or any earlier date; the
+  entry starts on that day with blank answers. A tap still creates one for
+  now.
 - **Trendlines on the Stats charts.** A new **Trendline** toggle in the Trends
   section overlays a smoothed **moving average** — a cool-toned line that reads
   through the day-to-day noise to the underlying drift — on all four trend cards
