@@ -65,6 +65,33 @@
     document.getElementById(`ym-${ym}`)?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
   }
 
+  // --- Month scrubber visibility. It is an overlay that only shows while the
+  // list is being scrolled (past the first screenful), fading out SCRUB_HIDE_MS
+  // after scrolling stops — unless a finger or mouse is on it.
+  const SCRUB_SHOW_AFTER_PX = 160;
+  const SCRUB_HIDE_MS = 1200;
+  let scrubVisible = $state(false);
+  let scrubHeld = false;
+  let scrubHideTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Month label shown beside the finger while dragging; y is relative to the panel. */
+  let scrubBubble = $state<{ label: string; y: number } | null>(null);
+
+  function scheduleScrubHide(): void {
+    clearTimeout(scrubHideTimer);
+    scrubHideTimer = setTimeout(() => {
+      if (!scrubHeld) scrubVisible = false;
+    }, SCRUB_HIDE_MS);
+  }
+  function revealScrubber(): void {
+    if (window.scrollY < SCRUB_SHOW_AFTER_PX) {
+      if (!scrubHeld) scrubVisible = false;
+      return;
+    }
+    scrubVisible = true;
+    scheduleScrubHide();
+  }
+  $effect(() => () => clearTimeout(scrubHideTimer));
+
   /** Drag: snap to whichever tick is vertically nearest the pointer. */
   function scrubberDrag(node: HTMLElement) {
     let dragging = false;
@@ -80,27 +107,49 @@
         }
       }
       const ym = best?.dataset.ym;
-      if (ym) scrollToYm(ym);
+      if (!best || !ym) return;
+      const r = best.getBoundingClientRect();
+      scrubBubble = { label: best.dataset.label ?? ym, y: r.top + r.height / 2 - node.getBoundingClientRect().top };
+      scrollToYm(ym);
+    };
+    const release = () => {
+      dragging = false;
+      scrubHeld = false;
+      scrubBubble = null;
+      scheduleScrubHide();
     };
     const onDown = (e: PointerEvent) => {
       dragging = true;
-      node.setPointerCapture(e.pointerId);
+      scrubHeld = true;
+      try {
+        node.setPointerCapture(e.pointerId);
+      } catch {
+        /* capture unavailable — drag still works over the panel */
+      }
       pickAt(e.clientY);
     };
     const onMove = (e: PointerEvent) => {
       if (dragging) pickAt(e.clientY);
     };
-    const onUp = () => {
-      dragging = false;
+    // A mouse resting on the panel keeps it up; touch has no hover.
+    const onEnter = (e: PointerEvent) => {
+      if (e.pointerType === "mouse") scrubHeld = true;
     };
-    node.addEventListener("pointerdown", onDown);
-    node.addEventListener("pointermove", onMove);
-    node.addEventListener("pointerup", onUp);
+    const onLeave = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && !dragging) release();
+    };
+    const listeners: [string, (e: PointerEvent) => void][] = [
+      ["pointerdown", onDown],
+      ["pointermove", onMove],
+      ["pointerup", release],
+      ["pointercancel", release],
+      ["pointerenter", onEnter],
+      ["pointerleave", onLeave],
+    ];
+    for (const [ev, fn] of listeners) node.addEventListener(ev, fn as EventListener);
     return {
       destroy() {
-        node.removeEventListener("pointerdown", onDown);
-        node.removeEventListener("pointermove", onMove);
-        node.removeEventListener("pointerup", onUp);
+        for (const [ev, fn] of listeners) node.removeEventListener(ev, fn as EventListener);
       },
     };
   }
@@ -227,7 +276,9 @@
     activeYm = current || (markers[0]?.ym ?? "");
   }
   function onWindowScroll() {
-    if (showScrubber && !ymRaf) ymRaf = requestAnimationFrame(updateActiveYm);
+    if (!showScrubber) return;
+    if (!ymRaf) ymRaf = requestAnimationFrame(updateActiveYm);
+    revealScrubber();
   }
   $effect(() => {
     markers;
@@ -292,7 +343,7 @@
 
 <svelte:window onscroll={onWindowScroll} />
 
-<div class:with-scrubber={showScrubber}>
+<div>
   <div class="mb-5 flex items-center gap-2">
     <NewEntryButton {onNew} {onNewOnDay} />
     <button
@@ -421,17 +472,20 @@
   {#if showScrubber}
     <!-- svelte-ignore a11y_role_has_required_aria_props -- discrete tick buttons, not a single-value slider; no scalar position to report -->
     <div
-      class="scrubber fixed top-[92px] bottom-6 z-[15] flex touch-none select-none flex-col items-stretch justify-between gap-1 px-[3px] py-1"
+      class="scrubber fixed z-[15] flex touch-none select-none flex-col items-stretch gap-1.5"
+      class:visible={scrubVisible}
       role="slider"
       aria-label="Jump to date"
+      aria-hidden={!scrubVisible}
       use:scrubberDrag
     >
       {#each scrubGroups as g (g.year)}
-        <div class="flex flex-col items-end gap-px border-t border-haze pt-1 first:border-t-0 first:pt-0">
+        <div class="flex flex-col items-stretch gap-px border-t border-haze-soft pt-1.5 first:border-t-0 first:pt-0">
           <button
             type="button"
-            class="mb-px cursor-pointer border-none bg-transparent px-[3px] font-mono text-[0.68rem] font-semibold leading-[1.15] text-ember hover:text-ivory"
+            class="tick font-semibold text-ember"
             data-ym={g.months[0].ym}
+            data-label={`${g.months[0].month} ${g.year}`}
             title={g.year}
             tabindex="-1"
             onclick={() => scrollToYm(g.months[0].ym)}
@@ -441,10 +495,9 @@
           {#each g.months as mk (mk.ym)}
             <button
               type="button"
-              class="cursor-pointer border-none bg-transparent px-[3px] font-mono text-[0.6rem] leading-[1.15] {activeYm === mk.ym
-                ? 'font-semibold text-ember'
-                : 'text-faint hover:text-ivory'}"
+              class="tick month {activeYm === mk.ym ? 'active' : 'text-muted'}"
               data-ym={mk.ym}
+              data-label={`${mk.month} ${mk.year}`}
               title={`${mk.month} ${mk.year}`}
               tabindex="-1"
               aria-current={activeYm === mk.ym ? "true" : undefined}
@@ -455,29 +508,92 @@
           {/each}
         </div>
       {/each}
+      {#if scrubBubble}
+        <span class="bubble" style:top="{scrubBubble.y}px" aria-hidden="true">{scrubBubble.label}</span>
+      {/if}
     </div>
   {/if}
 </div>
 
 <style>
-  /* Month/year scrubber. On wide screens it sits in the right margin just
-     past the content column; when the viewport is too narrow for that
-     margin (phones), it is clamped to the viewport's right edge instead of
-     being pushed off-screen. */
+  /* Month/year scrubber: a floating, frosted panel that overlays the list
+     rather than taking space beside it. On wide screens it sits in the right
+     margin next to the content column; on phones it hugs the right edge over
+     the cards, its translucent fill keeping their borders from showing
+     through. Hidden (and click-through) until the list is scrolled. */
   .scrubber {
-    --scrubber-w: 40px;
+    --scrubber-w: 46px;
     width: var(--scrubber-w);
-    left: min(
-      calc((100vw + min(100vw, var(--app-max-width))) / 2 - var(--app-pad-x) + 6px),
-      calc(100vw - var(--scrubber-w) - env(safe-area-inset-right, 0px))
+    right: max(
+      calc(8px + env(safe-area-inset-right, 0px)),
+      calc((100vw - var(--app-max-width)) / 2 - var(--scrubber-w) - 14px)
     );
+    top: 50%;
+    max-height: calc(100dvh - 160px);
+    padding: 8px 3px;
+    border: 1px solid var(--color-haze);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--color-night-2) 80%, transparent);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    backdrop-filter: blur(12px) saturate(1.2);
+    box-shadow: var(--shadow-pop);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(12px, -50%);
+    transition:
+      opacity 0.2s ease,
+      transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-  /* Narrow viewports: the clamped scrubber overlaps the content column, so
-     reserve room for it. 772px is where the two positions above meet:
-     (100vw + 720px) / 2 - 14px = 100vw - 40px. */
-  @media (max-width: 771px) {
-    .with-scrubber {
-      padding-right: 24px;
+  .scrubber.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(0, -50%);
+  }
+  .tick {
+    display: block;
+    width: 100%;
+    padding: 1px 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.68rem;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+  }
+  .tick.month {
+    font-size: 0.62rem;
+  }
+  .tick:hover {
+    color: var(--color-ivory);
+  }
+  .tick.active {
+    background: var(--color-ember-dim);
+    color: var(--color-ember);
+    font-weight: 600;
+  }
+  /* Month label beside the finger while dragging. */
+  .bubble {
+    position: absolute;
+    right: calc(100% + 10px);
+    transform: translateY(-50%);
+    padding: 5px 11px;
+    border: 1px solid var(--color-ember-line);
+    border-radius: 999px;
+    background: var(--color-dusk-2);
+    box-shadow: var(--shadow-pop);
+    color: var(--color-ivory);
+    font-family: var(--font-mono, monospace);
+    font-size: 0.82rem;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scrubber,
+    .scrubber.visible {
+      transform: translate(0, -50%);
+      transition: opacity 0.15s linear;
     }
   }
 </style>

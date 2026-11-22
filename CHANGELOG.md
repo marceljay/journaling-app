@@ -23,8 +23,7 @@ All notable changes to this project are documented here.
   still loads that day's answers.
 - **The month scrubber on the list is visible on phones.** It was placed in
   the margin beside the content column, which a phone does not have, so it
-  sat almost entirely off-screen. On narrow screens it now hugs the right
-  edge and the list makes room for it.
+  sat almost entirely off-screen.
 - **A wrong password or PIN is no longer wiped at once.** The typed text
   stays so a typo can be fixed, and clears after 10 seconds unless you edit
   it. The password field has a Show/Hide button, and no longer
@@ -58,6 +57,11 @@ All notable changes to this project are documented here.
   the month jump in the list, the toggle switch and the editor's resize.
 
 ### Changed
+- **The month scrubber appears only while you scroll.** It is now a
+  floating, frosted panel over the right edge of the list (in the margin on
+  wide screens) that fades in as you scroll down and out a moment after you
+  stop, so it no longer takes space or sits on top of the card borders.
+  While you drag along it, a label shows the month you are on.
 - **Checklist answers are radio groups.** Yes / No / — on each question now
   work like one choice: arrow keys move between the three, and a screen
   reader hears the skipped state as a chosen answer ("Don't know / skip,
