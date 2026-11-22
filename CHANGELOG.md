@@ -5,6 +5,9 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 ### Fixed
+- **No outline around the journal name after unlocking.** Focus still moves
+  to the page title so screen readers start at the top, but the title no
+  longer draws a focus ring.
 - **The installed app picks up new versions.** It now checks for an update
   every time it comes back to the foreground and hourly while open, and
   shows a **New version available · Reload** bar instead of silently

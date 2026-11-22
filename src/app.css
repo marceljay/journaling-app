@@ -104,6 +104,14 @@
     padding: 0 var(--app-pad-x) 110px;
   }
 
+  /* Page titles receive focus from script only (tabindex="-1": after unlock
+     and on route changes) so screen readers start at the top. They are not
+     controls and can't be tabbed to, so no focus ring — otherwise the title
+     shows an outline after unlocking with Enter. */
+  [data-focus-target]:focus {
+    outline: none;
+  }
+
   ::selection {
     background: var(--color-ember-dim);
   }
