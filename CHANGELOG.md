@@ -76,6 +76,12 @@ All notable changes to this project are documented here.
   as they were.
 
 ### Added
+- **Undo and discard in the entry editor.** An **Undo** button appears in
+  the bottom-left corner once you change something; each tap steps back
+  one change (a whole slider drag or a burst of typing counts as one), and
+  Ctrl/Cmd+Z does the same outside text fields. **Discard changes** puts
+  the entry back the way it was when you opened it; on a new entry,
+  **Discard entry** removes it.
 - **Lock button.** A padlock next to Settings locks the journal at once.
   On a journal without a password it first asks you to choose one, turns
   on encryption with it, and then locks.

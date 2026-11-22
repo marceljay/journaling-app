@@ -9,6 +9,7 @@
   import LocationInput from "../components/LocationInput.svelte";
   import TimeInput from "../components/TimeInput.svelte";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
+  import UndoIcon from "../components/icons/UndoIcon.svelte";
   import PromptDialog from "../components/PromptDialog.svelte";
   import { renderMarkdown } from "../ui/markdown";
   import Naps from "../components/Naps.svelte";
@@ -209,6 +210,77 @@
     if (autosave && !closed) upsertEntry($state.snapshot(draft));
   });
 
+  // --- Undo and discard.
+  // History is a stack of whole-draft snapshots (JSON). A burst of edits — a
+  // slider drag, a run of typing — counts as one step: the state before the
+  // burst is pushed on its first change, and the burst ends after
+  // UNDO_GROUP_MS without changes. Undoing writes through autosave like any
+  // other edit.
+  const UNDO_GROUP_MS = 800;
+  const UNDO_LIMIT = 50;
+  const serialize = () => JSON.stringify($state.snapshot(draft));
+  const initialState = untrack(serialize);
+  let lastSeen = initialState;
+  let undoStack = $state<string[]>([]);
+  let burstTimer: ReturnType<typeof setTimeout> | null = null;
+  const dirty = $derived(JSON.stringify(draft) !== initialState);
+
+  function endBurst(): void {
+    if (burstTimer) clearTimeout(burstTimer);
+    burstTimer = null;
+  }
+  $effect(() => {
+    const cur = JSON.stringify(draft); // deep-read: reruns on any nested change
+    untrack(() => {
+      if (cur === lastSeen) return;
+      if (!burstTimer) {
+        undoStack.push(lastSeen);
+        if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+      } else clearTimeout(burstTimer);
+      burstTimer = setTimeout(() => (burstTimer = null), UNDO_GROUP_MS);
+      lastSeen = cur;
+    });
+  });
+  $effect(() => endBurst);
+
+  /** Replace the draft's contents with a serialized state, without that
+   *  change being recorded as a new undo step or re-running day adoption. */
+  function applyState(json: string): void {
+    const next = JSON.parse(json) as Entry;
+    lastSeen = json;
+    const cutoff = getDayCutoff();
+    lastDay = journalDayOf(next, cutoff);
+    lastDayShared = getVault().entries.some((e) => e.id !== next.id && journalDayOf(e, cutoff) === lastDay);
+    Object.assign(draft, next);
+  }
+
+  function undo(): void {
+    endBurst();
+    const prev = undoStack.pop();
+    if (prev !== undefined) applyState(prev);
+  }
+
+  // Ctrl/Cmd+Z outside text fields; inside them the field's own undo runs.
+  function onKeydown(e: KeyboardEvent): void {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z") return;
+    const t = e.target as HTMLElement | null;
+    if (t?.closest("input, textarea, [contenteditable]")) return;
+    if (undoStack.length === 0) return;
+    e.preventDefault();
+    undo();
+  }
+
+  // Discard: back to the entry as it was when opened, then leave. A new
+  // entry that was already autosaved is deleted instead.
+  let showDiscardConfirm = $state(false);
+  function discard(): void {
+    endBurst();
+    closed = true; // the autosave effect must not write the draft back
+    if (existing) upsertEntry(JSON.parse(initialState) as Entry);
+    else if (getVault().entries.some((e) => e.id === draft.id)) deleteEntry(draft.id);
+    onLeave();
+  }
+
   // Manual save: a floating button that follows the scroll.
   let saved = $state(false);
   let savedTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -350,8 +422,26 @@
     {/if}
   </MetricBlock>
 
+  {#if dirty}
+    <button type="button" class="secondary mb-3" onclick={() => (showDiscardConfirm = true)}>
+      {existing ? "Discard changes" : "Discard entry"}
+    </button>
+  {/if}
   {#if existing}
     <button type="button" class="danger" onclick={() => (showDeleteConfirm = true)}>Delete entry</button>
+  {/if}
+
+  {#if undoStack.length > 0}
+    <button
+      type="button"
+      class="secondary fixed z-30 inline-flex items-center gap-1.5 rounded-full !px-4 !py-2.5 shadow-(--shadow-pop)"
+      style="left: max(20px, env(safe-area-inset-left)); bottom: max(20px, calc(env(safe-area-inset-bottom) + 10px));"
+      onclick={undo}
+      title="Undo (Ctrl+Z)"
+    >
+      <UndoIcon class="block h-[1.05rem] w-[1.05rem]" />
+      Undo
+    </button>
   {/if}
 
   {#if !autosave}
@@ -369,6 +459,19 @@
     </button>
   {/if}
 </div>
+
+<svelte:window onkeydown={onKeydown} />
+
+<ConfirmDialog
+  bind:open={showDiscardConfirm}
+  title={existing ? "Discard changes?" : "Discard this entry?"}
+  description={existing
+    ? "The entry goes back to how it was when you opened it."
+    : "This new entry is removed."}
+  confirmLabel="Discard"
+  danger
+  onConfirm={discard}
+/>
 
 <ConfirmDialog
   bind:open={showDeleteConfirm}
