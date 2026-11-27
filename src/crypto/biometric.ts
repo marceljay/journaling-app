@@ -1,8 +1,10 @@
 import { base64ToBytes, bytesToBase64 } from "./base64";
 
 /**
- * Biometric quick-unlock (Face ID / Touch ID / platform fingerprint) via a
- * WebAuthn passkey with the PRF extension.
+ * Passkey quick-unlock via the WebAuthn PRF extension. The passkey can live
+ * on the device (Face ID / Touch ID / fingerprint) or in a password manager
+ * that supports PRF (iCloud Keychain, Google Password Manager, 1Password,
+ * Bitwarden, …) — the browser's own picker decides.
  *
  * The passkey evaluates a pseudo-random function over a stored random salt,
  * but only after the user passes the device's biometric (or device-PIN)
@@ -30,7 +32,7 @@ interface BiometricWrap {
 /** The device or browser can't provide a PRF-capable platform passkey. */
 export class BiometricUnsupportedError extends Error {
   constructor() {
-    super("This device or browser doesn't support Face ID / Touch ID unlock.");
+    super("This passkey or browser doesn't support passkey unlock. Try another passkey provider.");
     this.name = "BiometricUnsupportedError";
   }
 }
@@ -38,7 +40,7 @@ export class BiometricUnsupportedError extends Error {
 /** The stored wrap could not be opened with the passkey's secret. */
 export class BiometricFailedError extends Error {
   constructor() {
-    super("Face ID / Touch ID unlock failed. Use your password.");
+    super("Passkey unlock failed. Use your password.");
     this.name = "BiometricFailedError";
   }
 }
@@ -50,7 +52,7 @@ export class BiometricFailedError extends Error {
  */
 export class BiometricConfirmRequiredError extends Error {
   constructor() {
-    super("Tap Confirm to finish turning on Face ID / Touch ID unlock.");
+    super("Tap Confirm to finish turning on passkey unlock.");
     this.name = "BiometricConfirmRequiredError";
   }
 }
@@ -59,23 +61,14 @@ type PrfResults = { prf?: { enabled?: boolean; results?: { first?: BufferSource 
 
 const random = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 
-/** Whether a user-verifying platform authenticator is available at all. */
-export async function biometricAvailable(): Promise<boolean> {
+/**
+ * Whether WebAuthn is available at all. A platform authenticator isn't
+ * required: a password manager's passkey works too, and only the passkey
+ * itself can tell whether it supports PRF (checked when enabling).
+ */
+export function biometricAvailable(): boolean {
   const PKC = (globalThis as { PublicKeyCredential?: typeof PublicKeyCredential }).PublicKeyCredential;
-  if (!PKC || !navigator.credentials?.create) return false;
-  try {
-    return await PKC.isUserVerifyingPlatformAuthenticatorAvailable();
-  } catch {
-    return false;
-  }
-}
-
-/** Platform-appropriate name for the button and setting. */
-export function biometricLabel(): string {
-  const ua = navigator.userAgent;
-  if (/iPhone|iPad|iPod/.test(ua)) return "Face ID";
-  if (/Macintosh/.test(ua)) return navigator.maxTouchPoints > 1 ? "Face ID" : "Touch ID";
-  return "biometrics";
+  return !!PKC && !!navigator.credentials?.create && window.isSecureContext;
 }
 
 function load(): BiometricWrap | null {
@@ -143,8 +136,9 @@ export async function enableBiometricUnlock(masterKey: CryptoKey, label: string)
         { type: "public-key", alg: -7 }, // ES256
         { type: "public-key", alg: -257 }, // RS256
       ],
+      // No authenticatorAttachment: the user may pick the device's own
+      // passkey store or any password manager registered with the browser.
       authenticatorSelection: {
-        authenticatorAttachment: "platform",
         residentKey: "preferred",
         userVerification: "required",
       },

@@ -6,7 +6,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 - Face ID / Touch ID setup no longer fails on iOS when the passkey's
-  secret needs a second prompt: Settings shows a "Confirm with Face ID"
+  secret needs a second prompt: Settings shows a "Confirm passkey"
   button for that step instead.
 - **Chrome offers to save the password right after unlocking**, not later
   when you open Stats. The saved login is filed under the journal's name.
@@ -85,11 +85,13 @@ All notable changes to this project are documented here.
   as they were.
 
 ### Added
-- **Unlock with Face ID / Touch ID.** Turn it on under Settings →
-  Encryption; the lock screen then offers **Unlock with Face ID** above the
-  password. Unlike the session PIN it keeps working after the app is closed,
-  which on iPhone is most of the time. It uses a passkey on the device;
-  changing the password turns it off. Needs a recent iOS / Chrome over HTTPS.
+- **Unlock with a passkey.** Turn it on under Settings → Encryption; the
+  lock screen then offers **Unlock with passkey** above the password. The
+  passkey can be the device's own (Face ID / Touch ID) or one in a password
+  manager that supports passkey encryption (PRF), such as iCloud Keychain,
+  Google Password Manager, 1Password or Bitwarden. Unlike the session PIN it
+  keeps working after the app is closed, which on iPhone is most of the
+  time; changing the password turns it off. Needs HTTPS.
 - **Undo and discard in the entry editor.** An **Undo** button appears in
   the bottom-left corner once you change something; each tap steps back
   one change (a whole slider drag or a burst of typing counts as one), and

@@ -10,7 +10,7 @@
   } from "../crypto/pin";
   import { autofocus } from "../lib/actions";
   import { offerToSavePassword } from "../lib/password-manager";
-  import { biometricLabel, hasBiometricUnlock, unlockWithBiometric } from "../crypto/biometric";
+  import { hasBiometricUnlock, unlockWithBiometric } from "../crypto/biometric";
   import EyeIcon from "../components/icons/EyeIcon.svelte";
   import EyeOffIcon from "../components/icons/EyeOffIcon.svelte";
 
@@ -63,10 +63,10 @@
     }
   }
 
-  // Biometric quick-unlock (passkey PRF). Button only: WebAuthn needs a user
-  // gesture on iOS, so it can't be prompted on its own when the screen opens.
+  // Passkey quick-unlock (WebAuthn PRF) — Face ID / Touch ID or a password
+  // manager's passkey. Button only: WebAuthn needs a user gesture on iOS, so
+  // it can't be prompted on its own when the screen opens.
   const bioAvailable = hasBiometricUnlock();
-  const bioName = biometricLabel();
   let bioBusy = $state(false);
   async function unlockBiometric() {
     error = "";
@@ -110,7 +110,7 @@
 {#snippet bioButton()}
   {#if bioAvailable}
     <button type="button" class="primary" disabled={bioBusy} onclick={unlockBiometric}>
-      Unlock with {bioName}
+      Unlock with passkey
     </button>
   {/if}
 {/snippet}
@@ -154,7 +154,7 @@
   {:else}
     <form onsubmit={submitPassword} novalidate>
       <h1>{journalName}</h1>
-      <p class="muted">{bioAvailable ? `Use ${bioName} or your password.` : "Enter your password to unlock."}</p>
+      <p class="muted">{bioAvailable ? "Use your passkey or your password." : "Enter your password to unlock."}</p>
       {@render bioButton()}
       <!-- Password managers file a login under its username. There is none,
            so the journal name stands in; hidden, as Chrome recommends for

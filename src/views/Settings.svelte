@@ -25,7 +25,6 @@
   import { clearSessionPin, hasSessionPin, setSessionPin } from "../crypto/pin";
   import {
     biometricAvailable,
-    biometricLabel,
     clearBiometricUnlock,
     BiometricConfirmRequiredError,
     enableBiometricUnlock,
@@ -204,9 +203,7 @@
   }
   // Biometric unlock: stored in localStorage by crypto/biometric.ts without an
   // emit(), so bioTick forces re-reads like pinTick does for the PIN.
-  const bioName = biometricLabel();
-  let bioSupported = $state(false);
-  void biometricAvailable().then((ok) => (bioSupported = ok));
+  const bioSupported = biometricAvailable();
   let bioTick = $state(0);
   let bioBusy = $state(false);
   const bioSet = $derived.by(() => {
@@ -221,7 +218,7 @@
       clearBiometricUnlock();
       bioConfirm = false;
       bioTick++;
-      flash(`${bioName} unlock turned off. The passkey stays in your passwords app; you can delete it there.`);
+      flash("Passkey unlock turned off. The passkey itself stays in your password manager; you can delete it there.");
       return;
     }
     const key = getMasterKey();
@@ -229,14 +226,14 @@
     bioBusy = true;
     try {
       await enableBiometricUnlock(key, getJournalName() || "Journal");
-      flash(`${bioName} unlock is on.`);
+      flash("Passkey unlock is on.");
     } catch (e) {
       if (e instanceof BiometricConfirmRequiredError) {
         bioConfirm = true;
         return;
       }
       const cancelled = e instanceof DOMException && e.name === "NotAllowedError";
-      if (!cancelled) flash(e instanceof Error ? e.message : `Couldn’t turn on ${bioName} unlock.`, true);
+      if (!cancelled) flash(e instanceof Error ? e.message : "Couldn’t turn on passkey unlock.", true);
     } finally {
       bioBusy = false;
       bioTick++;
@@ -247,13 +244,13 @@
     try {
       await finishBiometricSetup();
       bioConfirm = false;
-      flash(`${bioName} unlock is on.`);
+      flash("Passkey unlock is on.");
     } catch (e) {
       const cancelled = e instanceof DOMException && e.name === "NotAllowedError";
       if (!cancelled) {
         bioConfirm = false;
         clearBiometricUnlock();
-        flash(e instanceof Error ? e.message : `Couldn’t turn on ${bioName} unlock.`, true);
+        flash(e instanceof Error ? e.message : "Couldn’t turn on passkey unlock.", true);
       }
     } finally {
       bioBusy = false;
@@ -522,19 +519,20 @@
       {#if bioSupported}
         <div class="setting-row">
           <span class="setting-label">
-            {bioName === "biometrics" ? "Biometric" : bioName} unlock
-            <InfoTip label="About {bioName} unlock">
-              Unlock with {bioName} instead of typing your password. It uses a passkey on this device and keeps
-              working after the app is closed. Changing your password turns it off.
+            Passkey unlock
+            <InfoTip label="About passkey unlock">
+              Unlock with a passkey instead of typing your password: Face ID / Touch ID on this device, or a
+              password manager that supports passkey encryption (PRF), such as iCloud Keychain, Google Password
+              Manager, 1Password or Bitwarden. Keeps working after the app is closed. Changing your password turns it off.
             </InfoTip>
           </span>
-          <Toggle checked={bioSet || bioConfirm} disabled={bioBusy} onchange={toggleBiometric} label="{bioName} unlock" />
+          <Toggle checked={bioSet || bioConfirm} disabled={bioBusy} onchange={toggleBiometric} label="Passkey unlock" />
         </div>
         {#if bioConfirm}
           <div class="setting-row">
-            <span class="setting-label text-muted">One more {bioName} check finishes setup.</span>
+            <span class="setting-label text-muted">One more passkey check finishes setup.</span>
             <button class="primary !my-0 !px-3 !py-1.5 text-[0.9rem]" disabled={bioBusy} onclick={confirmBiometric}
-              >Confirm with {bioName}</button
+              >Confirm passkey</button
             >
           </div>
         {/if}

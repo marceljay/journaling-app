@@ -15,8 +15,8 @@ data lives encrypted in your browser and, optionally, in a single portable
 - **Encrypted at rest** — AES-256-GCM in IndexedDB, key derived from your
   password via Argon2id (64 MiB memory-hard, WASM). Full password required on
   cold start; an optional session PIN allows quick re-unlock without ever
-  storing the key durably, and optional Face ID / Touch ID unlock (a
-  device passkey) survives closing the app. Idle/visibility soft-lock
+  storing the key durably, and optional passkey unlock (Face ID /
+  Touch ID or a password manager's passkey) survives closing the app. Idle/visibility soft-lock
   re-locks the vault, and a top-bar lock button locks it at once (on an
   unencrypted journal it first asks for a password and turns encryption
   on). New
