@@ -9,13 +9,15 @@
   import NewEntryButton from "../components/NewEntryButton.svelte";
   import { prefersReducedMotion } from "../lib/motion";
   import Sparkline from "../components/Sparkline.svelte";
-  import { getDateLocale, getDayCutoff, getVault, isUse24Hour, usedTags } from "../state";
-  import { searchEntries, filterByTags } from "../search/search";
+  import { getChecklists, getDateLocale, getDayCutoff, getVault, isUse24Hour, usedTags } from "../state";
+  import { searchEntries, filterByTags, filterByConditions, type EntryCondition } from "../search/search";
+  import FilterPanel from "../components/FilterPanel.svelte";
+  import FilterIcon from "../components/icons/FilterIcon.svelte";
   import { entryTrendsOverDays } from "../stats/stats";
   import { formatDuration, inBedMinutes } from "../lib/sleep";
   import { formatClockTime, journalDayOf } from "../lib/datetime";
   import { stateVersion } from "../lib/store.svelte";
-  import type { Entry } from "../models/types";
+  import { CATEGORIES, type Entry } from "../models/types";
 
   interface Props {
     onOpen: (e: Entry) => void;
@@ -184,27 +186,28 @@
   let query = $state("");
   const searching = $derived(query.trim() !== "");
 
-  // Tag filter: a collapsible chip row (mirrors SearchField's own
-  // expand/collapse) offering every tag actually in use, across any category.
-  // Selecting one or more narrows the list to entries carrying all of them.
-  let tagFilterOpen = $state(false);
+  // Filters: one "Filter" button opens a panel of tags (in use, any
+  // category) and conditions on answers or reading levels. Everything
+  // combines with AND and with the text search.
+  let filterOpen = $state(false);
   let selectedTags = $state<string[]>([]);
+  let conditions = $state<EntryCondition[]>([]);
   const availableTags = $derived.by(() => {
     stateVersion();
     return usedTags();
   });
-  const hasTagFilter = $derived(selectedTags.length > 0);
-  function toggleTagFilter(t: string): void {
-    const i = selectedTags.indexOf(t);
-    if (i >= 0) selectedTags.splice(i, 1);
-    else selectedTags.push(t);
-  }
-  function clearTagFilter(): void {
-    selectedTags = [];
-  }
+  const questionGroups = $derived.by(() => {
+    stateVersion();
+    const all = getChecklists();
+    return CATEGORIES.map((c) => ({ ...c, questions: all[c.id] ?? [] })).filter((g) => g.questions.length > 0);
+  });
+  const activeFilters = $derived(selectedTags.length + conditions.length);
+  const hasFilter = $derived(activeFilters > 0);
 
-  const filtering = $derived(searching || hasTagFilter);
-  const filtered = $derived(filterByTags(searchEntries(sortedEntries, query), selectedTags));
+  const filtering = $derived(searching || hasFilter);
+  const filtered = $derived(
+    filterByConditions(filterByTags(searchEntries(sortedEntries, query), selectedTags), conditions),
+  );
 
   const rows = $derived.by((): Row[] => {
     if (filtering) return filtered.map((entry) => ({ kind: "entry", entry }) as const);
@@ -356,48 +359,22 @@
     </button>
 
     <SearchField bind:query placeholder="Search entries, tags, notes…" label="Search entries" />
-    {#if availableTags.length > 0}
-      <button
-        type="button"
-        class="secondary inline-flex h-9 shrink-0 items-center justify-center gap-1 !rounded-full !p-0 {hasTagFilter
-          ? 'w-auto px-3 !border-ember-line !text-ember'
-          : 'w-9'}"
-        aria-label="Filter by tag"
-        aria-pressed={tagFilterOpen}
-        onclick={() => (tagFilterOpen = !tagFilterOpen)}
-      >
-        <span aria-hidden="true" class="font-mono text-[1rem] leading-none">#</span>
-        {#if hasTagFilter}<span class="font-mono text-[0.78rem]">{selectedTags.length}</span>{/if}
-      </button>
-    {/if}
+    <button
+      type="button"
+      class="secondary inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap !py-2 {hasFilter
+        ? '!border-ember-line !text-ember'
+        : ''}"
+      aria-expanded={filterOpen}
+      onclick={() => (filterOpen = !filterOpen)}
+    >
+      <FilterIcon class="block h-[1.05rem] w-[1.05rem]" />
+      Filter
+      {#if hasFilter}<span class="font-mono text-[0.78rem]" aria-label="{activeFilters} active">{activeFilters}</span>{/if}
+    </button>
   </div>
 
-  {#if (tagFilterOpen || hasTagFilter) && availableTags.length > 0}
-    <div class="mb-5 flex flex-wrap items-center gap-1.5 rounded-sm border border-haze-soft bg-night-2 px-3.5 py-2.5">
-      {#each availableTags as t (t)}
-        <button
-          type="button"
-          data-tag-filter={t}
-          class="rounded-full border px-2.5 py-[3px] text-[0.85rem] leading-[1.4] transition-colors {selectedTags.includes(t)
-            ? 'border-ember-line bg-ember-dim text-ember'
-            : 'border-haze-soft bg-transparent text-muted hover:border-ember-line hover:bg-transparent hover:text-ivory'}"
-          aria-pressed={selectedTags.includes(t)}
-          onclick={() => toggleTagFilter(t)}
-        >
-          {t}
-        </button>
-      {/each}
-      {#if hasTagFilter}
-        <button
-          type="button"
-          aria-label="Clear tag filter"
-          class="border-none bg-transparent p-0.5 text-[0.8rem] text-faint hover:bg-transparent hover:text-ember"
-          onclick={clearTagFilter}
-        >
-          Clear
-        </button>
-      {/if}
-    </div>
+  {#if filterOpen}
+    <FilterPanel {availableTags} {questionGroups} bind:selectedTags bind:conditions />
   {/if}
 
   {#if showTrend}
@@ -444,8 +421,8 @@
       <p class="p-12 text-center font-serif text-[1.1rem] text-muted">
         {sortedEntries.length === 0
           ? "Nothing written yet. Tap + to begin tonight’s entry."
-          : hasTagFilter
-            ? "No entries match that tag filter."
+          : hasFilter
+            ? "No entries match those filters."
             : "No entries match that search."}
       </p>
     {:else}

@@ -1,4 +1,4 @@
-import { entryTags, type Entry } from "../models/types";
+import { entryTags, type CategoryId, type Entry, type TriState } from "../models/types";
 
 /**
  * Only text the user actually wrote (plus the date). Checklist answers are
@@ -41,4 +41,46 @@ export function filterByTags(entries: Entry[], tags: string[]): Entry[] {
     const has = new Set(entryTags(e));
     return tags.every((t) => has.has(t));
   });
+}
+
+/** A reading an entry can be filtered on: Mood and Energy are per-moment,
+ *  Sleep and Health are the scores of their blocks. */
+export type FilterMetric = "mood" | "energy" | "sleep" | "health";
+
+/**
+ * One requirement an entry must meet. `answer`: checklist question `qid` in
+ * `category` was answered `state`. `metric`: the reading is scored and at
+ * least / at most `value` (0–10).
+ */
+export type EntryCondition =
+  | { kind: "answer"; category: CategoryId; qid: string; state: Exclude<TriState, "unknown"> }
+  | { kind: "metric"; metric: FilterMetric; op: "atLeast" | "atMost"; value: number };
+
+export function metricScore(e: Entry, metric: FilterMetric): number | null {
+  switch (metric) {
+    case "mood":
+      return e.metrics.mood;
+    case "energy":
+      return e.metrics.energy;
+    case "sleep":
+      return e.metrics.sleep.score;
+    case "health":
+      return e.metrics.health.score;
+  }
+}
+
+function meets(e: Entry, c: EntryCondition): boolean {
+  if (c.kind === "answer") {
+    return (e.checklists?.[c.category] ?? []).some((it) => it.id === c.qid && it.state === c.state);
+  }
+  const v = metricScore(e, c.metric);
+  if (v === null) return false; // unrated never matches a level
+  return c.op === "atLeast" ? v >= c.value : v <= c.value;
+}
+
+/** Entries meeting every condition (AND). An empty list is a no-op, like
+ *  filterByTags. An unanswered question or unrated reading matches nothing. */
+export function filterByConditions(entries: Entry[], conditions: EntryCondition[]): Entry[] {
+  if (conditions.length === 0) return entries;
+  return entries.filter((e) => conditions.every((c) => meets(e, c)));
 }

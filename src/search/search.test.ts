@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { searchEntries, filterByTags } from "./search";
+import { searchEntries, filterByTags, filterByConditions } from "./search";
 import { entryOn } from "../../test/factories";
 
 describe("searchEntries", () => {
@@ -80,5 +80,44 @@ describe("filterByTags", () => {
     const entries = [match, wrongTag];
 
     expect(filterByTags(searchEntries(entries, "shipped"), ["work"])).toEqual([match]);
+  });
+});
+
+describe("filterByConditions", () => {
+  const answered = (date: string, state: "yes" | "no" | "unknown") =>
+    entryOn(date, (e) => {
+      e.checklists.sleep.find((c) => c.label === "Read a book")!.state = state;
+    });
+  const qid = () => entryOn("2026-01-01").checklists.sleep.find((c) => c.label === "Read a book")!.id;
+
+  it("is a no-op with no conditions", () => {
+    expect(filterByConditions([answered("2026-01-01", "yes")], [])).toHaveLength(1);
+  });
+
+  it("keeps only entries with the required answer; unknown matches neither", () => {
+    const entries = [answered("2026-01-01", "yes"), answered("2026-01-02", "no"), answered("2026-01-03", "unknown")];
+    const yes = filterByConditions(entries, [{ kind: "answer", category: "sleep", qid: qid(), state: "yes" }]);
+    expect(yes.map((e) => e.date)).toEqual(["2026-01-01"]);
+    const no = filterByConditions(entries, [{ kind: "answer", category: "sleep", qid: qid(), state: "no" }]);
+    expect(no.map((e) => e.date)).toEqual(["2026-01-02"]);
+  });
+
+  it("filters by reading level, inclusive, skipping unrated entries", () => {
+    const mood = (date: string, v: number | null) => entryOn(date, (e) => { e.metrics.mood = v; });
+    const entries = [mood("2026-01-01", 3), mood("2026-01-02", 7), mood("2026-01-03", null)];
+    const low = filterByConditions(entries, [{ kind: "metric", metric: "mood", op: "atMost", value: 3 }]);
+    expect(low.map((e) => e.date)).toEqual(["2026-01-01"]);
+    const high = filterByConditions(entries, [{ kind: "metric", metric: "mood", op: "atLeast", value: 5 }]);
+    expect(high.map((e) => e.date)).toEqual(["2026-01-02"]);
+  });
+
+  it("combines conditions with AND", () => {
+    const e = answered("2026-01-01", "yes");
+    e.metrics.health.score = 8;
+    const both: Parameters<typeof filterByConditions>[1] = [
+      { kind: "answer", category: "sleep", qid: qid(), state: "yes" },
+      { kind: "metric", metric: "health", op: "atMost", value: 5 },
+    ];
+    expect(filterByConditions([e], both)).toHaveLength(0);
   });
 });

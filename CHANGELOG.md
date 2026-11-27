@@ -9,6 +9,11 @@ All notable changes to this project are documented here.
   details on a "yes" (e.g. "Took medication?" → which ones), a new
   **Question details** section counts how often each detail was listed,
   once per day, and on how many "yes" days any detail was given.
+- **Filter the entry list.** A **Filter** button (funnel icon) replaces
+  the tag button and opens one panel: tags in use, plus conditions on
+  checklist answers ("Read a book: Yes") and reading levels ("Mood ≥ 6",
+  "Health ≤ 4" for Mood, Energy, Sleep or Health). Everything combines,
+  together with search; unanswered or unrated entries never match.
 
 ## [0.7.0] - 2026-11-27
 

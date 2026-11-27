@@ -1,0 +1,74 @@
+// @vitest-environment jsdom
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { render, screen, waitFor, fireEvent } from "@testing-library/svelte";
+
+let stored: unknown;
+vi.mock("../db/idb", () => ({
+  loadEnvelope: async () => stored,
+  saveEnvelope: async (e: unknown) => { stored = e; },
+  clearEnvelope: async () => { stored = undefined; },
+}));
+
+import { createVault, upsertEntry, lock } from "../state";
+import { newEntry } from "../models/types";
+import List from "./List.svelte";
+
+beforeEach(async () => {
+  stored = undefined;
+  lock();
+  await createVault(null);
+});
+
+describe("List: filter entries by condition", () => {
+  it("keeps only entries where the chosen question was answered Yes", async () => {
+    const read = newEntry("2026-01-01", "09:00");
+    const book = read.checklists.sleep.find((c) => c.label === "Read a book")!;
+    book.state = "yes";
+    read.body = "finished the novel";
+    upsertEntry(read);
+    const skipped = newEntry("2026-01-02", "09:00");
+    skipped.checklists.sleep.find((c) => c.label === "Read a book")!.state = "no";
+    skipped.body = "scrolled instead";
+    upsertEntry(skipped);
+
+    render(List, { props: { onOpen: () => {}, onNew: () => {}, onNewOnDay: () => {}, onStats: () => {} } });
+    await waitFor(() => expect(screen.getByText(/finished the novel/)).toBeTruthy());
+    expect(screen.getByText(/scrolled instead/)).toBeTruthy();
+
+    await fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));
+    await fireEvent.change(screen.getByRole("combobox", { name: "Add a condition" }), {
+      target: { value: `answer:sleep:${book.id}` },
+    });
+    await fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+
+    expect(screen.getByText(/finished the novel/)).toBeTruthy();
+    expect(screen.queryByText(/scrolled instead/)).toBeNull();
+    expect(screen.getByText(/Read a book: Yes/)).toBeTruthy();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Clear all filters" }));
+    expect(screen.getByText(/scrolled instead/)).toBeTruthy();
+  });
+
+  it("filters by a reading level", async () => {
+    for (const [date, mood, body] of [["2026-01-01", 2, "a grey day"], ["2026-01-02", 8, "a bright day"]] as const) {
+      const e = newEntry(date, "09:00");
+      e.metrics.mood = mood;
+      e.body = body;
+      upsertEntry(e);
+    }
+    render(List, { props: { onOpen: () => {}, onNew: () => {}, onNewOnDay: () => {}, onStats: () => {} } });
+    await waitFor(() => expect(screen.getByText(/a grey day/)).toBeTruthy());
+
+    await fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));
+    await fireEvent.change(screen.getByRole("combobox", { name: "Add a condition" }), {
+      target: { value: "metric:mood" },
+    });
+    await fireEvent.change(screen.getByRole("combobox", { name: "Comparison" }), { target: { value: "atMost" } });
+    await fireEvent.input(screen.getByRole("spinbutton", { name: "Level" }), { target: { value: "4" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Add" }));
+
+    expect(screen.getByText(/a grey day/)).toBeTruthy();
+    expect(screen.queryByText(/a bright day/)).toBeNull();
+    expect(screen.getByText("Mood ≤ 4")).toBeTruthy();
+  });
+});

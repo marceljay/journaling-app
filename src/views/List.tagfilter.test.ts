@@ -18,6 +18,10 @@ function cardPreviews(container: HTMLElement): string[] {
   return [...container.querySelectorAll("button.grid")].map((b) => b.textContent ?? "");
 }
 
+function filterButton(container: HTMLElement): HTMLButtonElement {
+  return [...container.querySelectorAll("button")].find((b) => /^Filter\b/.test(b.textContent?.trim() ?? "")) as HTMLButtonElement;
+}
+
 beforeEach(async () => {
   stored = undefined;
   lock();
@@ -40,7 +44,7 @@ describe("List: filter entries by tag", () => {
     expect(cardPreviews(container).join("")).toMatch(/leg day/);
 
     // Open the tag filter and pick "hiking".
-    (container.querySelector('button[aria-label="Filter by tag"]') as HTMLButtonElement).click();
+    filterButton(container).click();
     await tick();
     const hikingChip = [...container.querySelectorAll("button[data-tag-filter]")].find(
       (b) => b.textContent?.trim() === "hiking",
@@ -60,8 +64,8 @@ describe("List: filter entries by tag", () => {
     upsertEntry(e);
 
     const { container } = render(List, { props: { onOpen: () => {}, onNew: () => {}, onNewOnDay: () => {}, onStats: () => {} } });
-    await waitFor(() => expect(container.querySelector('button[aria-label="Filter by tag"]')).toBeTruthy());
-    (container.querySelector('button[aria-label="Filter by tag"]') as HTMLButtonElement).click();
+    await waitFor(() => expect(filterButton(container)).toBeTruthy());
+    filterButton(container).click();
     await tick();
 
     const offered = [...container.querySelectorAll("button[data-tag-filter]")].map((b) => b.textContent?.trim());
@@ -77,15 +81,15 @@ describe("List: filter entries by tag", () => {
     upsertEntry(gym);
 
     const { container } = render(List, { props: { onOpen: () => {}, onNew: () => {}, onNewOnDay: () => {}, onStats: () => {} } });
-    await waitFor(() => expect(container.querySelector('button[aria-label="Filter by tag"]')).toBeTruthy());
-    (container.querySelector('button[aria-label="Filter by tag"]') as HTMLButtonElement).click();
+    await waitFor(() => expect(filterButton(container)).toBeTruthy());
+    filterButton(container).click();
     await tick();
     ([...container.querySelectorAll("button[data-tag-filter]")].find((b) => b.textContent?.trim() === "hiking") as HTMLButtonElement).click();
     await tick();
 
     expect(container.querySelectorAll("button.grid").length).toBe(1);
 
-    (container.querySelector('button[aria-label="Clear tag filter"]') as HTMLButtonElement).click();
+    ([...container.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Clear all filters") as HTMLButtonElement).click();
     await tick();
     expect(container.querySelectorAll("button.grid").length).toBe(2);
   });
