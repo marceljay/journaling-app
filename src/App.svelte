@@ -30,9 +30,12 @@
   import { applyUpdate, pwaUpdate } from "./lib/pwa/update.svelte";
   import List from "./views/List.svelte";
   import Editor from "./views/Editor.svelte";
-  import Settings from "./views/Settings.svelte";
-  import Stats from "./views/Stats.svelte";
-  import TrendDetail from "./views/TrendDetail.svelte";
+  // Settings, Stats and TrendDetail load on first visit, keeping the
+  // initial bundle under Vite's chunk-size limit. The service worker
+  // precaches every chunk, so this still works offline.
+  const loadSettings = () => import("./views/Settings.svelte");
+  const loadStats = () => import("./views/Stats.svelte");
+  const loadTrendDetail = () => import("./views/TrendDetail.svelte");
 
   // `null` = still booting (checking IndexedDB) -- deliberately distinct from
   // "empty" so the onboarding/new-password flow can never render before we
@@ -330,7 +333,9 @@
         onSettings={() => goToolbar(settingsHash)}
         onLock={lockNow}
       />
-      <Settings onJournal={() => go(listHash)} onStats={() => goToolbar(statsHash)} />
+      {#await loadSettings() then { default: Settings }}
+        <Settings onJournal={() => go(listHash)} onStats={() => goToolbar(statsHash)} />
+      {/await}
     {:else if route.name === "stats"}
       <TopBar
         title="Statistics"
@@ -340,11 +345,13 @@
         onSettings={() => goToolbar(settingsHash)}
         onLock={lockNow}
       />
-      <Stats
-        onJournal={() => go(listHash)}
-        onStats={() => goToolbar(statsHash)}
-        onOpenTrend={(metric) => go(trendHash(metric))}
-      />
+      {#await loadStats() then { default: Stats }}
+        <Stats
+          onJournal={() => go(listHash)}
+          onStats={() => goToolbar(statsHash)}
+          onOpenTrend={(metric) => go(trendHash(metric))}
+        />
+      {/await}
     {:else if route.name === "trend"}
       <TopBar
         title="Trend"
@@ -354,7 +361,9 @@
         onSettings={() => goToolbar(settingsHash)}
         onLock={lockNow}
       />
-      <TrendDetail metric={route.metric} onOpenEntry={(id) => go(entryHash(id))} />
+      {#await loadTrendDetail() then { default: TrendDetail }}
+        <TrendDetail metric={route.metric} onOpenEntry={(id) => go(entryHash(id))} />
+      {/await}
     {/if}
   {/key}
   <PromptDialog

@@ -1,4 +1,3 @@
-import { argon2id } from "hash-wasm";
 import type { Envelope, EnvelopeKdf, Vault } from "../models/types";
 import {
   base64ToBytes,
@@ -47,6 +46,9 @@ export async function deriveKey(
   salt: Uint8Array<ArrayBuffer>,
   params: Argon2idParams = ARGON2ID_PARAMS,
 ): Promise<CryptoKey> {
+  // Loaded on first use: the WASM build is only needed at password unlock
+  // and password set/change, so it stays out of the initial bundle.
+  const { argon2id } = await import("hash-wasm");
   const raw = await argon2id({
     password,
     salt,

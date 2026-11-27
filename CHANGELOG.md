@@ -60,6 +60,9 @@ All notable changes to this project are documented here.
   the month jump in the list, the toggle switch and the editor's resize.
 
 ### Changed
+- Faster first load: Settings, Statistics, the trend view and the
+  password hashing code now load when first needed, so the main script
+  drops from about 560 kB to 471 kB. They are still cached for offline use.
 - Lock screen: the password field's Show/Hide text is now an eye icon,
   and the Unlock button appears only once a password or PIN is typed.
 - **The month scrubber appears only while you scroll.** It is now a
