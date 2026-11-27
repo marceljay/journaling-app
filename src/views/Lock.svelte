@@ -11,6 +11,8 @@
   import { autofocus } from "../lib/actions";
   import { offerToSavePassword } from "../lib/password-manager";
   import { biometricLabel, hasBiometricUnlock, unlockWithBiometric } from "../crypto/biometric";
+  import EyeIcon from "../components/icons/EyeIcon.svelte";
+  import EyeOffIcon from "../components/icons/EyeOffIcon.svelte";
 
   interface Props {
     onUnlocked: () => void;
@@ -134,7 +136,9 @@
         bind:value={pinValue}
         oninput={cancelClear}
       />
-      <button type="submit" class="primary">Unlock</button>
+      {#if pinValue}
+        <button type="submit" class="primary">Unlock</button>
+      {/if}
       <button
         type="button"
         class="link"
@@ -173,14 +177,21 @@
         />
         <button
           type="button"
-          class="link"
+          class="eye"
+          aria-label={showPassword ? "Hide password" : "Show password"}
           aria-pressed={showPassword}
           onclick={() => (showPassword = !showPassword)}
         >
-          {showPassword ? "Hide" : "Show"}
+          {#if showPassword}
+            <EyeOffIcon />
+          {:else}
+            <EyeIcon />
+          {/if}
         </button>
       </div>
-      <button type="submit" class="primary">Unlock</button>
+      {#if passwordValue}
+        <button type="submit" class="primary">Unlock</button>
+      {/if}
       <p class="error" role="alert">{error}</p>
     </form>
   {/if}
@@ -188,18 +199,30 @@
 
 <style>
   .pw-row {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+    position: relative;
   }
   .pw-row input {
-    flex: 1 1 auto;
-    min-width: 0;
+    width: 100%;
+    padding-right: 2.5rem;
   }
-  /* The global .lock-card .link centres the button on its own line. */
-  .pw-row .link {
-    flex: none;
+  /* Overrides the global full-width .lock-card button. */
+  .pw-row .eye {
+    position: absolute;
+    top: 50%;
+    right: 0.4rem;
+    transform: translateY(-50%);
+    display: inline-flex;
+    width: 2rem;
+    height: 2rem;
+    align-items: center;
+    justify-content: center;
     margin: 0;
-    padding-inline: 0.25rem;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--color-muted);
+  }
+  .pw-row .eye:hover {
+    color: var(--color-ivory);
   }
 </style>
