@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-27
+
+First tagged release. Everything the app has gained since development
+started is listed below.
+
 ### Fixed
 - Face ID / Touch ID setup no longer fails on iOS when the passkey's
   secret needs a second prompt: Settings shows a "Confirm passkey"
