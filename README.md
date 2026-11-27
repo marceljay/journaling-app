@@ -15,13 +15,19 @@ data lives encrypted in your browser and, optionally, in a single portable
 - **Encrypted at rest** — AES-256-GCM in IndexedDB, key derived from your
   password via Argon2id (64 MiB memory-hard, WASM). Full password required on
   cold start; an optional session PIN allows quick re-unlock without ever
-  storing the key durably. Idle/visibility soft-lock re-locks the vault. New
+  storing the key durably, and optional Face ID / Touch ID unlock (a
+  device passkey) survives closing the app. Idle/visibility soft-lock
+  re-locks the vault, and a top-bar lock button locks it at once (on an
+  unencrypted journal it first asks for a password and turns encryption
+  on). New
   passwords get a live strength meter (zxcvbn), advisory only.
   What this does and doesn't protect against: [SECURITY.md](./SECURITY.md).
 - **Structured daily entries** — Markdown body (Write / Split / Preview
   toggle), tags (with usage-ranked quick-pick chips of tags you've used
   before), date/time, location, and mood/energy sliders (0–10, decimals
-  allowed).
+  allowed). Undo (button or Ctrl/Cmd+Z) steps back through edits, and
+  "Discard changes" restores the entry as it was opened. Hold "+ New entry"
+  for a second to create one on a past date.
 - **Sleep & Health blocks** — 0–10 score + tags + note each. Sleep
   adds "lights off" / "got up" times with a live in-bed duration, naps (day,
   start, length, fell-asleep), and a free-text dreams field.
@@ -46,8 +52,9 @@ data lives encrypted in your browser and, optionally, in a single portable
   effect-size guardrails, surfaced as *suggestive only*. See
   [ARCHITECTURE.md](./ARCHITECTURE.md) for the reasoning behind
   questions-vs-tags.
-- **Timeline navigation** — entry list grouped by month/year with a vertical
-  scrubber rail you tap or drag to jump to a date.
+- **Timeline navigation** — entry list grouped by month/year, with a month
+  scrubber that appears as an overlay while you scroll; tap or drag it to
+  jump to a date.
 - **Autosave** (default) or a manual-save toggle with a floating Save button.
 - **Import / export** — encrypted, password-gated export to one portable
   `.journal` file (Web Share on mobile, download otherwise) and merge on

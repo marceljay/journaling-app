@@ -72,8 +72,13 @@ AES-256-GCM at rest; key derived from the password with **Argon2id**
 via the `hash-wasm` WASM implementation since WebCrypto has no Argon2. Full
 password required on cold start; an optional session PIN wraps the master key
 in `sessionStorage` only (never durable), so a real relaunch always demands
-the password. Encryption can be disabled (plaintext envelope). See
-`src/crypto/*`.
+the password. Optional biometric unlock (`src/crypto/biometric.ts`) wraps
+the raw master key under an AES-GCM key derived (HKDF-SHA-256) from a
+platform passkey's WebAuthn PRF output and keeps that wrap in
+`localStorage`, so it survives a relaunch; without the passkey and a
+biometric check the wrap is useless. Changing the password, disabling
+encryption or erasing data deletes it. Encryption can be disabled
+(plaintext envelope). See `src/crypto/*`.
 
 ### KDF choice and tradeoffs
 
