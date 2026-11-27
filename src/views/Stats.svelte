@@ -5,12 +5,21 @@
   import InfoTip from "../components/InfoTip.svelte";
   import Toggle from "../components/Toggle.svelte";
   import { setTrendlineShown, trendlineShown } from "../lib/trendline.svelte";
-  import { getChecklists, getDateLocale, getDayCutoff, getVault } from "../state";
+  import {
+    getChecklists,
+    getDateLocale,
+    getDayCutoff,
+    getSickThreshold,
+    getTimezone,
+    getVault,
+  } from "../state";
+  import { journalDayOf, nowParts } from "../lib/datetime";
   import {
     computeStats,
     entryTrends,
     loggingHeatmap,
     periodCaption,
+    sickDays,
     timeOfDay,
     weekdayCounts,
     type Period,
@@ -50,6 +59,7 @@
     logging: "logging weekday heatmap frequency",
     checklist: "checklist answers questions yes no",
     details: "question details specifics checklist tags listed",
+    sick: "sick days health illness threshold year",
   };
   const show = (kw: string) => q === "" || kw.includes(q);
   const anyMatch = $derived(q === "" || Object.values(SEC).some((k) => k.includes(q)));
@@ -99,6 +109,13 @@
   const checklistSorted = $derived(
     [...stats.checklist].sort((a, b) => b.yes + b.no - (a.yes + a.no)),
   );
+  // Sick days: journal days whose average Health is below the threshold
+  // set in Settings → Statistics.
+  const sickThreshold = getSickThreshold();
+  const sickToday = journalDayOf(nowParts(getTimezone()), cutoff);
+  const sickYears = sickDays(entries, sickThreshold, sickToday, cutoff);
+  const pct = (x: number) => `${(x * 100).toFixed(x < 0.1 ? 1 : 0)}%`;
+
   // Questions whose "yes" answers listed details (Question.specify).
   const withDetails = $derived(stats.checklist.filter((c) => c.details.length > 0));
   const DETAILS_PREVIEW = 8;
@@ -489,6 +506,50 @@
         {/if}
       {/if}
     </fieldset>
+    {/if}
+
+    {#if show(SEC.sick)}
+      <fieldset class="settings-section">
+        <legend>
+          Sick days
+          <InfoTip label="About sick days">
+            A day counts as sick when the average of its Health scores is below the threshold. Days without a Health
+            score are unknown: "of rated days" uses only the days you scored, "of the year" divides the logged count by
+            the whole year (so far, for this year), and the estimate assumes the unscored days were like the scored
+            ones.
+          </InfoTip>
+        </legend>
+        <p class="muted">
+          Days averaging Health below {Math.round(sickThreshold * 10)}%. Change the threshold in Settings →
+          Statistics.
+        </p>
+        {#if sickYears.length === 0}
+          <p class="muted">No Health scores yet.</p>
+        {:else}
+          <div class="mt-3 flex flex-col gap-3">
+            {#each sickYears as y (y.year)}
+              <div class="rounded-sm border border-haze-soft px-3 py-2.5">
+                <div class="flex items-baseline justify-between gap-3">
+                  <span class="font-serif text-[1.05rem]">{y.year}</span>
+                  <span class="font-mono text-[0.95rem]"
+                    >{y.sick} sick day{y.sick === 1 ? "" : "s"}</span
+                  >
+                </div>
+                <dl class="m-0 mt-1.5 grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-[0.85rem] text-muted">
+                  <dt>of rated days ({y.rated})</dt>
+                  <dd class="m-0 text-right font-mono">{y.shareOfRated === null ? "—" : pct(y.shareOfRated)}</dd>
+                  <dt>of the year ({y.daysInScope} days{y.year === Number(sickToday.slice(0, 4)) ? " so far" : ""})</dt>
+                  <dd class="m-0 text-right font-mono">{pct(y.shareOfYear)}</dd>
+                  {#if y.rated < y.daysInScope && y.estimated !== null}
+                    <dt>estimated, if unrated days were alike</dt>
+                    <dd class="m-0 text-right font-mono">≈ {Math.round(y.estimated)} days</dd>
+                  {/if}
+                </dl>
+              </div>
+            {/each}
+          </div>
+        {/if}
+      </fieldset>
     {/if}
 
     {#if show(SEC.details) && withDetails.length > 0}

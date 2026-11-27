@@ -8,6 +8,8 @@
     getTimezone,
     getVault,
     setDayCutoff,
+    getSickThreshold,
+    setSickThreshold,
     setJournalName,
     importVault,
     isAutosave,
@@ -60,6 +62,7 @@
     journal: "journal name lock screen backup",
     appearance: "appearance theme night day system",
     editing: "editing autosave save manual",
+    statistics: "statistics stats sick days health threshold",
     checklist: "checklist questions categories habits",
     datetime: "date time 24-hour clock format timezone european us day cutoff new day starts",
     encryption: "encryption encrypt password pin session security",
@@ -126,6 +129,19 @@
   function pickTheme(mode: ThemeMode) {
     themeMode = mode;
     setThemeMode(mode);
+  }
+
+  // Sick-day threshold, shown as a percentage of the 0–10 Health scale.
+  let sickPct = $state(Math.round(getSickThreshold() * 10));
+  function onSickPct(e: Event): void {
+    const n = Number((e.currentTarget as HTMLInputElement).value);
+    if (!Number.isFinite(n) || n < 0 || n > 100) {
+      sickPct = Math.round(getSickThreshold() * 10); // reject, show the stored value again
+      return;
+    }
+    sickPct = n;
+    void setSickThreshold(n / 10);
+    flash(`Days averaging Health below ${n}% now count as sick days.`);
   }
 
   // Day cutoff: bound to the TimeInput, persisted whenever it lands on a new
@@ -420,6 +436,33 @@
         </InfoTip>
       </span>
       <Toggle checked={autosave} onchange={toggleAutosave} label="Autosave" />
+    </div>
+  </fieldset>
+
+  <fieldset class="settings-section" class:hidden={!show(SEC.statistics)}>
+    <legend>Statistics</legend>
+    <div class="setting-row">
+      <span class="setting-label">
+        <label for="sick-threshold">Sick day below</label>
+        <InfoTip label="About sick days">
+          A day counts as a sick day when the average of its Health scores is below this share of the scale — 90%
+          means below 9 of 10. Statistics shows the count per year.
+        </InfoTip>
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <input
+          id="sick-threshold"
+          type="number"
+          min="0"
+          max="100"
+          step="5"
+          inputmode="numeric"
+          class="!my-0 w-20 !py-1.5 text-right"
+          value={sickPct}
+          onchange={onSickPct}
+        />
+        <span class="text-muted">% Health</span>
+      </span>
     </div>
   </fieldset>
 

@@ -488,3 +488,73 @@ export function computeStats(entries: Entry[], questions?: CategoryQuestions, cu
     topTags,
   };
 }
+
+// --- Sick days ---------------------------------------------------------------
+
+export interface SickYear {
+  year: number;
+  /** Journal days whose average Health score was below the threshold. */
+  sick: number;
+  /** Journal days with any Health score — the days we know about. */
+  rated: number;
+  /** Days in the year, or days elapsed so far for the current year. */
+  daysInScope: number;
+  /** sick / rated; null when no day was rated. */
+  shareOfRated: number | null;
+  /** sick / daysInScope: the logged count against the whole year. */
+  shareOfYear: number;
+  /** Interpolation: unrated days assumed sick at the rated days' rate,
+   *  i.e. shareOfRated × daysInScope. null when no day was rated. */
+  estimated: number | null;
+}
+
+const isLeap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+
+function dayOfYear(iso: string): number {
+  const [y, m, d] = iso.split("-").map(Number);
+  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 86_400_000) + 1;
+}
+
+/**
+ * Sick days per calendar year, most recent first. Health is a per-moment
+ * reading, so a journal day counts as sick when the *average* of its Health
+ * scores is below `threshold` — one rough hour doesn't make a sick day.
+ * `today` (journal day, YYYY-MM-DD) caps the current year's scope at the
+ * days elapsed so far.
+ */
+export function sickDays(entries: Entry[], threshold: number, today: string, cutoff = "00:00"): SickYear[] {
+  const byDay = new Map<string, number[]>();
+  for (const e of entries) {
+    const score = e.metrics.health.score;
+    if (score === null) continue;
+    const d = journalDayOf(e, cutoff);
+    const list = byDay.get(d);
+    if (list) list.push(score);
+    else byDay.set(d, [score]);
+  }
+  const years = new Map<number, { sick: number; rated: number }>();
+  for (const [day, scores] of byDay) {
+    const y = Number(day.slice(0, 4));
+    const t = years.get(y) ?? { sick: 0, rated: 0 };
+    t.rated++;
+    if (mean(scores)! < threshold) t.sick++;
+    years.set(y, t);
+  }
+  const thisYear = Number(today.slice(0, 4));
+  return [...years.entries()]
+    .sort(([a], [b]) => b - a)
+    .map(([year, { sick, rated }]) => {
+      const full = isLeap(year) ? 366 : 365;
+      const daysInScope = year === thisYear ? Math.max(rated, dayOfYear(today)) : full;
+      const shareOfRated = rated ? sick / rated : null;
+      return {
+        year,
+        sick,
+        rated,
+        daysInScope,
+        shareOfRated,
+        shareOfYear: sick / daysInScope,
+        estimated: shareOfRated === null ? null : shareOfRated * daysInScope,
+      };
+    });
+}

@@ -297,6 +297,7 @@ export function sampleVault(): Vault {
       dayCutoff: "02:00",
       hiddenSuggestions: [],
       hiddenLocations: [],
+      sickThreshold: 9,
       checklists: questions,
     },
     entries,

@@ -243,6 +243,9 @@ export interface Entry {
   checklists: CategoryChecklists;
 }
 
+/** Default sick-day threshold: Health below 9 of 10, i.e. 90%. */
+export const DEFAULT_SICK_THRESHOLD = 9;
+
 export interface VaultSettings {
   /** User-chosen journal name; "" means unnamed (UI shows "Journal"). Also
    *  stamped in plaintext on the envelope so the lock screen and import
@@ -276,6 +279,9 @@ export interface VaultSettings {
    *  the same name. Entries keep whatever location they carry -- this only
    *  suppresses the suggestion, and re-typing the place offers it again. */
   hiddenLocations: string[];
+  /** A journal day whose average Health score is below this (0–10 scale,
+   *  set in Settings as a percentage) counts as a sick day in Stats. */
+  sickThreshold: number;
 }
 
 /**
@@ -359,6 +365,7 @@ export function emptyVault(): Vault {
       checklists: defaultCategoryQuestions(),
       hiddenSuggestions: [],
       hiddenLocations: [],
+      sickThreshold: DEFAULT_SICK_THRESHOLD,
     },
     entries: [],
     tags: [],

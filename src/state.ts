@@ -12,6 +12,7 @@ import { clearBiometricUnlock } from "./crypto/biometric";
 import { journalDayOf } from "./lib/datetime";
 import {
   CATEGORIES,
+  DEFAULT_SICK_THRESHOLD,
   defaultCategoryQuestions,
   emptyVault,
   entryTags,
@@ -67,6 +68,7 @@ function ensureShape(v: Vault): Vault {
   if (typeof v.settings.dayCutoff !== "string") v.settings.dayCutoff = "02:00";
   if (!Array.isArray(v.settings.hiddenSuggestions)) v.settings.hiddenSuggestions = [];
   if (!Array.isArray(v.settings.hiddenLocations)) v.settings.hiddenLocations = [];
+  if (typeof v.settings.sickThreshold !== "number") v.settings.sickThreshold = DEFAULT_SICK_THRESHOLD;
   v.settings.checklists = ensureQuestions(v.settings.checklists);
   if (Array.isArray(v.entries)) {
     v.entries.forEach((e) => normalizeEntry(e, v.settings.checklists));
@@ -271,6 +273,17 @@ export function getDayCutoff(): string {
 
 export async function setDayCutoff(cutoff: string): Promise<void> {
   getVault().settings.dayCutoff = cutoff;
+  await flush();
+  emit();
+}
+
+/** Health score (0–10) below which a day counts as a sick day. */
+export function getSickThreshold(): number {
+  return vault?.settings.sickThreshold ?? DEFAULT_SICK_THRESHOLD;
+}
+
+export async function setSickThreshold(threshold: number): Promise<void> {
+  getVault().settings.sickThreshold = threshold;
   await flush();
   emit();
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeStats, entryTrends, timeOfDay, weekdayCounts, loggingHeatmap } from "./stats";
+import { computeStats, entryTrends, timeOfDay, weekdayCounts, loggingHeatmap, sickDays } from "./stats";
 import { entryOn } from "../../test/factories";
 
 /** Local YYYY-MM-DD n days before today, matching how stats bucket dates. */
@@ -136,5 +136,36 @@ describe("loggingHeatmap", () => {
     expect(cells.find((c) => c.date === daysAgo(0))!.count).toBe(1);
     expect(cells.find((c) => c.date === daysAgo(10))!.count).toBe(1);
     expect(cells.filter((c) => !c.future && c.count > 0)).toHaveLength(2);
+  });
+});
+
+describe("sickDays", () => {
+  const health = (date: string, score: number | null, time = "12:00") =>
+    entryOn(date, (e) => {
+      e.metrics.health.score = score;
+      e.time = time;
+    });
+
+  it("counts days whose average Health is below the threshold, per year", () => {
+    const entries = [
+      health("2025-03-01", 2), // sick
+      health("2025-03-02", 3, "08:00"), // averages to 5 with the next → not sick
+      health("2025-03-02", 7, "20:00"),
+      health("2025-03-03", 8),
+      health("2025-03-04", null), // unrated: not a known day
+      health("2024-06-01", 1),
+    ];
+    const [y2025, y2024] = sickDays(entries, 4, "2026-01-10");
+    expect(y2025).toMatchObject({ year: 2025, sick: 1, rated: 3, daysInScope: 365 });
+    expect(y2025.shareOfRated!).toBeAround(1 / 3);
+    expect(y2025.shareOfYear).toBeAround(1 / 365);
+    expect(y2025.estimated!).toBeAround(365 / 3); // rated-day rate over the whole year
+    expect(y2024).toMatchObject({ year: 2024, sick: 1, rated: 1, daysInScope: 366 });
+  });
+
+  it("scopes the current year to the days elapsed so far", () => {
+    const [y] = sickDays([health("2026-01-05", 1), health("2026-01-06", 9)], 4, "2026-01-10");
+    expect(y.daysInScope).toBe(10);
+    expect(y.estimated!).toBeAround(5);
   });
 });

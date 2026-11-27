@@ -14,6 +14,11 @@ All notable changes to this project are documented here.
   checklist answers ("Read a book: Yes") and reading levels ("Mood ≥ 6",
   "Health ≤ 4" for Mood, Energy, Sleep or Health). Everything combines,
   together with search; unanswered or unrated entries never match.
+- **Sick days in Statistics.** A day whose average Health is below a
+  threshold (Settings → Statistics, default 90%) counts as a sick day.
+  Statistics shows the count per year, as a share of the days you scored
+  and of the whole year (so far, for the current year), plus an estimate
+  for the full year that assumes unscored days were like the scored ones.
 
 ## [0.7.0] - 2026-11-27
 
