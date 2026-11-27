@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+- **Question details in Statistics.** For checklist questions that collect
+  details on a "yes" (e.g. "Took medication?" → which ones), a new
+  **Question details** section counts how often each detail was listed,
+  once per day, and on how many "yes" days any detail was given.
+
 ## [0.7.0] - 2026-11-27
 
 First tagged release. Everything the app has gained since development

@@ -49,6 +49,7 @@
     habitCorr: "habit correlations questions checklist",
     logging: "logging weekday heatmap frequency",
     checklist: "checklist answers questions yes no",
+    details: "question details specifics checklist tags listed",
   };
   const show = (kw: string) => q === "" || kw.includes(q);
   const anyMatch = $derived(q === "" || Object.values(SEC).some((k) => k.includes(q)));
@@ -98,6 +99,10 @@
   const checklistSorted = $derived(
     [...stats.checklist].sort((a, b) => b.yes + b.no - (a.yes + a.no)),
   );
+  // Questions whose "yes" answers listed details (Question.specify).
+  const withDetails = $derived(stats.checklist.filter((c) => c.details.length > 0));
+  const DETAILS_PREVIEW = 8;
+  let detailsOpen = $state<Record<string, boolean>>({});
   let checklistOpen = $state(false);
   const checklistVisible = $derived(
     checklistOpen ? checklistSorted : checklistSorted.slice(0, CHECKLIST_PREVIEW),
@@ -484,6 +489,38 @@
         {/if}
       {/if}
     </fieldset>
+    {/if}
+
+    {#if show(SEC.details) && withDetails.length > 0}
+      <fieldset class="settings-section">
+        <legend>Question details</legend>
+        {#each withDetails as c (c.category + ":" + c.id)}
+          {@const key = c.category + ":" + c.id}
+          {@const all = detailsOpen[key]}
+          <div class="mb-4 last:mb-0">
+            <p class="m-0 text-[0.92rem]">
+              {c.label} <span class="text-muted">· {c.categoryLabel}</span>
+            </p>
+            <p class="m-0 mb-1.5 font-mono text-[0.75rem] text-muted">
+              details on {c.detailDays} of {c.yes} “yes” day{c.yes === 1 ? "" : "s"}
+            </p>
+            <div class="chips">
+              {#each all ? c.details : c.details.slice(0, DETAILS_PREVIEW) as d (d.tag)}
+                <span class="chip">{d.tag}<b class="chip-count">{d.count}</b></span>
+              {/each}
+              {#if c.details.length > DETAILS_PREVIEW}
+                <button
+                  type="button"
+                  class="text-[0.85rem] text-ember hover:text-ember-2"
+                  onclick={() => (detailsOpen[key] = !all)}
+                >
+                  {all ? "Show fewer" : `+${c.details.length - DETAILS_PREVIEW} more`}
+                </button>
+              {/if}
+            </div>
+          </div>
+        {/each}
+      </fieldset>
     {/if}
 
     {#if !anyMatch}

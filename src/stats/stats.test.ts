@@ -30,6 +30,28 @@ describe("computeStats", () => {
     expect(read.no).toBe(0);
     expect(read.pct!).toBeAround(1); // 1 of 1 answered, unknown ignored
   });
+
+  it("counts a question's details per yes-day, most frequent first", () => {
+    const withItems = (date: string, state: "yes" | "no", items: string[]) =>
+      entryOn(date, (e) => {
+        const it = e.checklists.sleep.find((c) => c.label === "Read a book")!;
+        it.state = state;
+        it.items = items;
+      });
+    const stats = computeStats([
+      withItems(daysAgo(0), "yes", ["Novel", "News", "Novel"]), // duplicate counts once
+      withItems(daysAgo(1), "yes", ["Novel"]),
+      withItems(daysAgo(2), "yes", []),
+      withItems(daysAgo(3), "no", ["News"]), // kept from an earlier yes; not counted
+    ]);
+    const read = stats.checklist.find((c) => c.label === "Read a book")!;
+    expect(read.details).toEqual([
+      { tag: "Novel", count: 2 },
+      { tag: "News", count: 1 },
+    ]);
+    expect(read.detailDays).toBe(2);
+    expect(read.yes).toBe(3);
+  });
 });
 
 describe("entryTrends", () => {

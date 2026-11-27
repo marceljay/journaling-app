@@ -19,6 +19,11 @@ export interface ChecklistStat {
   no: number;
   /** Share answered "yes", among answered (yes+no); null when none answered. */
   pct: number | null;
+  /** For a `specify` question: how often each listed detail came with a
+   *  "yes", one count per journal day, most frequent first. Empty otherwise. */
+  details: TagCount[];
+  /** "Yes" days that listed at least one detail. */
+  detailDays: number;
 }
 
 export interface TagCount {
@@ -394,7 +399,16 @@ export function computeStats(entries: Entry[], questions?: CategoryQuestions, cu
   const order: string[] = [];
   const tally = new Map<
     string,
-    { qid: string; label: string; category: CategoryId; categoryLabel: string; yes: number; no: number }
+    {
+      qid: string;
+      label: string;
+      category: CategoryId;
+      categoryLabel: string;
+      yes: number;
+      no: number;
+      details: Map<string, number>;
+      detailDays: number;
+    }
   >();
   for (const e of daily) {
     for (const { id, label: categoryLabel } of CATEGORIES) {
@@ -405,19 +419,46 @@ export function computeStats(entries: Entry[], questions?: CategoryQuestions, cu
         const key = `${id}:${item.id}`;
         let t = tally.get(key);
         if (!t) {
-          t = { qid: item.id, label: current?.get(item.id) ?? item.label, category: id, categoryLabel, yes: 0, no: 0 };
+          t = {
+            qid: item.id,
+            label: current?.get(item.id) ?? item.label,
+            category: id,
+            categoryLabel,
+            yes: 0,
+            no: 0,
+            details: new Map(),
+            detailDays: 0,
+          };
           tally.set(key, t);
           order.push(key);
         }
-        if (item.state === "yes") t.yes++;
-        else t.no++;
+        if (item.state === "yes") {
+          t.yes++;
+          // Details are kept when the answer flips away from "yes" (so a
+          // toggle doesn't lose them); only a "yes" day's list counts.
+          const listed = new Set((item.items ?? []).map((d) => d.trim()).filter(Boolean));
+          if (listed.size > 0) t.detailDays++;
+          for (const d of listed) t.details.set(d, (t.details.get(d) ?? 0) + 1);
+        } else t.no++;
       }
     }
   }
   const checklist: ChecklistStat[] = order.map((key) => {
-    const { qid, label, category, categoryLabel, yes, no } = tally.get(key)!;
+    const { qid, label, category, categoryLabel, yes, no, details, detailDays } = tally.get(key)!;
     const answered = yes + no;
-    return { id: qid, label, category, categoryLabel, yes, no, pct: answered ? yes / answered : null };
+    return {
+      id: qid,
+      label,
+      category,
+      categoryLabel,
+      yes,
+      no,
+      pct: answered ? yes / answered : null,
+      details: [...details.entries()]
+        .map(([tag, count]) => ({ tag, count }))
+        .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag)),
+      detailDays,
+    };
   });
 
   // Tag frequency across all tag fields.
