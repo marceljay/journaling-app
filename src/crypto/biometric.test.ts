@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
+  BiometricConfirmRequiredError,
   BiometricUnsupportedError,
+  finishBiometricSetup,
   clearBiometricUnlock,
   enableBiometricUnlock,
   hasBiometricUnlock,
@@ -67,6 +69,18 @@ describe("biometric unlock", () => {
     const key = await masterKey();
     await enableBiometricUnlock(key, "Journal");
     expect(navigator.credentials.get).toHaveBeenCalledOnce();
+    expect(await raw(await unlockWithBiometric())).toEqual(await raw(key));
+  });
+
+  it("asks for a confirming tap when the follow-up prompt needs a user gesture", async () => {
+    prfOnCreate = false;
+    const get = vi.mocked(navigator.credentials.get);
+    get.mockRejectedValueOnce(new DOMException("needs a gesture", "NotAllowedError"));
+    const key = await masterKey();
+    await expect(enableBiometricUnlock(key, "Journal")).rejects.toBeInstanceOf(BiometricConfirmRequiredError);
+    expect(hasBiometricUnlock()).toBe(false);
+    await finishBiometricSetup();
+    expect(hasBiometricUnlock()).toBe(true);
     expect(await raw(await unlockWithBiometric())).toEqual(await raw(key));
   });
 

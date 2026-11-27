@@ -16,6 +16,10 @@ import { base64ToBytes, bytesToBase64 } from "./base64";
 const STORE_KEY = "journal.biometric.v1";
 const HKDF_INFO = new TextEncoder().encode("journal biometric unlock v1");
 
+// A created passkey still waiting for its first PRF evaluation.
+let pending: { masterKey: CryptoKey; credentialId: Uint8Array<ArrayBuffer>; prfSalt: Uint8Array<ArrayBuffer> } | null =
+  null;
+
 interface BiometricWrap {
   credentialId: string; // base64
   prfSalt: string; // base64
@@ -36,6 +40,18 @@ export class BiometricFailedError extends Error {
   constructor() {
     super("Face ID / Touch ID unlock failed. Use your password.");
     this.name = "BiometricFailedError";
+  }
+}
+
+/**
+ * Setup created the passkey but couldn't read its secret without a fresh tap
+ * (iOS refuses a second WebAuthn prompt that no user gesture started). Call
+ * finishBiometricSetup() from a click handler to complete it.
+ */
+export class BiometricConfirmRequiredError extends Error {
+  constructor() {
+    super("Tap Confirm to finish turning on Face ID / Touch ID unlock.");
+    this.name = "BiometricConfirmRequiredError";
   }
 }
 
@@ -76,6 +92,7 @@ export function hasBiometricUnlock(): boolean {
 }
 
 export function clearBiometricUnlock(): void {
+  pending = null;
   try {
     localStorage.removeItem(STORE_KEY);
   } catch {
@@ -139,8 +156,40 @@ export async function enableBiometricUnlock(masterKey: CryptoKey, label: string)
   const ext = cred.getClientExtensionResults() as PrfResults;
   if (ext.prf?.enabled === false) throw new BiometricUnsupportedError();
   const credentialId = new Uint8Array(cred.rawId);
-  const prfOutput = ext.prf?.results?.first ?? (await evaluatePrf(credentialId, prfSalt));
+  const fromCreate = ext.prf?.results?.first;
+  if (fromCreate) return storeWrap(masterKey, credentialId, prfSalt, fromCreate);
+  pending = { masterKey, credentialId, prfSalt };
+  let prfOutput: BufferSource;
+  try {
+    prfOutput = await evaluatePrf(credentialId, prfSalt);
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "NotAllowedError") throw new BiometricConfirmRequiredError();
+    pending = null;
+    throw e;
+  }
+  pending = null;
+  await storeWrap(masterKey, credentialId, prfSalt, prfOutput);
+}
 
+export function hasPendingBiometricSetup(): boolean {
+  return pending !== null;
+}
+
+/** Second step of setup; call it directly from a click handler. */
+export async function finishBiometricSetup(): Promise<void> {
+  if (!pending) throw new BiometricFailedError();
+  const { masterKey, credentialId, prfSalt } = pending;
+  const prfOutput = await evaluatePrf(credentialId, prfSalt);
+  pending = null;
+  await storeWrap(masterKey, credentialId, prfSalt, prfOutput);
+}
+
+async function storeWrap(
+  masterKey: CryptoKey,
+  credentialId: Uint8Array<ArrayBuffer>,
+  prfSalt: Uint8Array<ArrayBuffer>,
+  prfOutput: BufferSource,
+): Promise<void> {
   const rawMaster = new Uint8Array(await crypto.subtle.exportKey("raw", masterKey));
   const iv = random(12);
   const wrapped = new Uint8Array(

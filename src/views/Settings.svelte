@@ -27,7 +27,9 @@
     biometricAvailable,
     biometricLabel,
     clearBiometricUnlock,
+    BiometricConfirmRequiredError,
     enableBiometricUnlock,
+    finishBiometricSetup,
     hasBiometricUnlock,
   } from "../crypto/biometric";
   import { stateVersion } from "../lib/store.svelte";
@@ -212,9 +214,12 @@
     bioTick;
     return hasBiometricUnlock();
   });
+  // Set when iOS created the passkey but needs a fresh tap to read its secret.
+  let bioConfirm = $state(false);
   async function toggleBiometric() {
-    if (bioSet) {
+    if (bioSet || bioConfirm) {
       clearBiometricUnlock();
+      bioConfirm = false;
       bioTick++;
       flash(`${bioName} unlock turned off. The passkey stays in your passwords app; you can delete it there.`);
       return;
@@ -226,8 +231,30 @@
       await enableBiometricUnlock(key, getJournalName() || "Journal");
       flash(`${bioName} unlock is on.`);
     } catch (e) {
+      if (e instanceof BiometricConfirmRequiredError) {
+        bioConfirm = true;
+        return;
+      }
       const cancelled = e instanceof DOMException && e.name === "NotAllowedError";
       if (!cancelled) flash(e instanceof Error ? e.message : `Couldn’t turn on ${bioName} unlock.`, true);
+    } finally {
+      bioBusy = false;
+      bioTick++;
+    }
+  }
+  async function confirmBiometric() {
+    bioBusy = true;
+    try {
+      await finishBiometricSetup();
+      bioConfirm = false;
+      flash(`${bioName} unlock is on.`);
+    } catch (e) {
+      const cancelled = e instanceof DOMException && e.name === "NotAllowedError";
+      if (!cancelled) {
+        bioConfirm = false;
+        clearBiometricUnlock();
+        flash(e instanceof Error ? e.message : `Couldn’t turn on ${bioName} unlock.`, true);
+      }
     } finally {
       bioBusy = false;
       bioTick++;
@@ -501,8 +528,16 @@
               working after the app is closed. Changing your password turns it off.
             </InfoTip>
           </span>
-          <Toggle checked={bioSet} disabled={bioBusy} onchange={toggleBiometric} label="{bioName} unlock" />
+          <Toggle checked={bioSet || bioConfirm} disabled={bioBusy} onchange={toggleBiometric} label="{bioName} unlock" />
         </div>
+        {#if bioConfirm}
+          <div class="setting-row">
+            <span class="setting-label text-muted">One more {bioName} check finishes setup.</span>
+            <button class="primary !my-0 !px-3 !py-1.5 text-[0.9rem]" disabled={bioBusy} onclick={confirmBiometric}
+              >Confirm with {bioName}</button
+            >
+          </div>
+        {/if}
       {/if}
       <div class="setting-row">
         <span class="setting-label">Password</span>
