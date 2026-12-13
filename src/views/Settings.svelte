@@ -131,17 +131,25 @@
     setThemeMode(mode);
   }
 
-  // Sick-day threshold, shown as a percentage of the 0–10 Health scale.
-  let sickPct = $state(Math.round(getSickThreshold() * 10));
-  function onSickPct(e: Event): void {
-    const n = Number((e.currentTarget as HTMLInputElement).value);
-    if (!Number.isFinite(n) || n < 0 || n > 100) {
-      sickPct = Math.round(getSickThreshold() * 10); // reject, show the stored value again
+  // Sick-day threshold on the same 0–10 scale as the Health slider; decimals
+  // allowed, with a comma or a dot.
+  const fmtScore = (n: number) => String(Math.round(n * 10) / 10);
+  let sickText = $state(fmtScore(getSickThreshold()));
+  const sickPct = $derived(Math.round(Number(sickText) * 10));
+  function onSickThreshold(e: Event): void {
+    const input = e.currentTarget as HTMLInputElement;
+    const text = input.value.trim().replace(",", ".");
+    const n = Number(text);
+    // Write the field back directly: when the state value is unchanged,
+    // Svelte would leave the typed text in place.
+    if (text === "" || !Number.isFinite(n) || n < 0 || n > 10) {
+      input.value = sickText = fmtScore(getSickThreshold()); // reject, show the stored value again
       return;
     }
-    sickPct = n;
-    void setSickThreshold(n / 10);
-    flash(`Days averaging Health below ${n}% now count as sick days.`);
+    const rounded = Math.round(n * 10) / 10;
+    input.value = sickText = fmtScore(rounded);
+    void setSickThreshold(rounded);
+    flash(`Days averaging Health below ${fmtScore(rounded)} now count as sick days.`);
   }
 
   // Day cutoff: bound to the TimeInput, persisted whenever it lands on a new
@@ -445,23 +453,21 @@
       <span class="setting-label">
         <label for="sick-threshold">Sick day below</label>
         <InfoTip label="About sick days">
-          A day counts as a sick day when the average of its Health scores is below this share of the scale — 90%
-          means below 9 of 10. Statistics shows the count per year.
+          A day counts as a sick day when the average of its Health scores is below this value on the 0–10 Health scale —
+          decimals are fine, e.g. 7.5. The default 9 means below 90%. Statistics shows the count per year.
         </InfoTip>
       </span>
       <span class="inline-flex items-center gap-1.5">
         <input
           id="sick-threshold"
-          type="number"
-          min="0"
-          max="100"
-          step="5"
-          inputmode="numeric"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
           class="!my-0 w-20 !py-1.5 text-right"
-          value={sickPct}
-          onchange={onSickPct}
+          value={sickText}
+          onchange={onSickThreshold}
         />
-        <span class="text-muted">% Health</span>
+        <span class="text-muted">of 10 Health ({sickPct}%)</span>
       </span>
     </div>
   </fieldset>

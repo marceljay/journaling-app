@@ -520,8 +520,8 @@
           </InfoTip>
         </legend>
         <p class="muted">
-          Days averaging Health below {Math.round(sickThreshold * 10)}%. Change the threshold in Settings →
-          Statistics.
+          Days averaging Health below {Math.round(sickThreshold * 10) / 10} of 10 ({Math.round(sickThreshold * 10)}%).
+          Change the threshold in Settings → Statistics.
         </p>
         {#if sickYears.length === 0}
           <p class="muted">No Health scores yet.</p>

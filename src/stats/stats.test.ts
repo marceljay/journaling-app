@@ -146,6 +146,12 @@ describe("sickDays", () => {
       e.time = time;
     });
 
+  it("compares decimal scores against a decimal threshold", () => {
+    const entries = [health("2025-03-01", 7.5), health("2025-03-02", 8), health("2025-03-03", 8.1)];
+    expect(sickDays(entries, 8, "2026-01-10")[0].sick).toBe(1);
+    expect(sickDays(entries, 8.1, "2026-01-10")[0].sick).toBe(2);
+  });
+
   it("counts days whose average Health is below the threshold, per year", () => {
     const entries = [
       health("2025-03-01", 2), // sick

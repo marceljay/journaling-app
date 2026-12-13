@@ -29,11 +29,11 @@ function addHealth(...days: [string, number][]) {
 const props = { onJournal: () => {}, onStats: () => {}, onOpenTrend: () => {} };
 
 describe("Stats: sick days", () => {
-  it("defaults to Health below 90%", () => {
+  it("defaults to Health below 9 of 10 (90%)", () => {
     expect(getSickThreshold()).toBe(9);
     addHealth(["2025-02-01", 8.5], ["2025-02-02", 9.5]);
     render(Stats, { props });
-    expect(screen.getByText(/below 90%/)).toBeTruthy();
+    expect(screen.getByText(/below 9 of 10 \(90%\)/)).toBeTruthy();
     expect(screen.getByText("1 sick day")).toBeTruthy();
   });
 
