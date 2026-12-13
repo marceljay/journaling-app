@@ -434,7 +434,7 @@
   {#if undoStack.length > 0}
     <button
       type="button"
-      class="secondary fixed z-30 inline-flex items-center gap-1.5 rounded-full !px-4 !py-2.5 shadow-(--shadow-pop)"
+      class="secondary fixed z-30 inline-flex items-center gap-1.5 rounded-full !bg-dusk-2 !px-4 !py-2.5 shadow-(--shadow-pop) hover:!bg-dusk"
       style="left: max(20px, env(safe-area-inset-left)); bottom: max(20px, calc(env(safe-area-inset-bottom) + 10px));"
       onclick={undo}
       title="Undo (Ctrl+Z)"

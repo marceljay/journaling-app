@@ -21,6 +21,10 @@ All notable changes to this project are documented here.
   and of the whole year (so far, for the current year), plus an estimate
   for the full year that assumes unscored days were like the scored ones.
 
+### Fixed
+- **Undo button in the editor.** The floating Undo button has a solid
+  background, so text scrolling underneath no longer shows through it.
+
 ## [0.7.0] - 2026-11-27
 
 First tagged release. Everything the app has gained since development
