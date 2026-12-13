@@ -248,8 +248,7 @@
       const d = new Date(`${p.date}T00:00`).toLocaleDateString(getDateLocale(), { day: "numeric", month: "short" });
       return `${d} · ${p.time} · ${fmtScore(p.value)}`;
     }
-    const pts = `${trend.points.length} pt${trend.points.length === 1 ? "" : "s"}`;
-    return trend.avg === null ? "14 days" : `14 days · avg ${trend.avg.toFixed(1)} · ${pts}`;
+    return trend.avg === null ? "14 days" : `14 days · avg ${trend.avg.toFixed(1)}`;
   });
   function onTrendMove(e: PointerEvent) {
     // Measure the svg, not the wrapper: the sparkline insets its plot from the

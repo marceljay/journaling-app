@@ -286,7 +286,7 @@
       return `${fmtDate(p.date, { day: "numeric", month: "short" })} · ${p.time} · ${p.value.toFixed(1)}`;
     }
     if (trend.avg === null) return "—";
-    return `avg ${trend.avg.toFixed(1)} · ${trend.points.length} pt${trend.points.length === 1 ? "" : "s"}`;
+    return `avg ${trend.avg.toFixed(1)} · ${trend.points.length} entr${trend.points.length === 1 ? "y" : "ies"}`;
   });
 </script>
 

@@ -56,6 +56,7 @@ describe("ZoomableTrend: stepping between entries", () => {
 
   it("labels the x axis with dates", () => {
     const { container } = setup();
+    expect(container.textContent).toContain("avg 6.5 · 2 entries");
     expect(container.textContent).toContain("10 Jan");
     expect(container.textContent).toContain("11 Jan");
   });

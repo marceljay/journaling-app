@@ -14,7 +14,8 @@ const trend: EntryTrend = {
 describe("TrendCard", () => {
   it("keeps the header to the readout and the expand button", () => {
     const { container } = render(TrendCard, { props: { trend, dateLocale: "en-GB", onExpand: () => {} } });
-    expect(container.textContent).toContain("avg 5.0 · 3 pts");
+    expect(container.textContent).toContain("avg 5.0");
+    expect(container.textContent).not.toMatch(/pts?\b/);
     expect(screen.queryByRole("button", { name: /previous entry|next entry/ })).toBeNull();
     expect(screen.getByRole("button", { name: "Mood: open full chart" })).toBeTruthy();
   });

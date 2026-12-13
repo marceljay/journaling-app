@@ -66,7 +66,7 @@
       return `${d} · ${shown.time} · ${shown.value.toFixed(1)}`;
     }
     if (trend.avg === null) return "—";
-    return `avg ${trend.avg.toFixed(1)} · ${n} pt${n === 1 ? "" : "s"}`;
+    return `avg ${trend.avg.toFixed(1)}`;
   });
 </script>
 

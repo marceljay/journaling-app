@@ -41,7 +41,9 @@ All notable changes to this project are documented here.
   four charts stacked full width. Every trend chart has date labels along
   its bottom edge, at whole hours, days, weeks, months or years depending
   on the range shown, ending with "Today" (or the end date) at the right
-  edge. On the cards a tapped point now stays selected. The full-page
+  edge. On the cards a tapped point now stays selected. The small charts
+  (Statistics cards, journal trend) show just the average; the full-page
+  chart counts "N entries" instead of "N pts". The full-page
   chart has ‹ and › buttons that step to the previous or next entry, so
   a point can be read without hitting it with a finger, and a range
   slider under it, an overview of the whole
