@@ -47,6 +47,10 @@ All notable changes to this project are documented here.
   reading ("Sleep notes", "Mood notes") instead of "Context".
 
 ### Fixed
+- **Result count while filtering.** Searching or filtering the journal
+  shows "N of M entries" above the list, with a "Clear filters" link.
+  On narrow phones the toolbar's Stats button shows only its icon, so
+  the Filter button and its count are no longer cut off at the edge.
 - **App bar and toolbar shifting between pages.** A Settings row too wide
   for a phone screen could make the whole page wider, moving the app bar
   icons and shrinking everything; rows now wrap and the page never scrolls

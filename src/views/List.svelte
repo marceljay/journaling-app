@@ -354,11 +354,14 @@
     <NewEntryButton {onNew} {onNewOnDay} />
     <button
       type="button"
-      class="secondary toolbar-btn"
+      class="secondary toolbar-btn max-[420px]:!px-2.5"
       onclick={onStats}
+      aria-label="Stats"
     >
       <ChartIcon class="block h-[1.05rem] w-[1.05rem]" />
-      Stats
+      <!-- Icon only on narrow phones, so the whole row (and the Filter
+           count) fits on screen; the app bar has a Stats button too. -->
+      <span class="max-[420px]:hidden">Stats</span>
     </button>
 
     <SearchField bind:query placeholder="Search entries, tags, notes…" label="Search entries" />
@@ -427,6 +430,25 @@
           </div>
         </div>
       </div>
+    </div>
+  {/if}
+
+  {#if filtering && filtered.length > 0}
+    <div class="-mt-1 mb-3 flex items-center justify-between gap-3">
+      <p class="m-0 font-mono text-[0.78rem] text-muted" role="status">
+        <b class="font-semibold text-ember">{filtered.length}</b> of {sortedEntries.length}
+        entr{sortedEntries.length === 1 ? "y" : "ies"}
+      </p>
+      {#if hasFilter}
+        <button
+          type="button"
+          class="link !p-0 text-[0.82rem] text-muted hover:text-ember"
+          onclick={() => {
+            selectedTags = [];
+            conditions = [];
+          }}>Clear filters</button
+        >
+      {/if}
     </div>
   {/if}
 
