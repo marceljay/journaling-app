@@ -37,12 +37,14 @@ All notable changes to this project are documented here.
   Tags are outlined chips that fill in when picked. Every dropdown in the
   app now has the same chevron, and number fields no longer show the
   browser's spin arrows.
-- **Trends in Statistics.** Trends is now the first section. Every trend
-  chart has date labels along its bottom edge, at whole hours, days,
-  weeks, months or years depending on the range shown. ‹ and › buttons
-  step to the previous or next entry, so a point can be read without
-  hitting it with a finger; a tapped point now stays selected. The
-  full-page chart gets a range slider under it, an overview of the whole
+- **Trends in Statistics.** Trends is now the first section, with the
+  four charts stacked full width. Every trend chart has date labels along
+  its bottom edge, at whole hours, days, weeks, months or years depending
+  on the range shown, ending with "Today" (or the end date) at the right
+  edge. On the cards a tapped point now stays selected. The full-page
+  chart has ‹ and › buttons that step to the previous or next entry, so
+  a point can be read without hitting it with a finger, and a range
+  slider under it, an overview of the whole
   journal with the visible window marked: drag the window to move
   through time, drag its edges to zoom, or tap elsewhere to jump there.
   The range buttons read "Past 7d", "Past 30d", "Past 90d" (and "All" on

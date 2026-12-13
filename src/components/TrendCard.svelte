@@ -1,8 +1,9 @@
 <script lang="ts">
   /**
-   * One metric's trend at a glance, in the Stats grid. Move across it (or tap)
-   * to read a point, step with the arrows when a fingertip is too coarse, and
-   * use the expand button for zooming — that lives on the full-page chart.
+   * One metric's trend at a glance, in the Stats list. Move across it (or tap)
+   * to read a point; stepping entry by entry and zooming live on the
+   * full-page chart the expand button opens, keeping this header free for
+   * the readout.
    */
   import Sparkline from "./Sparkline.svelte";
   import ExpandIcon from "./icons/ExpandIcon.svelte";
@@ -25,7 +26,7 @@
   let plot = $state<HTMLDivElement | null>(null);
   /** Mouse hover preview; cleared when the pointer leaves. */
   let hover = $state<number | null>(null);
-  /** Tapped or stepped-to point; stays marked until tapped again. */
+  /** Tapped point; stays marked until tapped again. */
   let selected = $state<number | null>(null);
 
   /** Nearest plotted point to a client x — points are time-spaced, so compare
@@ -54,13 +55,6 @@
   const n = $derived(trend.points.length);
   const current = $derived(selected !== null && selected < n ? selected : null);
 
-  /** Step to the neighbouring entry; from nothing, start at the newest. */
-  function step(dir: -1 | 1) {
-    if (n === 0) return;
-    hover = null;
-    selected = current === null ? n - 1 : Math.min(n - 1, Math.max(0, current + dir));
-  }
-
   const marked = $derived.by(() => {
     const i = hover ?? current;
     return i !== null && i < n ? i : null;
@@ -81,23 +75,7 @@
     <span class="shrink-0 text-[0.72rem] uppercase tracking-[0.1em] text-muted">{trend.label}</span>
     <div class="flex min-w-0 items-center gap-1">
       <span class="truncate font-mono text-[0.78rem] text-ember" aria-live="polite">{readout}</span>
-      <button
-        type="button"
-        class="step-btn"
-        onclick={() => step(-1)}
-        disabled={n === 0 || current === 0}
-        aria-label="{trend.label}: previous entry"
-        title="Previous entry">‹</button
-      >
-      <button
-        type="button"
-        class="step-btn"
-        onclick={() => step(1)}
-        disabled={n === 0 || current === n - 1}
-        aria-label="{trend.label}: next entry"
-        title="Next entry">›</button
-      >
-      <button type="button" class="expand-btn !ml-0" onclick={onExpand} aria-label="{trend.label}: open full chart" title="Open full chart">
+      <button type="button" class="expand-btn" onclick={onExpand} aria-label="{trend.label}: open full chart" title="Open full chart">
         <ExpandIcon class="block h-[0.85rem] w-[0.85rem]" />
       </button>
     </div>

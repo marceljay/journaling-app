@@ -373,18 +373,6 @@
     }
   }
 
-  /* Previous / next entry on a trend card: a visible, thumb-sized pair, so a
-     point can be reached without hitting it on a 44px-tall chart. */
-  .step-btn {
-    @apply flex h-[34px] w-[38px] shrink-0 items-center justify-center rounded-sm border border-haze-soft bg-transparent p-0 font-mono text-[1.05rem] leading-none text-muted;
-    &:hover:not(:disabled) {
-      @apply border-ember-line bg-transparent text-ember;
-    }
-    &:disabled {
-      @apply opacity-30;
-    }
-  }
-
   /* Links out of the app (the About build/source links). Underlined rather than
      colour-only so they read as links in both themes, and tall enough to be a
      comfortable touch target on the phone. */

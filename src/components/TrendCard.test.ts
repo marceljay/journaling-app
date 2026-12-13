@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/svelte";
+import { render, screen } from "@testing-library/svelte";
 import TrendCard from "./TrendCard.svelte";
 import type { EntryTrend } from "../stats/stats";
 
@@ -11,24 +11,19 @@ const trend: EntryTrend = {
   avg: 5,
 };
 
-describe("TrendCard: previous / next entry", () => {
-  it("steps from the newest point and stops at the ends", async () => {
+describe("TrendCard", () => {
+  it("keeps the header to the readout and the expand button", () => {
     const { container } = render(TrendCard, { props: { trend, dateLocale: "en-GB", onExpand: () => {} } });
-    const prev = screen.getByRole("button", { name: "Mood: previous entry" });
-    const next = screen.getByRole("button", { name: "Mood: next entry" });
-    expect(container.textContent).toContain("avg 5.0");
-    await fireEvent.click(prev);
-    expect(container.textContent).toContain("3 Jan · 12:00 · 7.0");
-    expect(next.hasAttribute("disabled")).toBe(true);
-    await fireEvent.click(prev);
-    await fireEvent.click(prev);
-    expect(container.textContent).toContain("1 Jan · 12:00 · 3.0");
-    expect(prev.hasAttribute("disabled")).toBe(true);
+    expect(container.textContent).toContain("avg 5.0 · 3 pts");
+    expect(screen.queryByRole("button", { name: /previous entry|next entry/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Mood: open full chart" })).toBeTruthy();
   });
 
   it("shows date labels under the chart", () => {
     const axis = { startMs: new Date("2025-12-31T12:00").getTime(), endMs: new Date("2026-01-03T18:00").getTime() };
     const { container } = render(TrendCard, { props: { trend, axis, dateLocale: "en-GB", onExpand: () => {} } });
-    expect(container.querySelector(".sparkline-dates")?.textContent).toContain("2 Jan");
+    const dates = container.querySelector(".sparkline-dates")?.textContent ?? "";
+    expect(dates).toContain("1 Jan");
+    expect(dates.trim().endsWith("3 Jan")).toBe(true); // the end date closes the axis
   });
 });

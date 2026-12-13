@@ -258,7 +258,7 @@
         </span>
         <Toggle checked={showTrendline} onchange={() => setTrendlineShown(!showTrendline)} label="Show trendline" />
       </div>
-      <div class="mt-3 grid grid-cols-2 gap-3.5 max-[460px]:grid-cols-1">
+      <div class="mt-3 flex flex-col gap-3">
         {#each trends as t (t.label)}
           <TrendCard trend={t} axis={trendAxis} {showTrendline} dateLocale={getDateLocale()} onExpand={() => onOpenTrend(t.label)} />
         {/each}

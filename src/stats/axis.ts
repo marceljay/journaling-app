@@ -92,19 +92,48 @@ function format(d: Date, step: Step, spanMs: number, locale: string): string {
   return String(d.getFullYear());
 }
 
+/** Label for the axis end: "Now" / "Today" when the window runs up to the
+ *  present, else the end's time (hourly axis) or date. */
+function endLabel(endMs: number, step: Step, span: number, locale: string, now: number): string {
+  const end = new Date(endMs);
+  if (step.unit === "hour") {
+    if (Math.abs(now - endMs) < 60_000) return "Now";
+    return end.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+  }
+  if (end.toDateString() === new Date(now).toDateString()) return "Today";
+  return end.toLocaleDateString(
+    locale,
+    span > 300 * DAY ? { month: "short", year: "2-digit" } : { day: "numeric", month: "short" },
+  );
+}
+
 /**
- * Ticks for the axis [startMs, endMs], at most `maxTicks` of them. Falls back
- * to the two end dates when even the coarsest step leaves too many.
+ * Ticks for the axis [startMs, endMs], at most `maxTicks` of them, always
+ * ending with a label at the right edge ("Today" or the end date) so the
+ * reader knows where the chart stops. Round ticks too close to that edge
+ * label are dropped rather than overlapping it.
  */
-export function dateTicks(startMs: number, endMs: number, maxTicks: number, locale: string): AxisTick[] {
+export function dateTicks(
+  startMs: number,
+  endMs: number,
+  maxTicks: number,
+  locale: string,
+  now = Date.now(),
+): AxisTick[] {
   const span = endMs - startMs;
   if (!(span > 0) || maxTicks < 1) return [];
-  const step = STEPS.find((s) => span / s.ms <= maxTicks) ?? STEPS[STEPS.length - 1];
+  // One slot is kept for the end label.
+  const slots = Math.max(1, maxTicks - 1);
+  const step = STEPS.find((s) => span / s.ms <= slots) ?? STEPS[STEPS.length - 1];
   const ticks: AxisTick[] = [];
   const d = firstBoundary(startMs, step);
+  const minGap = 0.7 / maxTicks; // keep a label's width between neighbours
   for (let guard = 0; d.getTime() <= endMs && guard < 200; guard++) {
-    ticks.push({ frac: (d.getTime() - startMs) / span, label: format(d, step, span, locale) });
+    const frac = (d.getTime() - startMs) / span;
+    if (frac <= 1 - minGap) ticks.push({ frac, label: format(d, step, span, locale) });
     advance(d, step);
   }
-  return ticks;
+  const end = endLabel(endMs, step, span, locale, now);
+  // A round tick naming the same day as the end label would repeat it.
+  return [...ticks.filter((t) => t.label !== end), { frac: 1, label: end }];
 }
