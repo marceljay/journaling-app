@@ -40,6 +40,7 @@ describe("List: filter entries by condition", () => {
       target: { value: `answer:sleep:${book.id}` },
     });
     await fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Add condition" }));
 
     expect(screen.getByText(/finished the novel/)).toBeTruthy();
     expect(screen.queryByText(/scrolled instead/)).toBeNull();
@@ -49,6 +50,25 @@ describe("List: filter entries by condition", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Clear all filters" }));
     expect(screen.getByText(/scrolled instead/)).toBeTruthy();
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("composes a No answer before adding it", async () => {
+    const e = newEntry("2026-01-01", "09:00");
+    const book = e.checklists.sleep.find((c) => c.label === "Read a book")!;
+    book.state = "no";
+    e.body = "no book tonight";
+    upsertEntry(e);
+    render(List, { props: { onOpen: () => {}, onNew: () => {}, onNewOnDay: () => {}, onStats: () => {}, onOpenTrend: () => {} } });
+    await fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));
+    await fireEvent.change(screen.getByRole("combobox", { name: "Add a condition" }), {
+      target: { value: `answer:sleep:${book.id}` },
+    });
+    expect(screen.getByRole("button", { name: "Yes" }).getAttribute("aria-pressed")).toBe("true");
+    await fireEvent.click(screen.getByRole("button", { name: "No" }));
+    expect(screen.queryByText("Read a book: No")).toBeNull(); // not applied until Add
+    await fireEvent.click(screen.getByRole("button", { name: "Add condition" }));
+    expect(screen.getByText("Read a book: No")).toBeTruthy();
+    expect(screen.getByText(/no book tonight/)).toBeTruthy();
   });
 
   it("clears the filters from the result count line", async () => {
@@ -63,6 +83,7 @@ describe("List: filter entries by condition", () => {
       target: { value: `answer:sleep:${book.id}` },
     });
     await fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Add condition" }));
     expect(screen.getByRole("status").textContent).toContain("of 2");
     await fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(screen.queryByRole("status")).toBeNull();
@@ -82,9 +103,10 @@ describe("List: filter entries by condition", () => {
     await fireEvent.change(screen.getByRole("combobox", { name: "Add a condition" }), {
       target: { value: "metric:mood" },
     });
-    await fireEvent.change(screen.getByRole("combobox", { name: "Comparison" }), { target: { value: "atMost" } });
-    await fireEvent.input(screen.getByRole("spinbutton", { name: "Level" }), { target: { value: "4" } });
-    await fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await fireEvent.click(screen.getByRole("button", { name: "at most" }));
+    expect(screen.getByRole("button", { name: "at most" }).getAttribute("aria-pressed")).toBe("true");
+    await fireEvent.click(screen.getByRole("button", { name: "Lower level" })); // 5 → 4
+    await fireEvent.click(screen.getByRole("button", { name: "Add condition" }));
 
     expect(screen.getByText(/a grey day/)).toBeTruthy();
     expect(screen.queryByText(/a bright day/)).toBeNull();

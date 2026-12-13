@@ -29,6 +29,14 @@ All notable changes to this project are documented here.
   for the full year that assumes unscored days were like the scored ones.
 
 ### Changed
+- **Filter panel redesigned.** It uses the same panel, labels and
+  controls as Settings: a "Filters" heading with "Clear all filters", the
+  active conditions as chips, and an inset box to compose a condition —
+  pick a reading or question, choose Yes / No or at least / at most on a
+  segmented control, set the level with − / + and press "Add condition".
+  Tags are outlined chips that fill in when picked. Every dropdown in the
+  app now has the same chevron, and number fields no longer show the
+  browser's spin arrows.
 - **Trends in Statistics.** Trends is now the first section. Every trend
   chart has date labels along its bottom edge, at whole hours, days,
   weeks, months or years depending on the range shown. ‹ and › buttons

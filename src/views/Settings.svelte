@@ -533,7 +533,7 @@
       <span class="setting-label"><label for="timezone-select">Timezone</label></span>
       <div class="flex min-w-0 items-center gap-2">
         <span class="muted small !m-0 shrink-0">{zoneClock}</span>
-        <select id="timezone-select" class="mt-0 w-auto max-w-[180px] px-2.5 py-1.5 text-base" value={timezone} onchange={onTimezoneChange}>
+        <select id="timezone-select" class="mt-0 w-auto max-w-[200px] py-1.5 pl-2.5 pr-8 text-base" value={timezone} onchange={onTimezoneChange}>
           <option value="auto">Automatic (device)</option>
           {#each tzOptions as tz (tz)}
             <option value={tz}>{tz}</option>
