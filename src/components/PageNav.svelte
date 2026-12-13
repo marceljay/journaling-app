@@ -19,10 +19,10 @@
 </script>
 
 <div class="mb-5 flex items-center gap-2">
-  <button type="button" class="secondary shrink-0 whitespace-nowrap !py-2" onclick={onJournal}>Journal</button>
+  <button type="button" class="secondary toolbar-btn" onclick={onJournal}>Journal</button>
   <button
     type="button"
-    class="secondary inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap !py-2 {active === 'stats' ? activeCls : ''}"
+    class="secondary toolbar-btn {active === 'stats' ? activeCls : ''}"
     onclick={onStats}
   >
     <ChartIcon class="block h-[1.05rem] w-[1.05rem]" />

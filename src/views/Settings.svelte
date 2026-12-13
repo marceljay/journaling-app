@@ -467,7 +467,7 @@
           value={sickText}
           onchange={onSickThreshold}
         />
-        <span class="text-muted">of 10 Health ({sickPct}%)</span>
+        <span class="text-muted">of 10 ({sickPct}%)</span>
       </span>
     </div>
   </fieldset>

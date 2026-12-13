@@ -87,7 +87,7 @@
 <button
   bind:this={button}
   type="button"
-  class="new-entry primary shrink-0 whitespace-nowrap !py-2"
+  class="new-entry primary toolbar-btn"
   title="Hold for a past date"
   aria-haspopup="dialog"
   aria-expanded={open}

@@ -35,6 +35,12 @@ All notable changes to this project are documented here.
   reading ("Sleep notes", "Mood notes") instead of "Context".
 
 ### Fixed
+- **App bar and toolbar shifting between pages.** A Settings row too wide
+  for a phone screen could make the whole page wider, moving the app bar
+  icons and shrinking everything; rows now wrap and the page never scrolls
+  sideways. The buttons under the app bar (New entry, Stats, Filter,
+  search, Journal) now share one height on every page, and the journal's
+  "All stats" button is called "Stats" like everywhere else.
 - **Undo button in the editor.** The floating Undo button has a solid
   background, so text scrolling underneath no longer shows through it.
 

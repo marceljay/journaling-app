@@ -41,6 +41,9 @@
 @layer base {
   html {
     color-scheme: dark;
+    /* Reserve the desktop scrollbar's width on every page, so the app bar
+       doesn't jump sideways between short and long pages. */
+    scrollbar-gutter: stable;
     -webkit-text-size-adjust: 100%;
     /* Themed alongside the palette but kept out of @theme: body gradient stops,
        and the dialog/popover/lock-card shadow (used via `shadow-(--shadow-pop)`,
@@ -86,6 +89,9 @@
   }
 
   body {
+    /* Belt and braces with .setting-row wrapping: nothing may widen the page
+       sideways (clip, unlike hidden, keeps the sticky app bar working). */
+    overflow-x: clip;
     min-height: 100vh;
     min-height: 100dvh; /* mobile address bars make vh taller than the visible area */
     font-family: var(--font-sans);
@@ -156,6 +162,13 @@
       @apply outline outline-2 outline-ember outline-offset-2;
     }
   }
+  /* Buttons in the row under the app bar (journal toolbar, Stats / Settings
+     page nav): one fixed height, so the row and its buttons keep the same
+     size on every page whatever the label, icon or button style. */
+  .toolbar-btn {
+    @apply inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap py-0;
+  }
+
   button.primary {
     @apply border-transparent font-semibold text-ember-ink;
     background: linear-gradient(180deg, var(--color-ember-2), var(--color-ember));
@@ -301,8 +314,10 @@
      vertically centred, and rows are split by a hairline — so toggle, button,
      select and input rows all read as one evenly-spaced stack regardless of how
      tall their individual control is. */
+  /* Wraps rather than overflows: a row wider than a phone screen would make
+     iOS widen the whole page, shifting the app bar and shrinking everything. */
   .setting-row {
-    @apply flex min-h-[44px] items-center justify-between gap-3;
+    @apply flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 gap-y-1.5;
   }
   .setting-row + .setting-row {
     @apply border-t border-haze-soft;

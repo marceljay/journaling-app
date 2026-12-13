@@ -351,17 +351,17 @@
     <NewEntryButton {onNew} {onNewOnDay} />
     <button
       type="button"
-      class="secondary inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap !py-2"
+      class="secondary toolbar-btn"
       onclick={onStats}
     >
       <ChartIcon class="block h-[1.05rem] w-[1.05rem]" />
-      All stats
+      Stats
     </button>
 
     <SearchField bind:query placeholder="Search entries, tags, notes…" label="Search entries" />
     <button
       type="button"
-      class="secondary inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap !py-2 {hasFilter
+      class="secondary toolbar-btn {hasFilter
         ? '!border-ember-line !text-ember'
         : ''}"
       aria-expanded={filterOpen}

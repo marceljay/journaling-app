@@ -35,13 +35,13 @@
 
 <div class="flex min-w-0 items-center {open ? 'flex-1' : ''}">
   {#if open}
-    <ControlShell compact class="flex-1 !rounded-full !px-[16px] !py-2">
+    <ControlShell compact class="h-10 flex-1 !rounded-full !px-[16px] !py-0">
       <TextInput type="search" bind:ref={el} aria-label={label} {placeholder} bind:value={query} onblur={onBlur} onkeydown={onKeydown} />
     </ControlShell>
   {:else}
     <button
       type="button"
-      class="secondary inline-flex h-9 w-9 shrink-0 items-center justify-center !rounded-full !p-0"
+      class="secondary inline-flex h-10 w-10 shrink-0 items-center justify-center !rounded-full !p-0"
       aria-label={label}
       onclick={openSearch}
     >
