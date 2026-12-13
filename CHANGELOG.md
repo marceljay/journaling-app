@@ -34,6 +34,11 @@ All notable changes to this project are documented here.
   full-page chart gets a range slider under it, an overview of the whole
   journal with the visible window marked: drag the window to move
   through time, drag its edges to zoom, or tap elsewhere to jump there.
+  The range buttons read "Past 7d", "Past 30d", "Past 90d" (and "All" on
+  the full chart) instead of Week / Month / Quarter, and are outlined
+  chips rather than tabs, so they no longer look like the metric
+  switcher; on a wide screen they share its row. The 90-day range was
+  91 days before.
 - **Sleep section of the editor.** Lights off and Got up sit side by side
   on phones too, and each reading's free-text field is labelled by its
   reading ("Sleep notes", "Mood notes") instead of "Context".

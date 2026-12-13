@@ -115,7 +115,7 @@ function dayDiff(dateStr: string, today: Date): number {
 }
 
 /** How many trailing days each trend period spans. */
-const PERIOD_DAYS: Record<Period, number> = { week: 7, month: 30, quarter: 91 };
+const PERIOD_DAYS: Record<Period, number> = { week: 7, month: 30, quarter: 90 };
 
 /**
  * Per-entry trend for each metric within the period window: every entry that
@@ -213,8 +213,13 @@ export function periodWindow(period: Period, now = Date.now()): { startMs: numbe
   return { startMs: now - PERIOD_DAYS[period] * 86_400_000, endMs: now };
 }
 
+/** Short label for a period's range button: "Past 7d", "Past 30d", "Past 90d". */
+export function periodLabel(period: Period): string {
+  return `Past ${PERIOD_DAYS[period]}d`;
+}
+
 export function periodCaption(period: Period): string {
-  return { week: "Last 7 days", month: "Last 30 days", quarter: "Last 13 weeks" }[period];
+  return { week: "Last 7 days", month: "Last 30 days", quarter: "Last 90 days" }[period];
 }
 
 /**

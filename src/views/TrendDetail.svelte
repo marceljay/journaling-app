@@ -8,8 +8,9 @@
   import { Tabs } from "bits-ui";
   import ZoomableTrend from "../components/ZoomableTrend.svelte";
   import Toggle from "../components/Toggle.svelte";
+  import RangeChips from "../components/RangeChips.svelte";
   import { getDateLocale, getDayCutoff, getVault } from "../state";
-  import { trendExtent, type Period } from "../stats/stats";
+  import { periodLabel, periodWindow, trendExtent, type Period } from "../stats/stats";
   import { setTrendlineShown, trendlineShown } from "../lib/trendline.svelte";
 
   interface Props {
@@ -31,18 +32,17 @@
   /** "all" joins the usual windows here — the whole point of the full page. */
   type Span = Period | "all";
   const SPANS: { value: Span; label: string }[] = [
-    { value: "week", label: "Week" },
-    { value: "month", label: "Month" },
-    { value: "quarter", label: "Quarter" },
+    { value: "week", label: periodLabel("week") },
+    { value: "month", label: periodLabel("month") },
+    { value: "quarter", label: periodLabel("quarter") },
     { value: "all", label: "All" },
   ];
-  const SPAN_DAYS: Record<Period, number> = { week: 7, month: 30, quarter: 91 };
   let span = $state<Span>("month");
 
   const preset = $derived.by(() => {
     const endMs = Date.now();
     if (span === "all") return extent ?? { startMs: endMs - 30 * 86_400_000, endMs };
-    return { startMs: endMs - SPAN_DAYS[span] * 86_400_000, endMs };
+    return periodWindow(span, endMs);
   });
 
   // Same shared preference the Stats grid toggles, so it's already on if you
@@ -56,32 +56,22 @@
   <fieldset class="settings-section">
     <legend>{label}</legend>
 
-    <Tabs.Root bind:value={label}>
-      <Tabs.List class="seg" aria-label="Metric">
-        {#each METRICS as m (m)}
-          <Tabs.Trigger
-            value={m}
-            class="seg-item data-[state=active]:bg-ember-dim data-[state=active]:font-semibold data-[state=active]:text-ember-2"
-          >
-            {m}
-          </Tabs.Trigger>
-        {/each}
-      </Tabs.List>
-    </Tabs.Root>
-
-    <div class="mt-2">
-      <Tabs.Root bind:value={span}>
-        <Tabs.List class="seg" aria-label="Span">
-          {#each SPANS as s (s.value)}
+    <!-- What is charted (filled tabs) and how far back (outlined chips):
+         one row when there is room, the chips wrapping below on a phone. -->
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <Tabs.Root bind:value={label}>
+        <Tabs.List class="seg" aria-label="Metric">
+          {#each METRICS as m (m)}
             <Tabs.Trigger
-              value={s.value}
+              value={m}
               class="seg-item data-[state=active]:bg-ember-dim data-[state=active]:font-semibold data-[state=active]:text-ember-2"
             >
-              {s.label}
+              {m}
             </Tabs.Trigger>
           {/each}
         </Tabs.List>
       </Tabs.Root>
+      <RangeChips options={SPANS} bind:value={span} label="Time range" />
     </div>
 
     <div class="mt-3 flex items-center justify-end gap-2">

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Tabs } from "bits-ui";
+  import RangeChips from "../components/RangeChips.svelte";
   import TrendCard from "../components/TrendCard.svelte";
   import PageNav from "../components/PageNav.svelte";
   import InfoTip from "../components/InfoTip.svelte";
@@ -18,7 +18,7 @@
     computeStats,
     entryTrends,
     loggingHeatmap,
-    periodCaption,
+    periodLabel,
     periodWindow,
     sickDays,
     timeOfDay,
@@ -53,7 +53,7 @@
     averages: "average readings mood energy sleep health scores",
     sleep: "sleep bed nights duration",
     tags: "most-used tags hashtags",
-    trends: "trends period week month quarter sparkline entries points",
+    trends: "trends period range past 7d 30d 90d week month sparkline entries points",
     timeOfDay: "time of day hour morning afternoon evening energy dip rhythm",
     metricCorr: "reading correlations metric pairs mood energy sleep health",
     habitCorr: "habit correlations questions checklist",
@@ -66,14 +66,13 @@
   const anyMatch = $derived(q === "" || Object.values(SEC).some((k) => k.includes(q)));
 
   const PERIODS: { value: Period; label: string }[] = [
-    { value: "week", label: "Week" },
-    { value: "month", label: "Month" },
-    { value: "quarter", label: "Quarter" },
+    { value: "week", label: periodLabel("week") },
+    { value: "month", label: periodLabel("month") },
+    { value: "quarter", label: periodLabel("quarter") },
   ];
   let period = $state<Period>("week");
   // Per-entry trend: every entry is its own point (no same-day averaging).
   const trends = $derived(entryTrends(entries, period, cutoff));
-  const caption = $derived(periodCaption(period));
   // Same window the trends were computed over, for the cards' date labels.
   const trendAxis = $derived(periodWindow(period));
   const showTrendline = $derived(trendlineShown());
@@ -243,21 +242,7 @@
     {#if show(SEC.trends)}
     <fieldset class="settings-section">
       <legend>Trends</legend>
-      <div class="flex items-center justify-between gap-3">
-        <div class="font-mono text-[0.7rem] uppercase tracking-[0.18em] text-faint">{caption}</div>
-        <Tabs.Root bind:value={period}>
-          <Tabs.List class="seg" aria-label="Period">
-            {#each PERIODS as p (p.value)}
-              <Tabs.Trigger
-                value={p.value}
-                class="seg-item data-[state=active]:bg-ember-dim data-[state=active]:font-semibold data-[state=active]:text-ember-2"
-              >
-                {p.label}
-              </Tabs.Trigger>
-            {/each}
-          </Tabs.List>
-        </Tabs.Root>
-      </div>
+      <RangeChips options={PERIODS} bind:value={period} label="Time range" />
       <p class="muted small mt-1 mb-0">
         One point per entry, spaced by time — entries hours apart sit close, days apart sit far.
         Expand a chart to zoom and pan across your whole journal.
