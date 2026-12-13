@@ -314,6 +314,7 @@
         onNew={() => go(newHash)}
         onNewOnDay={(day) => go(newOnDayHash(day))}
         onStats={() => goToolbar(statsHash)}
+        onOpenTrend={(metric) => go(trendHash(metric))}
       />
     {:else if route.name === "editor"}
       <TopBar

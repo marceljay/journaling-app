@@ -31,7 +31,7 @@ describe("List: filter entries by condition", () => {
     skipped.body = "scrolled instead";
     upsertEntry(skipped);
 
-    render(List, { props: { onOpen: () => {}, onNew: () => {}, onNewOnDay: () => {}, onStats: () => {} } });
+    render(List, { props: { onOpen: () => {}, onNew: () => {}, onNewOnDay: () => {}, onStats: () => {}, onOpenTrend: () => {} } });
     await waitFor(() => expect(screen.getByText(/finished the novel/)).toBeTruthy());
     expect(screen.getByText(/scrolled instead/)).toBeTruthy();
 
@@ -56,7 +56,7 @@ describe("List: filter entries by condition", () => {
       e.body = body;
       upsertEntry(e);
     }
-    render(List, { props: { onOpen: () => {}, onNew: () => {}, onNewOnDay: () => {}, onStats: () => {} } });
+    render(List, { props: { onOpen: () => {}, onNew: () => {}, onNewOnDay: () => {}, onStats: () => {}, onOpenTrend: () => {} } });
     await waitFor(() => expect(screen.getByText(/a grey day/)).toBeTruthy());
 
     await fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));

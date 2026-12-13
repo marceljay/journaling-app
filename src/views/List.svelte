@@ -9,6 +9,7 @@
   import NewEntryButton from "../components/NewEntryButton.svelte";
   import { prefersReducedMotion } from "../lib/motion";
   import Sparkline from "../components/Sparkline.svelte";
+  import ExpandIcon from "../components/icons/ExpandIcon.svelte";
   import { getChecklists, getDateLocale, getDayCutoff, getVault, isUse24Hour, usedTags } from "../state";
   import { searchEntries, filterByTags, filterByConditions, type EntryCondition } from "../search/search";
   import FilterPanel from "../components/FilterPanel.svelte";
@@ -25,8 +26,10 @@
     /** New entry on a past journal day (YYYY-MM-DD), from the hold menu. */
     onNewOnDay: (day: string) => void;
     onStats: () => void;
+    /** Open the full-page chart for a metric ("Mood", "Energy", …). */
+    onOpenTrend: (metric: string) => void;
   }
-  let { onOpen, onNew, onNewOnDay, onStats }: Props = $props();
+  let { onOpen, onNew, onNewOnDay, onStats, onOpenTrend }: Props = $props();
 
   interface Marker {
     ym: string;
@@ -394,7 +397,18 @@
         {/each}
       </div>
       <div class="flex min-w-0 flex-1 flex-col">
-        <div class="mb-1 text-right font-mono text-[0.78rem] text-ember">{trendReadout}</div>
+        <div class="mb-1 flex items-center justify-end gap-1.5">
+          <span class="truncate font-mono text-[0.78rem] text-ember">{trendReadout}</span>
+          <button
+            type="button"
+            class="expand-btn"
+            onclick={() => onOpenTrend(trend.label)}
+            aria-label="{trend.label}: open full chart"
+            title="Open full chart"
+          >
+            <ExpandIcon class="block h-[0.85rem] w-[0.85rem]" />
+          </button>
+        </div>
         <div
           class="flex flex-1 cursor-crosshair items-center"
           role="img"

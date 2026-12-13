@@ -14,6 +14,9 @@ All notable changes to this project are documented here.
   checklist answers ("Read a book: Yes") and reading levels ("Mood ≥ 6",
   "Health ≤ 4" for Mood, Energy, Sleep or Health). Everything combines,
   together with search; unanswered or unrated entries never match.
+- **Open the full chart from the journal.** The mini trend above the
+  entry list has an expand button that opens the full-page chart for the
+  metric it is showing.
 - **Entry preview on the full trend chart.** The selected point's panel
   shows all four readings of that entry (the charted one highlighted) and
   the first ~280 characters of its text, Markdown marks removed, above

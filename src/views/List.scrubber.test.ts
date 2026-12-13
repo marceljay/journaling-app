@@ -41,7 +41,7 @@ const shown = () => scrubber().classList.contains("visible");
 
 describe("List month scrubber", () => {
   it("is hidden at rest, shows while scrolling down the list, and fades after", async () => {
-    render(List, { props: { onOpen: () => {}, onNew: () => {}, onNewOnDay: () => {}, onStats: () => {} } });
+    render(List, { props: { onOpen: () => {}, onNew: () => {}, onNewOnDay: () => {}, onStats: () => {}, onOpenTrend: () => {} } });
     await tick();
     expect(shown()).toBe(false);
 
@@ -55,7 +55,7 @@ describe("List month scrubber", () => {
   });
 
   it("stays hidden near the top of the list", async () => {
-    render(List, { props: { onOpen: () => {}, onNew: () => {}, onNewOnDay: () => {}, onStats: () => {} } });
+    render(List, { props: { onOpen: () => {}, onNew: () => {}, onNewOnDay: () => {}, onStats: () => {}, onOpenTrend: () => {} } });
     scrollTo(50);
     await tick();
     expect(shown()).toBe(false);
