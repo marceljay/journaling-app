@@ -14,6 +14,10 @@ All notable changes to this project are documented here.
   checklist answers ("Read a book: Yes") and reading levels ("Mood ≥ 6",
   "Health ≤ 4" for Mood, Energy, Sleep or Health). Everything combines,
   together with search; unanswered or unrated entries never match.
+- **Entry preview on the full trend chart.** The selected point's panel
+  shows all four readings of that entry (the charted one highlighted) and
+  the first ~280 characters of its text, Markdown marks removed, above
+  "Open entry".
 - **Sick days in Statistics.** A day whose average Health is below a
   threshold on the 0–10 Health scale (Settings → Statistics, decimals
   allowed, default 9, i.e. 90%) counts as a sick day.

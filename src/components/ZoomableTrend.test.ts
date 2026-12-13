@@ -61,6 +61,21 @@ describe("ZoomableTrend: stepping between entries", () => {
   });
 });
 
+describe("ZoomableTrend: selected entry preview", () => {
+  it("shows the other readings and the start of the text", async () => {
+    entries[3].body = "## Evening\n\nA **long** walk by the river. " + "More words here. ".repeat(40);
+    entries[3].metrics.energy = 5;
+    const { container } = setup();
+    await fireEvent.click(prev()); // 11 Jan
+    const text = container.textContent ?? "";
+    expect(text).toContain("Evening A long walk by the river.");
+    expect(text).toMatch(/Energy\s*5\.0/);
+    expect(text).toMatch(/Sleep\s*—/);
+    expect(text).toContain("…");
+    expect(screen.getByRole("button", { name: /Open entry/ })).toBeTruthy();
+  });
+});
+
 describe("ZoomableTrend: range slider", () => {
   it("moves the window with the arrow keys", async () => {
     setup();

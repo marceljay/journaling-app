@@ -12,6 +12,7 @@
   import TrendNavigator from "./TrendNavigator.svelte";
   import { entryTrendsInRange, trendMovingAverage, type EntryTrend } from "../stats/stats";
   import type { Entry } from "../models/types";
+  import { bodyPreview } from "../lib/preview";
 
   interface Props {
     entries: Entry[];
@@ -221,6 +222,20 @@
     return i !== null && i < trend.points.length ? i : null;
   });
   const chosen = $derived(overview.points.find((p) => p.id === selectedId) ?? null);
+  /** The selected entry itself, for the preview: all four readings and the
+   *  start of the text. */
+  const chosenEntry = $derived(chosen ? (entries.find((e) => e.id === chosen.id) ?? null) : null);
+  const chosenScores = $derived.by(() => {
+    const e = chosenEntry;
+    if (!e) return [];
+    return [
+      { label: "Mood", value: e.metrics.mood },
+      { label: "Energy", value: e.metrics.energy },
+      { label: "Sleep", value: e.metrics.sleep.score },
+      { label: "Health", value: e.metrics.health.score },
+    ];
+  });
+  const chosenText = $derived(chosenEntry ? bodyPreview(chosenEntry.body) : "");
 
   /**
    * Step to the previous / next entry across the whole journal, bringing it
@@ -347,6 +362,21 @@
         </span>
         <span class="font-mono text-[0.92rem] text-ember">{chosen.value.toFixed(1)}</span>
       </div>
+      {#if chosenScores.length > 0}
+        <dl class="m-0 mt-1.5 flex flex-wrap gap-x-3.5 gap-y-0.5 font-mono text-[0.76rem]">
+          {#each chosenScores as sc (sc.label)}
+            <div class="flex gap-1 {sc.label === label ? 'text-ember' : 'text-muted'}">
+              <dt>{sc.label}</dt>
+              <dd class="m-0 {sc.label === label ? '' : 'text-ivory'}">{sc.value === null ? "—" : sc.value.toFixed(1)}</dd>
+            </div>
+          {/each}
+        </dl>
+      {/if}
+      {#if chosenText}
+        <p class="mb-0 mt-2 whitespace-pre-line font-serif text-[0.95rem] leading-snug text-ivory">{chosenText}</p>
+      {:else if chosenEntry}
+        <p class="muted small mb-0 mt-2">No text in this entry.</p>
+      {/if}
       <button type="button" class="link mt-1 !px-0 text-[0.82rem] text-ember hover:text-ember-2" onclick={() => onOpenEntry(chosen.id)}>
         Open entry →
       </button>
