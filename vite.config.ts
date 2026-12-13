@@ -86,7 +86,9 @@ export default defineConfig(({ mode }) => {
     __BUILD_COMMIT__: JSON.stringify(git("rev-parse", "HEAD")),
     __BUILD_COMMIT_DATE__: JSON.stringify(git("log", "-1", "--format=%cI")),
     // Built from a dirty tree -> the sha alone doesn't describe this bundle.
-    __BUILD_DIRTY__: JSON.stringify(git("status", "--porcelain") !== ""),
+    // Only tracked files count: an untracked local file (.npmrc, scratch
+    // notes) isn't part of the bundle and must not flag every build.
+    __BUILD_DIRTY__: JSON.stringify(git("status", "--porcelain", "--untracked-files=no") !== ""),
     __REPO_URL__: JSON.stringify(remote ? webUrl(remote) : ""),
     // When this bundle was built — tells apart builds of the same commit
     // (in particular uncommitted, "+dirty" ones).
