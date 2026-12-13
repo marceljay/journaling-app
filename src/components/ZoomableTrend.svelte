@@ -9,6 +9,7 @@
    * undiscoverable and unreachable by keyboard.
    */
   import Sparkline from "./Sparkline.svelte";
+  import TrendNavigator from "./TrendNavigator.svelte";
   import { entryTrendsInRange, trendMovingAverage, type EntryTrend } from "../stats/stats";
   import type { Entry } from "../models/types";
 
@@ -59,6 +60,16 @@
     },
   );
 
+  /** The metric across the whole journal: the range slider's overview and
+   *  the list the previous / next entry buttons step through. */
+  const overview = $derived<EntryTrend>(
+    entryTrendsInRange(entries, limit.startMs, limit.endMs, cutoff).find((t) => t.label === label) ?? {
+      label,
+      points: [],
+      avg: null,
+    },
+  );
+
   // Recomputed per view, so the trendline smooths the entries actually in frame.
   const smooth = $derived(showTrendline ? trendMovingAverage(trend.points) : null);
 
@@ -82,12 +93,6 @@
     const focus = view.startMs + span * anchor;
     const next = span / factor;
     range = clamp(focus - next * anchor, focus - next * anchor + next);
-  }
-
-  function panBy(fraction: number) {
-    const span = view.endMs - view.startMs;
-    const shift = span * fraction;
-    range = clamp(view.startMs + shift, view.endMs + shift);
   }
 
   // --- Pointer gestures ----------------------------------------------------
@@ -169,7 +174,8 @@
     // point, and tapping it again clears the selection.
     if (!wasGesture && active.size === 0) {
       const i = nearestTo(e.clientX);
-      selected = i !== null && i === selected ? null : i;
+      const id = i === null ? null : trend.points[i].id;
+      selectedId = id !== null && id === selectedId ? null : id;
       hover = null;
     }
     moved = 0;
@@ -202,15 +208,47 @@
 
   // --- Readout -------------------------------------------------------------
   let hover = $state<number | null>(null);
-  let selected = $state<number | null>(null);
-  // Hovering previews freely; the tapped point stays marked once the pointer
-  // leaves. Either only counts while it is still plotted — zooming out from
-  // under a selection must not mark an unrelated entry.
+  /** The tapped or stepped-to entry, by id so it survives panning and zooming. */
+  let selectedId = $state<string | null>(null);
+  const selectedIndex = $derived.by(() => {
+    const i = selectedId === null ? -1 : trend.points.findIndex((p) => p.id === selectedId);
+    return i < 0 ? null : i;
+  });
+  // Hovering previews freely; the selected point stays marked once the
+  // pointer leaves, as long as it is in frame.
   const marked = $derived.by(() => {
-    const i = hover ?? selected;
+    const i = hover ?? selectedIndex;
     return i !== null && i < trend.points.length ? i : null;
   });
-  const chosen = $derived(selected !== null && selected < trend.points.length ? trend.points[selected] : null);
+  const chosen = $derived(overview.points.find((p) => p.id === selectedId) ?? null);
+
+  /**
+   * Step to the previous / next entry across the whole journal, bringing it
+   * into frame when it lies outside. From no selection, start at the edge of
+   * the window: the newest entry in view going back, the oldest going forward.
+   */
+  function step(dir: -1 | 1) {
+    const pts = overview.points;
+    if (pts.length === 0) return;
+    const cur = selectedId === null ? -1 : pts.findIndex((p) => p.id === selectedId);
+    let next: number;
+    if (cur >= 0) next = Math.min(pts.length - 1, Math.max(0, cur + dir));
+    else if (dir < 0) {
+      next = pts.findLastIndex((p) => p.t <= view.endMs);
+      if (next < 0) next = 0;
+    } else {
+      next = pts.findIndex((p) => p.t >= view.startMs);
+      if (next < 0) next = pts.length - 1;
+    }
+    const p = pts[next];
+    selectedId = p.id;
+    hover = null;
+    if (p.t < view.startMs || p.t > view.endMs) {
+      const span = view.endMs - view.startMs;
+      range = clamp(p.t - span / 2, p.t + span / 2);
+    }
+  }
+  const stepIndex = $derived(selectedId === null ? -1 : overview.points.findIndex((p) => p.id === selectedId));
 
   const fmtDate = (iso: string, opts: Intl.DateTimeFormatOptions) =>
     new Date(`${iso}T00:00`).toLocaleDateString(dateLocale, opts);
@@ -263,15 +301,42 @@
       gaps={trend.points.map((p) => p.gap)}
       smooth={smooth ?? undefined}
       highlight={marked}
+      axis={view}
+      {dateLocale}
+    />
+  </div>
+
+  <div class="mt-3">
+    <TrendNavigator
+      trend={overview}
+      {limit}
+      {view}
+      minSpanMs={MIN_SPAN_MS}
+      {dateLocale}
+      onchange={(r) => (range = r)}
     />
   </div>
 
   <div class="mt-2.5 flex items-center justify-center gap-1.5">
-    <button type="button" class="chart-btn" aria-label="Earlier" onclick={() => panBy(-0.4)} disabled={view.startMs <= limit.startMs}>‹</button>
+    <button
+      type="button"
+      class="chart-btn"
+      aria-label="Previous entry"
+      title="Previous entry"
+      onclick={() => step(-1)}
+      disabled={overview.points.length === 0 || stepIndex === 0}>‹</button
+    >
     <button type="button" class="chart-btn" aria-label="Zoom out" onclick={() => zoomBy(1 / ZOOM_STEP)}>−</button>
     <button type="button" class="chart-btn" aria-label="Zoom in" onclick={() => zoomBy(ZOOM_STEP)}>+</button>
-    <button type="button" class="chart-btn" aria-label="Later" onclick={() => panBy(0.4)} disabled={view.endMs >= limit.endMs}>›</button>
     <button type="button" class="chart-btn !w-auto px-2.5 text-[0.72rem]" disabled={!zoomed} onclick={() => (range = null)}>Reset</button>
+    <button
+      type="button"
+      class="chart-btn"
+      aria-label="Next entry"
+      title="Next entry"
+      onclick={() => step(1)}
+      disabled={overview.points.length === 0 || stepIndex === overview.points.length - 1}>›</button
+    >
   </div>
 
   {#if chosen}
@@ -287,7 +352,7 @@
       </button>
     </div>
   {:else}
-    <p class="muted small mt-3 mb-0 text-center">Pinch, drag or scroll the chart to move through your journal. Tap a point to see that entry.</p>
+    <p class="muted small mt-3 mb-0 text-center">Drag the slider under the chart (or its edges) to move and zoom. Tap a point, or use ‹ › to step from entry to entry.</p>
   {/if}
 </div>
 

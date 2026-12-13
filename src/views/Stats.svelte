@@ -19,6 +19,7 @@
     entryTrends,
     loggingHeatmap,
     periodCaption,
+    periodWindow,
     sickDays,
     timeOfDay,
     weekdayCounts,
@@ -73,6 +74,8 @@
   // Per-entry trend: every entry is its own point (no same-day averaging).
   const trends = $derived(entryTrends(entries, period, cutoff));
   const caption = $derived(periodCaption(period));
+  // Same window the trends were computed over, for the cards' date labels.
+  const trendAxis = $derived(periodWindow(period));
   const showTrendline = $derived(trendlineShown());
 
   const tod = $derived(timeOfDay(entries));
@@ -237,6 +240,47 @@
       </p>
     {/if}
 
+    {#if show(SEC.trends)}
+    <fieldset class="settings-section">
+      <legend>Trends</legend>
+      <div class="flex items-center justify-between gap-3">
+        <div class="font-mono text-[0.7rem] uppercase tracking-[0.18em] text-faint">{caption}</div>
+        <Tabs.Root bind:value={period}>
+          <Tabs.List class="seg" aria-label="Period">
+            {#each PERIODS as p (p.value)}
+              <Tabs.Trigger
+                value={p.value}
+                class="seg-item data-[state=active]:bg-ember-dim data-[state=active]:font-semibold data-[state=active]:text-ember-2"
+              >
+                {p.label}
+              </Tabs.Trigger>
+            {/each}
+          </Tabs.List>
+        </Tabs.Root>
+      </div>
+      <p class="muted small mt-1 mb-0">
+        One point per entry, spaced by time — entries hours apart sit close, days apart sit far.
+        Expand a chart to zoom and pan across your whole journal.
+      </p>
+      <div class="mt-2 flex items-center justify-between gap-3">
+        <span class="setting-label">
+          Trendline
+          <InfoTip label="About the trendline">
+            Overlays a smoothed <b class="font-semibold text-ivory">moving average</b> — a cool-toned line that reads
+            through the day-to-day noise to the underlying drift. It needs a handful of points to mean anything, so it
+            stays hidden on charts with only a few.
+          </InfoTip>
+        </span>
+        <Toggle checked={showTrendline} onchange={() => setTrendlineShown(!showTrendline)} label="Show trendline" />
+      </div>
+      <div class="mt-3 grid grid-cols-2 gap-3.5 max-[460px]:grid-cols-1">
+        {#each trends as t (t.label)}
+          <TrendCard trend={t} axis={trendAxis} {showTrendline} dateLocale={getDateLocale()} onExpand={() => onOpenTrend(t.label)} />
+        {/each}
+      </div>
+    </fieldset>
+    {/if}
+
     {#if show(SEC.averages)}
       <fieldset class="settings-section">
         <legend>Average readings</legend>
@@ -286,47 +330,6 @@
           </div>
         {/if}
       </fieldset>
-    {/if}
-
-    {#if show(SEC.trends)}
-    <fieldset class="settings-section">
-      <legend>Trends</legend>
-      <div class="flex items-center justify-between gap-3">
-        <div class="font-mono text-[0.7rem] uppercase tracking-[0.18em] text-faint">{caption}</div>
-        <Tabs.Root bind:value={period}>
-          <Tabs.List class="seg" aria-label="Period">
-            {#each PERIODS as p (p.value)}
-              <Tabs.Trigger
-                value={p.value}
-                class="seg-item data-[state=active]:bg-ember-dim data-[state=active]:font-semibold data-[state=active]:text-ember-2"
-              >
-                {p.label}
-              </Tabs.Trigger>
-            {/each}
-          </Tabs.List>
-        </Tabs.Root>
-      </div>
-      <p class="muted small mt-1 mb-0">
-        One point per entry, spaced by time — entries hours apart sit close, days apart sit far.
-        Expand a chart to zoom and pan across your whole journal.
-      </p>
-      <div class="mt-2 flex items-center justify-between gap-3">
-        <span class="setting-label">
-          Trendline
-          <InfoTip label="About the trendline">
-            Overlays a smoothed <b class="font-semibold text-ivory">moving average</b> — a cool-toned line that reads
-            through the day-to-day noise to the underlying drift. It needs a handful of points to mean anything, so it
-            stays hidden on charts with only a few.
-          </InfoTip>
-        </span>
-        <Toggle checked={showTrendline} onchange={() => setTrendlineShown(!showTrendline)} label="Show trendline" />
-      </div>
-      <div class="mt-3 grid grid-cols-2 gap-3.5 max-[460px]:grid-cols-1">
-        {#each trends as t (t.label)}
-          <TrendCard trend={t} {showTrendline} dateLocale={getDateLocale()} onExpand={() => onOpenTrend(t.label)} />
-        {/each}
-      </div>
-    </fieldset>
     {/if}
 
     {#if show(SEC.timeOfDay)}

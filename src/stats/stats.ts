@@ -80,6 +80,8 @@ export interface TrendPoint {
   /** Position on the period's time axis, 0 = window start … 1 = now. Points are
    *  spaced by real time, so two entries 2h apart sit close and 16h apart far. */
   x: number;
+  /** The entry's timestamp (local date + time), in ms. */
+  t: number;
   /** True when a whole calendar day (or more) with no entry sits between this
    *  point and the previous one — the connecting line is then an extrapolation. */
   gap: boolean;
@@ -156,7 +158,7 @@ function buildTrends(inWindow: Entry[], startMs: number, endMs: number, cutoff: 
       const x = Math.min(1, Math.max(0, (timeOf(e) - startMs) / span));
       // Gap = a whole calendar day (or more) with no plotted entry in between.
       const gap = prevDay !== null && daysBetween(prevDay, day) > 1;
-      points.push({ id: e.id, date: day, time: e.time, value: v, x, gap });
+      points.push({ id: e.id, date: day, time: e.time, value: v, x, t: timeOf(e), gap });
       prevDay = day;
     }
     return { label, points, avg: mean(points.map((p) => p.value)) };
@@ -204,6 +206,11 @@ export function trendExtent(entries: Entry[]): { startMs: number; endMs: number 
   const times = entries.map(timeOf).filter((t) => Number.isFinite(t));
   if (times.length === 0) return null;
   return { startMs: Math.min(...times), endMs: Math.max(Date.now(), ...times) };
+}
+
+/** The time window a period preset plots, ending now — the trend charts' x axis. */
+export function periodWindow(period: Period, now = Date.now()): { startMs: number; endMs: number } {
+  return { startMs: now - PERIOD_DAYS[period] * 86_400_000, endMs: now };
 }
 
 export function periodCaption(period: Period): string {

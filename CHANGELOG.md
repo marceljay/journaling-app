@@ -22,6 +22,14 @@ All notable changes to this project are documented here.
   for the full year that assumes unscored days were like the scored ones.
 
 ### Changed
+- **Trends in Statistics.** Trends is now the first section. Every trend
+  chart has date labels along its bottom edge, at whole hours, days,
+  weeks, months or years depending on the range shown. ‹ and › buttons
+  step to the previous or next entry, so a point can be read without
+  hitting it with a finger; a tapped point now stays selected. The
+  full-page chart gets a range slider under it, an overview of the whole
+  journal with the visible window marked: drag the window to move
+  through time, drag its edges to zoom, or tap elsewhere to jump there.
 - **Sleep section of the editor.** Lights off and Got up sit side by side
   on phones too, and each reading's free-text field is labelled by its
   reading ("Sleep notes", "Mood notes") instead of "Context".

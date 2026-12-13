@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { dateTicks } from "../stats/axis";
+
   /**
    * Minimal SVG sparkline. Scales horizontally to its container (viewBox width
    * 100, non-uniform) but keeps strokes crisp and dots round via
@@ -23,8 +25,14 @@
      *  as a second line over the data — the moving-average trendline. Nulls are
      *  skipped; the line is continuous across them. */
     smooth?: (number | null)[];
+    /** Time window the x positions span. When set, date labels are drawn
+     *  under the plot at round boundaries (see dateTicks). */
+    axis?: { startMs: number; endMs: number };
+    dateLocale?: string;
+    /** Leave out the y-axis numbers (the range slider's overview strip). */
+    bare?: boolean;
   }
-  let { values, height = 44, highlight = null, xs, gaps, smooth }: Props = $props();
+  let { values, height = 44, highlight = null, xs, gaps, smooth, axis, dateLocale = "en", bare = false }: Props = $props();
 
   const padY = 5;
   /** px inset of the data plot from the left edge, clearing the axis and its labels' start. */
@@ -113,6 +121,9 @@
     });
     return pts.length >= 2 ? pts.join(" ") : "";
   });
+
+  /** Date labels: about one per 70px of plot, so they never collide. */
+  const ticks = $derived(axis ? dateTicks(axis.startMs, axis.endMs, Math.max(2, Math.floor(W / 70)), dateLocale) : []);
 </script>
 
 <div class="relative">
@@ -127,8 +138,10 @@
   <span class="sparkline-baseline" style:bottom="{padY - 0.5}px"></span>
   <span class="sparkline-tickmark" style:top="{padY - 0.5}px"></span>
   <span class="sparkline-tickmark" style:bottom="{padY - 0.5}px"></span>
-  <span class="sparkline-tick" style:top="0">{domain.hi}</span>
-  <span class="sparkline-tick" style:bottom="0">{domain.lo}</span>
+  {#if !bare}
+    <span class="sparkline-tick" style:top="0">{domain.hi}</span>
+    <span class="sparkline-tick" style:bottom="0">{domain.lo}</span>
+  {/if}
   <svg
     bind:clientWidth={svgW}
     viewBox="0 0 {W} {height}"
@@ -138,6 +151,9 @@
     style:margin-left="{PAD_LEFT}px"
     style:width="calc(100% - {PAD_LEFT}px)"
   >
+    {#each ticks as t (t.frac)}
+      <line x1={t.frac * W} y1={height - padY} x2={t.frac * W} y2={height - padY + 3} class="stroke-haze" stroke-width="1" />
+    {/each}
     {#each plot.lines as s, i (i)}
       <line
         x1={s.x1}
@@ -180,6 +196,19 @@
     {/if}
   </svg>
 </div>
+{#if ticks.length > 0}
+  <!-- Date labels, under the plot and inset like it. Labels near an edge
+       align to that edge so they never spill out of the card. -->
+  <div class="sparkline-dates" style:margin-left="{PAD_LEFT}px" aria-hidden="true">
+    {#each ticks as t (t.frac)}
+      <span
+        style:left="{t.frac * 100}%"
+        style:transform={t.frac < 0.06 ? "none" : t.frac > 0.94 ? "translateX(-100%)" : "translateX(-50%)"}
+        >{t.label}</span
+      >
+    {/each}
+  </div>
+{/if}
 
 <style>
   .sparkline-axis,
@@ -200,6 +229,22 @@
   .sparkline-tickmark {
     width: 4px;
     height: 1px;
+  }
+  .sparkline-dates {
+    position: relative;
+    height: 14px;
+    margin-top: 2px;
+    pointer-events: none;
+    user-select: none;
+  }
+  .sparkline-dates span {
+    position: absolute;
+    top: 0;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    line-height: 14px;
+    color: var(--color-faint);
   }
   .sparkline-tick {
     position: absolute;
