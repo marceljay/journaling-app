@@ -43,7 +43,7 @@
       {onrename}
     />
   </Field>
-  <Field label="Context">
+  <Field label={`${title} notes`}>
     {#snippet children({ id })}
       <textarea {id} rows="2" placeholder={`Anything about your ${title.toLowerCase()}…`} bind:value={block.note}
       ></textarea>

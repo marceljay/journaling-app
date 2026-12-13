@@ -21,6 +21,11 @@ All notable changes to this project are documented here.
   and of the whole year (so far, for the current year), plus an estimate
   for the full year that assumes unscored days were like the scored ones.
 
+### Changed
+- **Sleep section of the editor.** Lights off and Got up sit side by side
+  on phones too, and each reading's free-text field is labelled by its
+  reading ("Sleep notes", "Mood notes") instead of "Context".
+
 ### Fixed
 - **Undo button in the editor.** The floating Undo button has a solid
   background, so text scrolling underneath no longer shows through it.

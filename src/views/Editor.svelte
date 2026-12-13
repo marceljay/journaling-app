@@ -385,7 +385,7 @@
   </fieldset>
 
   <MetricBlock title="Sleep" block={draft.metrics.sleep} tagSuggestions={sleepSuggestions} known={knownSleep} {onforget} onrename={startRenameTag}>
-    <div class="flex gap-4 max-[420px]:flex-col max-[420px]:gap-0">
+    <div class="flex gap-3">
       <div class="min-w-0 flex-1">
         <TimeInput label="Lights off" bind:time={draft.metrics.sleep.lightsOff} {use24Hour} locale={dateLocale} />
       </div>
