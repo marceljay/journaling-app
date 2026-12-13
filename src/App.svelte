@@ -27,7 +27,6 @@
   import PromptDialog from "./components/PromptDialog.svelte";
   import Onboarding from "./views/Onboarding.svelte";
   import Lock from "./views/Lock.svelte";
-  import { applyUpdate, pwaUpdate } from "./lib/pwa/update.svelte";
   import List from "./views/List.svelte";
   import Editor from "./views/Editor.svelte";
   // Settings, Stats and TrendDetail load on first visit, keeping the
@@ -292,12 +291,6 @@
 {:else if showLock}
   <Lock {onUnlocked} />
 {:else}
-  {#if pwaUpdate.available}
-    <div class="mt-4 flex items-center justify-between gap-3 rounded-md border border-ember-line bg-dusk px-3.5 py-2 text-[0.9rem]" role="status">
-      <span>A new version is available.</span>
-      <button type="button" class="primary shrink-0 !px-3 !py-1.5" onclick={() => void applyUpdate()}>Reload</button>
-    </div>
-  {/if}
   {#if persistFailed}
     <p class="error mt-4" role="alert">
       Couldn’t save your latest changes{persistError ? ` (${persistError})` : ""}. Edits since the last

@@ -3,6 +3,7 @@
   import ChartIcon from "./icons/ChartIcon.svelte";
   import GearIcon from "./icons/GearIcon.svelte";
   import LockIcon from "./icons/LockIcon.svelte";
+  import { applyUpdate, pwaUpdate } from "../lib/pwa/update.svelte";
 
   interface Props {
     title: string;
@@ -27,47 +28,62 @@
 <!-- Persistent app bar: contextual back/title on the left, Stats + Settings
      + Lock always reachable on the right. Rendered once by the root, above the view. -->
 <nav
-  class="sticky top-0 z-20 -mx-5 mb-5 flex items-center justify-between gap-3 border-b border-haze bg-night/82 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+10px)] backdrop-blur-md"
+  class="sticky top-0 z-20 -mx-5 mb-5 border-b border-haze bg-night/82 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+10px)] backdrop-blur-md"
 >
-  {#if onBack}
-    <div class="flex min-w-0 items-center gap-1.5">
-      <button type="button" class={iconBtn} onclick={onBack} aria-label="Back" title="Back">
-        <BackIcon />
+  <div class="flex items-center justify-between gap-3">
+    {#if onBack}
+      <div class="flex min-w-0 items-center gap-1.5">
+        <button type="button" class={iconBtn} onclick={onBack} aria-label="Back" title="Back">
+          <BackIcon />
+        </button>
+        <span class="truncate font-serif text-[1.15rem] text-ivory" tabindex="-1" data-focus-target>{title}</span>
+      </div>
+    {:else}
+      <div class="flex min-w-0 flex-col gap-0.5">
+        <span class="font-serif text-[1.4rem] font-medium leading-none text-ivory" tabindex="-1" data-focus-target>{title}</span>
+        {#if subtitle}
+          <span class="font-mono text-[0.68rem] uppercase leading-none tracking-[0.16em] text-ember">{subtitle}</span>
+        {/if}
+      </div>
+    {/if}
+
+    <div class="flex shrink-0 gap-0.5">
+      <button
+        type="button"
+        class="{iconBtn} {active === 'stats' ? activeCls : ''}"
+        onclick={onStats}
+        aria-label="Statistics"
+        title="Statistics"
+      >
+        <ChartIcon />
       </button>
-      <span class="truncate font-serif text-[1.15rem] text-ivory" tabindex="-1" data-focus-target>{title}</span>
-    </div>
-  {:else}
-    <div class="flex min-w-0 flex-col gap-0.5">
-      <span class="font-serif text-[1.4rem] font-medium leading-none text-ivory" tabindex="-1" data-focus-target>{title}</span>
-      {#if subtitle}
-        <span class="font-mono text-[0.68rem] uppercase leading-none tracking-[0.16em] text-ember">{subtitle}</span>
+      <button
+        type="button"
+        class="{iconBtn} {active === 'settings' ? activeCls : ''}"
+        onclick={onSettings}
+        aria-label="Settings"
+        title="Settings"
+      >
+        <GearIcon />
+      </button>
+      {#if onLock}
+        <button type="button" class={iconBtn} onclick={onLock} aria-label="Lock journal" title="Lock journal">
+          <LockIcon />
+        </button>
       {/if}
     </div>
-  {/if}
-
-  <div class="flex shrink-0 gap-0.5">
-    <button
-      type="button"
-      class="{iconBtn} {active === 'stats' ? activeCls : ''}"
-      onclick={onStats}
-      aria-label="Statistics"
-      title="Statistics"
-    >
-      <ChartIcon />
-    </button>
-    <button
-      type="button"
-      class="{iconBtn} {active === 'settings' ? activeCls : ''}"
-      onclick={onSettings}
-      aria-label="Settings"
-      title="Settings"
-    >
-      <GearIcon />
-    </button>
-    {#if onLock}
-      <button type="button" class={iconBtn} onclick={onLock} aria-label="Lock journal" title="Lock journal">
-        <LockIcon />
-      </button>
-    {/if}
   </div>
+  <!-- New-version bar: part of the sticky app bar, so it sits below the
+       status bar and stays in view on every page while you scroll. -->
+  {#if pwaUpdate.available}
+    <div
+      class="mt-2.5 flex items-center justify-between gap-3 rounded-sm border border-ember-line bg-dusk px-3 py-1.5 text-[0.88rem] text-ivory"
+      role="status"
+    >
+      <span>A new version is available.</span>
+      <button type="button" class="primary h-8 shrink-0 !px-3 !py-0 text-[0.85rem]" onclick={() => void applyUpdate()}>
+        Reload
+      </button>
+    </div>
+  {/if}
 </nav>

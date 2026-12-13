@@ -7,7 +7,7 @@ import "./app.css";
 import { initTheme } from "./lib/theme";
 import App from "./App.svelte";
 import { registerSW } from "virtual:pwa-register";
-import { pwaUpdate, setUpdater } from "./lib/pwa/update.svelte";
+import { checkForUpdate, markReady, setRegistration, setUpdater } from "./lib/pwa/update.svelte";
 import { flush } from "./state";
 
 initTheme();
@@ -21,12 +21,13 @@ initTheme();
 const UPDATE_CHECK_MS = 60 * 60 * 1000;
 const updateSW = registerSW({
   onNeedRefresh() {
-    pwaUpdate.available = true;
+    markReady();
   },
   onRegisteredSW(_url, reg) {
     if (!reg) return;
+    setRegistration(reg);
     const check = () => {
-      if (navigator.onLine) reg.update().catch(() => {});
+      if (navigator.onLine) void checkForUpdate();
     };
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") check();

@@ -46,6 +46,17 @@
   import InfoTip from "../components/InfoTip.svelte";
   import PageNav from "../components/PageNav.svelte";
   import { buildDate, buildTime, commitShort, commitUrl, dirty, repoUrl } from "../lib/build-info";
+  import { applyUpdate, checkForUpdate, pwaUpdate } from "../lib/pwa/update.svelte";
+
+  const UPDATE_TEXT: Record<typeof pwaUpdate.check, string> = {
+    idle: "Checks when you open the app",
+    checking: "Checking…",
+    current: "Up to date",
+    ready: "Update ready",
+    offline: "Offline — try again online",
+    unsupported: "Not installed as an app here",
+    failed: "Couldn’t reach the server",
+  };
   import { canDownloadPacked, downloadPackedApp } from "../sync/packed";
 
   interface Props {
@@ -69,7 +80,7 @@
     backup: "backup transfer export import file",
     offline: "offline copy download html single file portable usb no server standalone",
     danger: "danger zone erase delete wipe reset",
-    about: "about build version commit source code github repository",
+    about: "updates update version reload about build version commit source code github repository",
   };
   const show = (kw: string) => q === "" || kw.includes(q);
   // Sections that can't render in this build don't count as matches, or a search
@@ -651,6 +662,22 @@
           <span class="text-muted" title="Build time (UTC)">built {buildTime}</span>
         {:else if buildDate}
           <span class="text-muted">{buildDate}</span>
+        {/if}
+      </span>
+    </div>
+    <div class="setting-row">
+      <span class="setting-label">Updates</span>
+      <span class="flex min-w-0 items-center gap-2.5 text-[0.9rem]">
+        <span class="text-muted" role="status">{UPDATE_TEXT[pwaUpdate.check]}</span>
+        {#if pwaUpdate.available}
+          <button type="button" class="primary h-8 !px-3 !py-0 text-[0.85rem]" onclick={() => void applyUpdate()}>Reload</button>
+        {:else}
+          <button
+            type="button"
+            class="secondary h-8 !px-3 !py-0 text-[0.85rem]"
+            disabled={pwaUpdate.check === "checking"}
+            onclick={() => void checkForUpdate()}>Check now</button
+          >
         {/if}
       </span>
     </div>

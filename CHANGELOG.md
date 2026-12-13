@@ -57,6 +57,13 @@ All notable changes to this project are documented here.
   reading ("Sleep notes", "Mood notes") instead of "Context".
 
 ### Fixed
+- **"New version" bar hidden on iPhone.** The bar now sits inside the
+  sticky app bar, below the status bar, on every page; it used to sit
+  above the app bar at the very top of the page, behind the iOS status
+  bar and scrolled away under the app bar. Settings → About gains an
+  **Updates** row showing the last check ("Up to date", "Update ready",
+  "Offline", …) with **Check now** / **Reload**. A version that finished
+  downloading in an earlier session is offered as soon as the app opens.
 - **Result count while filtering.** Searching or filtering the journal
   shows "N of M entries" above the list, with a "Clear filters" link.
   On narrow phones the toolbar's Stats button shows only its icon, so
